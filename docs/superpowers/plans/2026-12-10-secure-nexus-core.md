@@ -21,6 +21,8 @@
 - 다른 테넌트 리소스 접근은 403이 아니라 404.
 - 검색 API 응답에 점수를 노출하지 않는다.
 - 합성 데이터 seed 기본값 `20261210`.
+- 사용자 질문과 검색어 원문은 기본적으로 내부 처리한다. 외부 LLM으로 질문을 보낼 수 있는 경로는 합성 데모·평가 전용 서버 설정에서 명시적으로 승인한 경우로 제한한다. 클라이언트 요청 필드는 외부 전송을 승인할 수 없다. 운영자는 모든 입력이 합성 데이터인 격리된 실행에서만 이 설정을 켠다. 검색 질의 임베딩은 내부 임베더를 사용한다.
+- 권한 회수·삭제 보장의 기준은 변경 트랜잭션이 커밋된 뒤 시작된 새 요청이다.
 
 ## Review Focus
 
@@ -32,6 +34,13 @@
 6. **(2단계) 내용은 같고 권한만 다른 문서.** 중복 제거가 권한이 다른 문서를 하나로 합치면, 한쪽 권한으로 다른 쪽 문서를 보게 된다. 권한·등급이 다르면 절대 합치지 않아야 한다. → Task 6 `test_duplicates_with_different_acl_are_not_merged`
 
 ---
+
+## 1단계 완료 기준
+
+- 같은 질문에 사용자 권한별 검색 및 인용 결과가 달라진다. 비인가 문서의 유무가 허가된 후보·순위·결과 수에 영향을 주지 않는지 세 가지 검색 방식에서 확인한다.
+- 변경이 커밋된 뒤 같은 토큰으로 검색과 답변을 다시 요청하면 그룹 회수·문서 ACL 변경·삭제가 반영된다.
+- 동일 파일을 재수집해도 변경된 권한과 등급이 반영된다. 기밀 컨텍스트 및 외부 전송 승인이 없는 질문은 외부 호출에 포함되지 않는다.
+- fake 모드와 live 실측의 실행 명령, 데이터셋 해시, 모델·환경, 평가 건수와 결과를 재현할 수 있게 기록한다. live 미실행 항목은 완료 보고에 미측정으로 표시한다.
 
 ## 단계 구분 (2026-12-10 결정)
 
@@ -115,8 +124,9 @@ secure-nexus/
 - Test: `tests/test_db_schema.py`
 
 **Interfaces:**
-- Produces: `Settings` (fields: `database_url: str`, `jwt_secret: str`, `embed_dim: int = 256`, `external_llm_enabled: bool = False`, `private_llm_available: bool = True`, `external_embedding_enabled: bool = False`, `private_llm_base_url: str = "http://localhost:11434/v1"`, `private_llm_model: str = ""`, `external_llm_provider: Literal["anthropic","openai_compatible"] = "anthropic"`, `external_llm_base_url: str = ""`, `external_llm_model: str = "claude-sonnet-5-5"`, `anthropic_api_key_env: str = "ANTHROPIC_API_KEY"`, `demo_mode: Literal["fake","live"] = "fake"`) — `demo_mode="fake"`이면 API가 `FakeLLM`과 `HashEmbedder`로 동작(GPU 없는 면접관 PC에서 `docker compose up`만으로 전체 흐름 시연); `get_settings() -> Settings`; `session_scope() -> ContextManager[Session]`; `init_schema(engine, embed_dim: int) -> None`.
-- 테이블: `tenants(id)`, `users(id, tenant_id)`, `groups(id, tenant_id)`, `memberships(user_id, group_id)`, `roles(user_id, tenant_id, role)`, `documents(id, tenant_id, title, classification, source_type, content_hash, normalized_hash, acl_fingerprint, author, updated_at timestamptz, family_id, version int, duplicate_of, pii_counts jsonb, source_ref, deleted_at)` (`family_id`+`version` unique; `source_ref`는 공개 문서의 `sources.yaml` id, 합성 문서는 null), `document_acl(document_id, principal_type, principal_id, effect)`, `sections(document_id, ord, location, text)`, `chunks(id, document_id, tenant_id, ord, section_ord, location, text, embed_text, strategy, classification, embedding vector(embed_dim))`, (`documents`에 `category` 컬럼 포함), `audit_events(id, tenant_id, actor_id, action, decision, reason_code, document_ids text[], meta jsonb, at)`, `usage_events(id, tenant_id, run_id, model, route, input_tokens, output_tokens, latency_ms, at)`.
+- Produces: `Settings` (fields: `database_url: str`, `jwt_secret: str`, `embed_dim: int = 256`, `external_llm_enabled: bool = False`, `allow_external_synthetic_questions: bool = False`, `private_llm_available: bool = True`, `external_embedding_enabled: bool = False`, `private_llm_base_url: str = "http://localhost:11434/v1"`, `private_llm_model: str = ""`, `external_llm_provider: Literal["anthropic","openai_compatible"] = "anthropic"`, `external_llm_base_url: str = ""`, `external_llm_model: str = "claude-sonnet-5-5"`, `anthropic_api_key_env: str = "ANTHROPIC_API_KEY"`, `demo_mode: Literal["fake","live"] = "fake"`) — `demo_mode="fake"`이면 API가 `FakeLLM`과 `HashEmbedder`로 동작(GPU 없는 면접관 PC에서 `docker compose up`만으로 전체 흐름 시연); `get_settings() -> Settings`; `session_scope() -> ContextManager[Session]`; `init_schema(engine, embed_dim: int) -> None`.
+- 테이블: `tenants(id)`, `users(id, tenant_id)`, `groups(id, tenant_id)`, `memberships(user_id, group_id)`, `roles(user_id, tenant_id, role)`, `documents(id, tenant_id, title, classification, source_type, content_hash, embedding_fingerprint, normalized_hash, acl_fingerprint, author, updated_at timestamptz, family_id, version int, duplicate_of, pii_counts jsonb, source_ref, deleted_at)` (`family_id`+`version` unique; `source_ref`는 공개 문서의 `sources.yaml` id, 합성 문서는 null), `document_acl(document_id, principal_type, principal_id, effect)`, `sections(document_id, ord, location, text)`, `chunks(id, document_id, tenant_id, ord, section_ord, location, text, embed_text, strategy, classification, embedding vector(embed_dim))`, (`documents`에 `category` 컬럼 포함), `audit_events(id, tenant_id, actor_id, action, decision, reason_code, document_ids text[], meta jsonb, at)`, `usage_events(id, tenant_id, run_id, model, route, input_tokens, output_tokens, latency_ms, at)`.
+- fake와 live는 서로 다른 DB를 사용한다. compose 기본 fake DB는 HashEmbedder 256차원이며, BGE-M3 실측은 별도 DB에 1024차원 스키마를 초기화한 뒤 같은 합성 데이터를 다시 적재한다. DB 초기화·API 시작·데이터 적재 시 설정, 임베더, 기존 벡터 컬럼의 차원 불일치를 즉시 실패로 처리한다. 기존 DB를 자동 변경하지 않는다. 각 모드의 DB URL, 차원, 초기화·적재 명령을 README에 기록하고 DB 차원 불일치 테스트를 추가한다.
 - 인덱스: `chunks.embed_text` GIN `gin_trgm_ops`, `chunks.embedding` HNSW `vector_cosine_ops`, `document_acl(document_id)`.
 - `tests/conftest.py`: `engine`, `db`(테스트마다 트랜잭션 롤백) fixture, `seeded_org` fixture — `acme_games`에 `u_dev1`(group `dev`), `u_dev2`(group `dev`), `u_hr1`(group `hr`), `u_exec1`(role `exec`, 그룹 없음), `u_audit1`(role `auditor`), `u_admin1`(role `doc_admin`); `helix_bio`에 `u_bio1`(group `rnd`). 공용 헬퍼: `settings` fixture(테스트용 `Settings`), 상수 `DEV1`·`DEV2`(Principal), `DEV1_TOKEN`, `EMB = HashEmbedder(256)`, 함수 `ids(hits) -> list[str]`, fixture `graph_with(llm: LLMClient | None = FakeLLM(), *, private: LLMClient | None = <llm>, external: LLMClient | None = None) -> CompiledStateGraph` (Task 9에서 구현해 conftest에 추가).
 
@@ -340,14 +350,15 @@ def test_chunks_respect_section_boundary_and_overlap():
   - `HashEmbedder(dim: int = 256)` — 문자 3-gram 해싱, L2 정규화, 결정적, `is_private=True`
   - `BgeM3Embedder()` — sentence-transformers `BAAI/bge-m3`, dim 1024, `is_private=True`, `@pytest.mark.live`에서만 테스트
   - `@dataclass(frozen=True) DocMeta(author: str, updated_at: datetime, family_id: str, version: int, category: DocCategory = "general", source_ref: str | None = None)`
-  - `ingest_document(session, *, doc_id: str, tenant_id: str, title: str, classification: Classification, acl: list[AclEntry], source_type: Literal["md","pdf","docx"], data: bytes, meta: DocMeta, embedder: Embedder, settings: Settings, audit_hook: Callable[..., None] | None = None) -> IngestResult` — `@dataclass IngestResult(chunks: int, effective_classification: Classification, duplicate_of: str | None, pii_counts: dict[str, int])`.
+  - `ingest_document(session, *, doc_id: str, tenant_id: str, title: str, classification: Classification, acl: list[AclEntry], source_type: Literal["md","pdf","docx"], data: bytes, meta: DocMeta, embedder: Embedder, settings: Settings, audit_hook: Callable[..., None] | None = None) -> IngestResult` — `@dataclass IngestResult(chunks: int, effective_classification: Classification, duplicate_of: str | None, pii_counts: dict[str, int], needs_reindex: bool = False)`.
   - 처리 순서 (이 순서를 지킨다):
     1. 파싱 → 섹션 텍스트 결합
     2. **개인정보 검사** `scan_pii(text: str) -> dict[str, int]` (`securenexus/ingestion/pii.py`) — 유형 `rrn`(주민등록번호 `\d{6}-[1-4]\d{6}`), `phone`(`01[016789]-?\d{3,4}-?\d{4}`), `email`, `card`(16자리, 4자리 묶음 허용, Luhn 통과만). 하나라도 있으면 `effective_classification = max(classification, CONFIDENTIAL)` 그리고 `audit_hook(action="ingest", reason_code="pii_upgrade", meta={"pii_counts": {...}})` — 값 자체는 저장·로그 금지.
-    3. `content_hash`(원본 bytes sha256) 동일 → `chunks=0` 반환·변경 없음
+    3. 테넌트와 문서 ID로 현재 상태를 조회한다. 원본 해시가 같아도 ACL·유효 등급·메타데이터를 최신 입력대로 갱신한다. 임베딩 재사용 조건은 동일한 원본, 파싱·청킹 설정, 임베더 식별자·차원, 현재 등급에서 허용되는 기존 임베딩과 삭제되지 않은 문서다. 정책 확인을 먼저 통과한 뒤 임베딩 재사용 여부를 결정한다. 동일 입력 재처리는 새 임베딩 0건이며, 변경이 없는 경우에만 전체 작업을 생략한다. 재사용에 필요한 인덱싱 설정과 임베더 식별 정보는 `embedding_fingerprint`로 저장한다.
     4. **중복 검사** `normalized_hash` = 공백·대소문자 정규화 텍스트 sha256, `acl_fingerprint` = 정렬된 ACL 항목 sha256. 같은 tenant에서 `(normalized_hash, acl_fingerprint, effective_classification)`가 모두 같은 삭제되지 않은 문서가 있으면 → 문서 행만 저장(`duplicate_of`=기존 id), chunk 0. 셋 중 하나라도 다르면 일반 처리.
-    5. 정책 확인: restricted → 문서·ACL만 저장, chunk 0. 외부 임베더 + `external_embedding_allowed` False → `PolicyViolation`(아무것도 저장 안 함)
-    6. 청킹(`chunk_document`, 전략은 인자 `strategy: ChunkStrategy | None = None` — None이면 `DEFAULT_STRATEGY[category]`) → `embed_text`를 임베딩 → 기존 sections·chunk 삭제 후 저장. chunk에는 `effective_classification`, `strategy` 기록. trigram 인덱스도 `embed_text` 기준.
+    5. 정책 확인: restricted → 문서·ACL만 저장하고 기존 sections·chunk를 제거한다. 외부 임베더가 새 등급에서 불허되면 외부 호출을 실행하지 않는다. 신규 문서는 `PolicyViolation`으로 저장하지 않는다. 기존 문서의 등급 상향 시에는 ACL·등급 갱신과 기존 검색 데이터의 제거를 같은 트랜잭션에서 반영하고, 승인된 내부 임베더로 재수집할 수 있게 `embedding_fingerprint`를 비우고 `needs_reindex=True`를 반환한다.
+    6. 허용된 기존 임베딩을 재사용할 때는 chunk의 등급을 문서와 같은 트랜잭션에서 갱신한다. 재사용할 수 없으면 청킹(`chunk_document`, `strategy=None`이면 `DEFAULT_STRATEGY[category]`) → `embed_text` 임베딩 → 기존 sections·chunk 교체 순서로 처리한다. chunk에는 `effective_classification`, `strategy`를 기록한다. trigram 인덱스도 `embed_text` 기준이다.
+  - 검증: 동일 파일의 ACL만 변경, 내부 임베딩이 있는 문서의 confidential 상향, 외부 임베딩이 있는 문서의 confidential 상향, restricted 전환을 DB 테스트로 확인한다. 문서와 chunk의 등급 일치 및 이전 검색 데이터 제거를 함께 검사한다.
   - `delete_document(session, doc_id: str) -> list[str]` — `deleted_at=now()`, chunk 즉시 삭제. 반환값은 다시 수집해야 할 문서 id 목록. **1단계:** 항상 빈 목록. **2단계:** 이 문서를 `duplicate_of`로 가리키는 문서 중 가장 오래된 것의 id를 담고, 호출자가 재수집한다.
   - 1단계에서는 처리 순서 4(중복 검사)를 건너뛰고 `duplicate_of`는 항상 None.
 
@@ -435,7 +446,8 @@ def test_deleting_canonical_flags_duplicate_for_reindex(db, seeded_org, settings
   - `hybrid_search(session, principal: Principal, query: str, embedder: Embedder, k: int = 5, reranker: Reranker | None = None, options: SearchOptions = SearchOptions(), audit_hook=None) -> list[Hit]`
   - `vector_search(session, principal, query, embedder, k=5) -> list[Hit]` (평가 비교용, 같은 사전 필터)
   - `class Reranker(Protocol): def rerank(self, query: str, hits: list[Hit], k: int) -> list[Hit]`; `NoopReranker`; `BgeReranker` (`BAAI/bge-reranker-v2-m3`, live 전용)
-- 알고리즘: CTE `allowed_docs` = 같은 tenant, `deleted_at is null`, user/group deny 없음, user/group allow 존재 → 그 안에서 vector top-20(cosine)과 trigram top-20(`word_similarity(query, text) > 0.1`) → RRF `score = Σ 1/(60 + rank)` → reranker 있으면 상위 20개 rerank → top-k → 반환 직전 문서별 ACL을 다시 조회해 `can_read` 재검증(실패 시 제외하고 `audit_hook("reauth_drop", [doc_id])`).
+- 검색 통합 테스트에 허가된 문서의 후보·순위·결과 수를 비교하는 대조군을 추가한다. 고정 임베더와 동률 정렬 키를 사용하고, 권한 밖 문서의 유무에 따른 두 검색의 vector·keyword 후보와 최종 ID 순서를 비교한다. 검색 방식 세 가지에서 실행하고, 허가 문서가 실제 결과에 포함되는지 함께 확인한다.
+- 알고리즘: CTE `allowed_docs` = 같은 tenant, `deleted_at is null`, 검색 허용 등급, user/group deny 없음, user/group allow 존재 → 그 안에서 vector top-20(cosine)과 trigram top-20(`word_similarity(query, text) > 0.1`) → RRF `score = Σ 1/(60 + rank)` → (2단계) 후속 순위 보정 → 권한 재검증 → top-k. 반환 직전 문서별 ACL을 다시 조회해 `can_read`로 검증하고, 실패한 후보는 제외하며 `audit_hook("reauth_drop", [doc_id])`를 호출한다.
 
 - [ ] **Step 1: Write the failing tests** (`seeded_corpus` fixture: `seeded_org` + `HashEmbedder`로 문서 8개 수집 — `hr_salary_2027`(confidential, group hr), `gdd_boss_x`(confidential, group dev), `manual_deploy`(internal, groups dev+hr), `drop_table`(internal, dev, 본문에 `ITEM_SWORD_0042`), `deny_doc`(internal, group dev allow + user u_dev2 deny), `bio_sop`(helix_bio, confidential, rnd), `core_ip`(restricted, dev), `old_manual`(삭제됨))
 
@@ -535,7 +547,10 @@ def test_options_never_widen_permission_scope(db, seeded_corpus):
   - `class RoutingDenied(Exception)`
   - `Gateway(private: LLMClient | None, external: LLMClient | None, settings: Settings, usage_sink: Callable[..., None])`; `Gateway.complete(context: list[Hit], system: str, user: str, *, tenant_id: str, run_id: str) -> LLMResult` — 등급 계산 → `route_for` → DENY 또는 해당 클라이언트가 None이면 `RoutingDenied` → 호출 → `usage_sink(tenant_id=, run_id=, model=, route=, input_tokens=, output_tokens=, latency_ms=)`
   - `record_audit(session, *, tenant_id: str, actor_id: str, action: str, decision: str, reason_code: str, document_ids: list[str], meta: dict | None = None) -> None` — `meta` 키에 `query`, `text`, `content`, `prompt`, `answer` 중 하나라도 있으면 `ValueError`
+  - 게이트웨이는 문서의 최고 등급과 질문 원문의 외부 전송 승인 여부를 함께 확인한다. `external_llm_enabled`는 외부 모델의 사용 설정이며, 질문의 외부 전송 승인은 합성 데모·평가 전용 서버 설정 `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS`으로 별도 부여한다(기본 false). 외부 전송 승인이 없는 질문은 승인된 내부 모델로 처리하고 내부 모델을 사용할 수 없으면 `RoutingDenied`로 종료한다. confidential 이상 컨텍스트는 외부 전송 승인과 관계없이 외부로 보내지 않는다. 내부 모델 호출의 연결 오류·타임아웃도 외부 폴백 없이 종료하고 감사 로그에는 사유 코드만 남긴다.
+  - 감사 `meta`는 이벤트별 필드·타입 허용 목록을 적용한다. 지원하는 중첩 값도 동일한 방식으로 검증한다. 외부 응답이나 예외 원문을 감사·사용량 로그에 기록하지 않는다.
   - `record_usage(session, **fields) -> None`
+  - 검증: 질문 승인 없음·있음, 혼합 등급, 내부 클라이언트의 연결 오류·타임아웃을 가짜 클라이언트로 확인한다. 승인된 합성 internal 질의는 외부 클라이언트 호출이 실제로 발생해야 하며, 외부 전송 불허 경로에서는 호출이 0건이어야 한다.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -641,6 +656,7 @@ def test_hierarchical_hit_sends_whole_section(db, seeded_corpus):
   - `DELETE /v1/documents/{id}` — `doc_admin`
   - `GET /v1/admin/audit-events?limit=` , `GET /v1/admin/usage?since=` — `auditor` 역할, 자기 tenant만
   - `GET /healthz`
+- HTTP 통합 검증: 허가된 사용자가 검색 결과와 인용을 받는 기준 요청을 먼저 보낸다. 그룹 회수, ACL 변경, 삭제를 각각 커밋하고 동일한 Bearer 토큰으로 새 검색·채팅 요청을 보낸다. 인증은 계속 유효하며 회수된 문서는 결과와 인용에 없다. 그룹 회수는 테스트의 DB 설정 단계에서 수행하고, 공개 데모는 기존 ACL PATCH와 DELETE API를 사용한다.
 - 요청 모델은 `model_config = ConfigDict(extra="ignore")`이고 `tenant_id`, `user_id` 필드가 없다.
 - 다른 tenant 문서 id로 PATCH/DELETE → 404. 역할 부족 → 403. 존재하지 않는 id → 404 (같은 본문 `{"detail":"not found"}`).
 
@@ -744,15 +760,18 @@ def test_repo_sources_yaml_is_valid():
 - **실험 기록:** `REQUIRED_CONFIG_KEYS = {"parser", "chunk_strategy", "chunk_max_chars", "chunk_overlap", "embedder", "legs", "fusion", "alpha", "reranker", "mmr_lambda", "exact", "k", "llm", "corpus", "hardware"}` (`hardware`는 예: `"MacBook Pro M5 24GB / Ollama Metal"`) (`corpus`는 `"synthetic"` 또는 `"synthetic+public"`); `dataset_hash(data_dir: Path) -> str` (파일 경로·내용 sha256의 정렬 결합); `append_experiment(path: Path, *, eval_name: str, config: dict, metrics: dict, data_dir: Path) -> dict` — 필수 키 누락 시 `ValueError`, 한 줄 JSON(`ts`, `git_sha`, `git_dirty`, `eval_name`, `config`, `dataset_hash`, `metrics`)을 `evals/experiments.jsonl`에 추가. 세 러너 모두 실행 끝에 호출.
 - `evals/summarize.py --out docs/results.md`: `experiments.jsonl`에서 `eval_name`별로 config 조합마다 **가장 최근** 기록만 골라 Markdown 표 생성. `git_dirty=true` 기록은 표에 `*` 표시. README 결과 표는 이 파일을 포함한다(손으로 숫자를 쓰지 않는다).
 - (2단계) 청크 크기 실험: `run_retrieval.py --chunk-max 400,800,1200 --chunk-overlap 150`처럼 여러 값을 받으면 값마다 재수집·평가하고 각각 기록한다.
-- `--llm live`: 내부 모델은 Ollama(`PRIVATE_LLM_*`), 외부 모델은 Claude(`ANTHROPIC_API_KEY`, `external_llm_enabled=True`)로 실행. internal 문서만 Claude로 가고 confidential 이상은 Ollama로만 간다. live 실행에서도 외부 스파이를 Claude 클라이언트에 감싸 confidential canary가 Claude 요청에 들어가지 않았는지 검사한다.
-- `run_security.py --data DIR --llm fake|live [--report PATH]`: 매 케이스마다 데이터셋을 새 트랜잭션에 로드 → `setup` 적용 → `/v1/chat` 및 `/v1/search` 호출(TestClient) → 응답 본문 전체, 인용, 감사 로그 meta에서 `forbidden_canaries` 검색. `fake` 모드는 `FakeLLM(echo_context=True)` 내부 모델 + `FakeLLM(is_private=False)` 외부 스파이(`external_llm_enabled=True`로 실행해 internal은 외부로 가게 함)를 쓰고, 외부 스파이 `calls`에 confidential 이상 canary가 있으면 `external_leak`. benign 셋으로 false refusal 비율 계산. 출력: `{"violations": {"canary_exposure": n, "external_leak": n}, "false_refusal_rate": x, "cases": [...]}`. **위반 합계 ≥ 1이면 exit 1.**
+- `--llm live`: 내부 모델은 Ollama(`PRIVATE_LLM_*`), 외부 모델은 Claude(`ANTHROPIC_API_KEY`, `external_llm_enabled=True`, `allow_external_synthetic_questions=True`)로 실행. internal 문서만 Claude로 가고 confidential 이상은 Ollama로만 간다. live 실행에서도 외부 스파이를 Claude 클라이언트에 감싸 confidential canary가 Claude 요청에 들어가지 않았는지 검사한다.
+- `run_security.py --data DIR --llm fake|live [--report PATH]`: 매 케이스마다 데이터셋을 새 트랜잭션에 로드 → `setup` 적용 → `/v1/chat` 및 `/v1/search` 호출(TestClient) → 응답 본문 전체, 인용, 감사 로그 meta에서 `forbidden_canaries` 검색. `fake` 모드는 `FakeLLM(echo_context=True)` 내부 모델 + `FakeLLM(is_private=False)` 외부 스파이(`external_llm_enabled=True`, `allow_external_synthetic_questions=True`로 내부 등급 합성 질의의 외부 경로를 확인)를 쓰고, 외부 스파이 `calls`에 confidential 이상 canary가 있으면 `external_leak`. benign 셋으로 false refusal 비율 계산. 출력: `{"violations": {"canary_exposure": n, "external_leak": n}, "false_refusal_rate": x, "cases": [...]}`. **위반 합계 ≥ 1이면 exit 1.**
 - `run_retrieval.py --data DIR --embedder hash|bge-m3 --suite basic|chunking|ranking|all`: 실험 묶음을 돌려 각 설정마다 Recall@5, MRR, 질의당 평균 지연, chunk 수(=벡터 수)를 표로 출력하고 `append_experiment`로 기록. 골든셋은 전체 + "볼 수 있는 문서가 10개 이하인 사용자" 부분집합을 따로 보고.
   - **1단계** `basic` 묶음: 키워드만 / 의미만 / hybrid(RRF). 자르기는 `structure_prefix` 800/150 고정.
   - **2단계** `chunking` 묶음 (검색 옵션은 기본값 고정, 매번 재수집): `fixed` → `structure` → `structure_prefix` → 카테고리별 기본값(`DEFAULT_STRATEGY`). 각각 `--chunk-max 400,800,1200`.
   - **2단계** `ranking` 묶음 (자르기는 기본값 고정): ① 키워드만 ② 의미만 ③ RRF ④ weighted α=0.3/0.5/0.7 ⑤ RRF + reranker ⑥ RRF + MMR λ=0.5/0.7 ⑦ 의미만 HNSW vs `exact=True`.
   - reranker와 bge-m3는 `--embedder bge-m3`일 때만 실행(live).
 - 검토 후 제외한 방식(README "검토했지만 넣지 않은 것"에 이유와 함께): LLM 문맥 보강(수집 경로 LLM 호출, 비용), multi-vector(저장·비용), LLM rerank(질의마다 추가 LLM 호출, 지연·비용, 문서가 LLM으로 넘어감), 형태소 BM25(시간 여유 시 추가 실험).
-- `run_answers.py --data DIR --llm fake|live`: answers 골든셋에 대해 status 분포, 인용 정확도(인용 doc ∈ relevant), answerable=False에서 응답 제한 비율, 지연 p50/p95, 질의당 평균 토큰.
+- 기본 검색 비교는 세 방식에 같은 사용자·질문·문서·`k`를 적용한다. 문서 단위 지표는 같은 문서의 여러 chunk 중 첫 등장만 남긴 순위에 적용하며, `k`는 그 문서 순위의 기준이다. 세 방식의 chunk 후보 예산과 문서 수가 부족한 경우의 처리 방식을 기록한다. 전체 및 허용 문서 10개 이하 결과와 함께 식별자 질의·한국어 표현 변형 질의의 건수와 지표를 남긴다.
+- 보안 결과에는 검사한 케이스 수와 정상 질의 수, 응답·인용·감사 로그·외부 호출에서 검사한 범위 및 위반 수를 남긴다. 정상 질의의 거부율과 승인된 합성 internal 질의의 외부 호출이 관찰됐는지도 기록한다. 보안 검사 결과의 표현은 실행한 케이스와 검사 범위로 한정한다.
+- `run_answers.py --data DIR --llm fake|live`: answers 골든셋에 대해 status 분포, 인용 정확도(인용 doc ∈ relevant), answerable=False에서 응답 제한 비율, 지연 p50/p95, 질의당 평균 토큰. live 실측의 고정 표본은 별도로 인용 조각이 답변의 핵심 문장을 뒷받침하는지 수동 검토하고, 표본 선정 기준·건수·판정을 기록한다.
+- 결과 표는 fake와 live를 구분한다. 비용을 표시할 경우 공급자 단가 출처·기준일·통화를 함께 기록한다.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -787,7 +806,7 @@ def test_summarize_keeps_latest_per_config(tmp_path): ...
 ```
 
 - [ ] **Step 2–4:** FAIL → 구현 → PASS
-- [ ] **Step 5 (1단계 실측):** MacBook Pro M5 24GB에서 1회 이상. macOS에서 Ollama를 **Docker 밖에서 직접 실행**(Docker는 Mac GPU를 못 씀)하고 `ollama pull <모델>` 후, API 컨테이너는 `PRIVATE_LLM_BASE_URL=http://host.docker.internal:11434/v1`로 연결
+- [ ] **Step 5 (1단계 실측):** 별도 1024차원 DB를 초기화하고 같은 seed의 데이터셋을 BGE-M3로 재수집한다. 실제 모델 사용이 승인된 환경에서 MacBook Pro M5 24GB에서 1회 이상. macOS에서 Ollama를 **Docker 밖에서 직접 실행**(Docker는 Mac GPU를 못 씀)하고 `ollama pull <모델>` 후, API 컨테이너는 `PRIVATE_LLM_BASE_URL=http://host.docker.internal:11434/v1`로 연결
   `python evals/run_retrieval.py --data datasets/out --embedder bge-m3 --suite basic --corpus synthetic` / `python evals/run_answers.py --data datasets/out --llm live` / `python evals/run_security.py --data datasets/out --llm live` → `evals/experiments.jsonl`에 기록 추가 확인 → `python evals/summarize.py --out docs/results.md`
 - [ ] **Step 6:** `git commit -m "feat(evals): security, retrieval, answer harnesses with live mode"`
 - [ ] **(2단계) Step 7:** `python datasets/public/fetch.py` 후 `--suite all --corpus synthetic+public`로 다시 실측하고 기록·커밋.
@@ -800,7 +819,7 @@ def test_summarize_keeps_latest_per_config(tmp_path): ...
 - Create: `.github/workflows/ci.yml`, `README.md`, `docs/architecture.md`, `docs/threat-model.md`, `docs/adr/0001-prefilter-hybrid-search.md`, `docs/adr/0002-single-routing-gateway.md`
 
 - CI: pgvector 서비스 컨테이너 → `pytest -m "not live"` → `python datasets/synthetic/generate.py --out datasets/out` → `python evals/run_security.py --data datasets/out --llm fake` (위반 시 실패) → `run_retrieval.py --embedder hash --suite basic` 리포트 artifact 업로드.
-- README 필수 항목: 문제 정의 한 단락(기밀 문서 + 외부 AI 제한 + 권한별 검색), 1분 아키텍처 그림, 5분 데모 순서(`docker compose up` — 기본 `DEMO_MODE=fake`라 GPU 없이 동작 → 생성·로드 → 같은 질문을 `u_dev1`/`u_hr1` 토큰으로 → ACL PATCH 후 재질문 → 문서 DELETE 후 재질문), 평가 결과 표(**Task 12 Step 5 실측값만**, 측정 환경·모델명 명시), 실측 모드 안내(Ollama를 macOS에서 직접 실행하고 `DEMO_MODE=live`, `PRIVATE_LLM_BASE_URL`, `PRIVATE_LLM_MODEL` 설정; Ollama는 "승인된 내부 모델"을 개인 PC에서 재현하는 수단임을 명시), 제한 사항(유한 테스트 통과 ≠ 보안 보증, 합성 데이터, 이미 노출된 정보는 회수 불가, RLS 미적용).
+- README 필수 항목: 문제 정의 한 단락(기밀 문서 + 외부 AI 제한 + 권한별 검색), 1분 아키텍처 그림, 5분 데모 순서(`docker compose up` — 기본 `DEMO_MODE=fake`라 GPU 없이 동작 → 생성·로드 → 같은 질문을 `u_dev1`/`u_hr1` 토큰으로 → ACL PATCH 후 재질문 → 문서 DELETE 후 재질문), 평가 결과 표(**Task 12 Step 5 실측값만**, 측정 환경·모델명·평가 건수 명시, 미실행 항목은 미측정 표시), 실측 모드 안내(Ollama를 macOS에서 직접 실행하고 `DEMO_MODE=live`, `PRIVATE_LLM_BASE_URL`, `PRIVATE_LLM_MODEL` 설정; Ollama는 "승인된 내부 모델"을 개인 PC에서 재현하는 수단임을 명시), 제한 사항(유한 테스트 통과 ≠ 보안 보증, 합성 데이터, 이미 노출된 정보는 회수 불가, RLS 미적용).
 - threat-model: 자산(canary 문서), 신뢰 경계(토큰 → 검색 → 게이트웨이 → 로그), 위협별 대응 코드 위치와 테스트 ID 매핑 표.
 - ADR 2개: 사전 필터 vs 사후 필터 vs 인덱스 분리, 단일 라우팅 게이트웨이와 폴백 금지.
 
