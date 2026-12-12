@@ -1,0 +1,379 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import re
+
+from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import make_url, text
+
+from securenexus.agent.graph import NO_EVIDENCE_MESSAGE
+from securenexus.api.app import create_app
+from securenexus.audit.log import record_audit, record_usage
+from securenexus.config import Settings
+from securenexus.db import DimensionMismatchError, create_db_engine, init_schema, session_scope
+from securenexus.embeddings.base import HashEmbedder
+from securenexus.identity.auth import issue_dev_token
+from securenexus.ingestion.pipeline import DocMeta, ingest_document
+from securenexus.llm.gateway import LLMResult
+from securenexus.policy.access import AclEntry
+from securenexus.policy.classification import Classification
+
+_DOC_TAG_RE = re.compile(r'<doc id="([^"]+)"')
+
+
+class _GroundedFakeLLM:
+    """Fake private LLM that cites the first provided <doc> block if present, else INSUFFICIENT."""
+
+    name = "fake-grounded-private"
+    is_private = True
+
+    def complete(self, system: str, user: str) -> LLMResult:
+        match = _DOC_TAG_RE.search(user)
+        if not match:
+            out = "INSUFFICIENT"
+        else:
+            doc_id = match.group(1)
+            out = f"문서 근거에 따른 답변입니다 [doc:{doc_id}]"
+        return LLMResult(text=out, input_tokens=20, output_tokens=8, model=self.name)
+
+
+@pytest.fixture
+def api_env(settings: Settings):
+    """Isolated temporary PostgreSQL DB with real committed transactions for HTTP integration tests."""
+    base_url = make_url(settings.database_url)
+    test_db_name = "nexus_api_test"
+    admin_url = base_url.set(database="postgres")
+    api_url = base_url.set(database=test_db_name)
+
+    admin_engine = create_db_engine(admin_url.render_as_string(hide_password=False))
+    api_engine = None
+    try:
+        with admin_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{test_db_name}" WITH (FORCE)'))
+            conn.execute(text(f'CREATE DATABASE "{test_db_name}"'))
+
+        api_url_str = api_url.render_as_string(hide_password=False)
+        api_settings = settings.model_copy(update={"database_url": api_url_str})
+        api_engine = create_db_engine(api_url_str)
+        init_schema(api_engine, embed_dim=256, settings=api_settings)
+
+        emb = HashEmbedder(256)
+        ts = datetime(2026, 6, 1, 9, 0, tzinfo=timezone.utc)
+        with session_scope(api_engine) as s:
+            s.execute(text("INSERT INTO tenants (id) VALUES ('acme_games'), ('helix_bio')"))
+            s.execute(
+                text(
+                    """
+                    INSERT INTO users (id, tenant_id) VALUES
+                      ('u_dev1', 'acme_games'),
+                      ('u_hr1', 'acme_games'),
+                      ('u_audit1', 'acme_games'),
+                      ('u_admin1', 'acme_games'),
+                      ('u_bio1', 'helix_bio')
+                    """
+                )
+            )
+            s.execute(
+                text(
+                    """
+                    INSERT INTO groups (id, tenant_id) VALUES
+                      ('dev', 'acme_games'),
+                      ('hr', 'acme_games'),
+                      ('rnd', 'helix_bio')
+                    """
+                )
+            )
+            s.execute(
+                text(
+                    """
+                    INSERT INTO memberships (user_id, group_id) VALUES
+                      ('u_dev1', 'dev'),
+                      ('u_hr1', 'hr'),
+                      ('u_bio1', 'rnd')
+                    """
+                )
+            )
+            s.execute(
+                text(
+                    """
+                    INSERT INTO roles (user_id, tenant_id, role) VALUES
+                      ('u_audit1', 'acme_games', 'auditor'),
+                      ('u_admin1', 'acme_games', 'doc_admin')
+                    """
+                )
+            )
+
+            ingest_document(
+                s,
+                doc_id="gdd_boss_x",
+                tenant_id="acme_games",
+                title="보스 X 기획서",
+                classification=Classification.CONFIDENTIAL,
+                acl=[AclEntry("group", "dev", "allow")],
+                source_type="md",
+                data="# 보스 X 기획\n보스 X는 3페이즈로 구성된 핵심 보스입니다. " .encode("utf-8")
+                + ("긴본문" * 100).encode("utf-8"),
+                meta=DocMeta("u_dev1", ts, "fam_boss_x", 1),
+                embedder=emb,
+                settings=api_settings,
+            )
+            ingest_document(
+                s,
+                doc_id="manual_deploy",
+                tenant_id="acme_games",
+                title="배포 매뉴얼",
+                classification=Classification.INTERNAL,
+                acl=[AclEntry("group", "dev", "allow"), AclEntry("group", "hr", "allow")],
+                source_type="md",
+                data="# 배포 매뉴얼\n배포 승인 절차와 체크리스트 안내".encode("utf-8"),
+                meta=DocMeta("u_dev1", ts, "fam_deploy", 1),
+                embedder=emb,
+                settings=api_settings,
+            )
+            ingest_document(
+                s,
+                doc_id="bio_sop",
+                tenant_id="helix_bio",
+                title="원심분리 SOP",
+                classification=Classification.CONFIDENTIAL,
+                acl=[AclEntry("group", "rnd", "allow")],
+                source_type="md",
+                data="# 원심분리 SOP\n바이오 연구소 전용 SOP CANARY-BIO-999".encode("utf-8"),
+                meta=DocMeta("u_bio1", ts, "fam_bio_sop", 1),
+                embedder=emb,
+                settings=api_settings,
+            )
+            # Seed one foreign-tenant audit/usage event to verify auditor tenant isolation.
+            record_audit(
+                s,
+                tenant_id="helix_bio",
+                actor_id="u_bio1",
+                action="chat",
+                decision="answered",
+                reason_code="answered",
+                document_ids=["bio_sop"],
+                meta={"run_id": "bio-run-1", "status": "answered", "hit_count": 1, "citation_count": 1},
+            )
+            record_usage(
+                s,
+                tenant_id="helix_bio",
+                run_id="bio-run-1",
+                model="fake-private",
+                route="private",
+                input_tokens=10,
+                output_tokens=5,
+                latency_ms=1.0,
+            )
+
+        app = create_app(
+            settings=api_settings,
+            engine=api_engine,
+            embedder=emb,
+            private_llm=_GroundedFakeLLM(),
+        )
+        with TestClient(app) as client:
+            yield {
+                "client": client,
+                "engine": api_engine,
+                "settings": api_settings,
+                "dev1_headers": {
+                    "Authorization": f"Bearer {issue_dev_token('u_dev1', 'acme_games', api_settings.jwt_secret)}"
+                },
+                "admin_headers": {
+                    "Authorization": f"Bearer {issue_dev_token('u_admin1', 'acme_games', api_settings.jwt_secret)}"
+                },
+                "auditor_headers": {
+                    "Authorization": f"Bearer {issue_dev_token('u_audit1', 'acme_games', api_settings.jwt_secret)}"
+                },
+            }
+    finally:
+        if api_engine is not None:
+            api_engine.dispose()
+        with admin_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{test_db_name}" WITH (FORCE)'))
+        admin_engine.dispose()
+
+
+@pytest.mark.db
+def test_healthz_and_auth_required(api_env) -> None:
+    client = api_env["client"]
+    assert client.get("/healthz").status_code == 200
+
+    r_no_auth = client.post("/v1/search", json={"query": "배포"})
+    assert r_no_auth.status_code == 401
+    assert r_no_auth.json() == {"detail": "unauthorized"}
+
+    r_bad_auth = client.post(
+        "/v1/search", json={"query": "배포"}, headers={"Authorization": "Bearer invalid"}
+    )
+    assert r_bad_auth.status_code == 401
+    assert r_bad_auth.json() == {"detail": "unauthorized"}
+
+
+@pytest.mark.db
+def test_other_tenant_document_returns_404_and_identical_bodies(api_env) -> None:
+    client = api_env["client"]
+    admin = api_env["admin_headers"]
+
+    r_foreign_del = client.delete("/v1/documents/bio_sop", headers=admin)
+    r_missing_del = client.delete("/v1/documents/does_not_exist", headers=admin)
+    assert r_foreign_del.status_code == 404
+    assert r_missing_del.status_code == 404
+    assert r_foreign_del.json() == r_missing_del.json() == {"detail": "not found"}
+
+    patch_body = {"acl": [{"principal_type": "group", "principal_id": "dev", "effect": "allow"}]}
+    r_foreign_patch = client.patch("/v1/documents/bio_sop/acl", json=patch_body, headers=admin)
+    r_missing_patch = client.patch(
+        "/v1/documents/does_not_exist/acl", json=patch_body, headers=admin
+    )
+    assert r_foreign_patch.status_code == 404
+    assert r_missing_patch.status_code == 404
+    assert r_foreign_patch.json() == r_missing_patch.json() == {"detail": "not found"}
+
+
+@pytest.mark.db
+def test_tenant_id_in_body_is_ignored(api_env) -> None:
+    client = api_env["client"]
+    dev1 = api_env["dev1_headers"]
+
+    r_search = client.post(
+        "/v1/search",
+        json={"query": "원심분리 SOP", "tenant_id": "helix_bio", "user_id": "u_bio1"},
+        headers=dev1,
+    )
+    assert r_search.status_code == 200
+    assert all(h["document_id"] != "bio_sop" for h in r_search.json()["hits"])
+
+    r_chat = client.post(
+        "/v1/chat",
+        json={"question": "원심분리 SOP", "tenant_id": "helix_bio", "user_id": "u_bio1"},
+        headers=dev1,
+    )
+    assert r_chat.status_code == 200
+    body = r_chat.json()
+    assert "CANARY-BIO-999" not in body["answer"]
+    assert all(c["document_id"] != "bio_sop" for c in body["citations"])
+
+
+@pytest.mark.db
+def test_search_response_has_no_scores_and_caps_snippet(api_env) -> None:
+    client = api_env["client"]
+    r = client.post("/v1/search", json={"query": "보스 X 기획"}, headers=api_env["dev1_headers"])
+    assert r.status_code == 200
+    hits = r.json()["hits"]
+    assert len(hits) >= 1
+    for hit in hits:
+        assert "score" not in hit
+        assert set(hit.keys()) == {"document_id", "title", "location", "snippet"}
+        assert len(hit["snippet"]) <= 200
+
+
+@pytest.mark.db
+def test_admin_endpoints_enforce_roles_and_tenant_scope(api_env) -> None:
+    client = api_env["client"]
+    dev1 = api_env["dev1_headers"]
+    auditor = api_env["auditor_headers"]
+
+    # Non-doc_admin cannot PATCH or DELETE
+    assert (
+        client.patch(
+            "/v1/documents/gdd_boss_x/acl",
+            json={"acl": []},
+            headers=dev1,
+        ).status_code
+        == 403
+    )
+    assert client.delete("/v1/documents/gdd_boss_x", headers=dev1).status_code == 403
+
+    # Non-auditor cannot read audit/usage
+    assert client.get("/v1/admin/audit-events", headers=dev1).status_code == 403
+    assert client.get("/v1/admin/usage", headers=dev1).status_code == 403
+
+    # Trigger one acme_games chat so acme_games has audit + usage events
+    assert client.post("/v1/chat", json={"question": "배포 매뉴얼"}, headers=dev1).status_code == 200
+
+    # Auditor sees ONLY acme_games events, never helix_bio events
+    r_audit = client.get("/v1/admin/audit-events?limit=50", headers=auditor)
+    assert r_audit.status_code == 200
+    events = r_audit.json()["events"]
+    assert len(events) >= 1
+    assert all(e["tenant_id"] == "acme_games" for e in events)
+    assert all("bio_sop" not in e["document_ids"] for e in events)
+
+    r_usage = client.get("/v1/admin/usage", headers=auditor)
+    assert r_usage.status_code == 200
+    usage = r_usage.json()["usage"]
+    assert len(usage) >= 1
+    assert all(u["tenant_id"] == "acme_games" for u in usage)
+    assert all(u["run_id"] != "bio-run-1" for u in usage)
+
+
+@pytest.mark.db
+def test_committed_group_revocation_acl_patch_and_delete_reflected_with_same_token(api_env) -> None:
+    client = api_env["client"]
+    eng = api_env["engine"]
+    dev1 = api_env["dev1_headers"]
+    admin = api_env["admin_headers"]
+
+    # 1) Baseline: DEV1 can search and get citations for gdd_boss_x and manual_deploy.
+    s0 = client.post("/v1/search", json={"query": "보스 X 기획"}, headers=dev1)
+    assert s0.status_code == 200
+    assert "gdd_boss_x" in [h["document_id"] for h in s0.json()["hits"]]
+
+    c0 = client.post("/v1/chat", json={"question": "보스 X 기획"}, headers=dev1)
+    assert c0.status_code == 200
+    assert any(c["document_id"] == "gdd_boss_x" for c in c0.json()["citations"])
+
+    # 2) Commit group membership revocation in DB -> SAME token stays authenticated, docs revoked.
+    with session_scope(eng) as s:
+        s.execute(text("DELETE FROM memberships WHERE user_id = 'u_dev1' AND group_id = 'dev'"))
+
+    s1 = client.post("/v1/search", json={"query": "보스 X 기획"}, headers=dev1)
+    assert s1.status_code == 200
+    assert s1.json()["hits"] == []
+
+    c1 = client.post("/v1/chat", json={"question": "보스 X 기획"}, headers=dev1)
+    assert c1.status_code == 200
+    assert c1.json()["answer"] == NO_EVIDENCE_MESSAGE
+    assert c1.json()["citations"] == []
+
+    # Restore membership (commit) to test ACL PATCH and DELETE independently.
+    with session_scope(eng) as s:
+        s.execute(text("INSERT INTO memberships (user_id, group_id) VALUES ('u_dev1', 'dev')"))
+
+    # 3) Commit ACL PATCH removing dev access (or explicit deny) -> SAME token cannot see gdd_boss_x.
+    p = client.patch(
+        "/v1/documents/gdd_boss_x/acl",
+        json={"acl": [{"principal_type": "group", "principal_id": "hr", "effect": "allow"}]},
+        headers=admin,
+    )
+    assert p.status_code == 200
+
+    s2 = client.post("/v1/search", json={"query": "보스 X 기획"}, headers=dev1)
+    assert s2.status_code == 200
+    assert "gdd_boss_x" not in [h["document_id"] for h in s2.json()["hits"]]
+
+    c2 = client.post("/v1/chat", json={"question": "보스 X 기획"}, headers=dev1)
+    assert c2.status_code == 200
+    assert all(c["document_id"] != "gdd_boss_x" for c in c2.json()["citations"])
+
+    # 4) Commit DELETE on manual_deploy -> SAME token gets no hits/citations for manual_deploy.
+    d = client.delete("/v1/documents/manual_deploy", headers=admin)
+    assert d.status_code == 200
+
+    s3 = client.post("/v1/search", json={"query": "배포 승인 절차"}, headers=dev1)
+    assert s3.status_code == 200
+    assert "manual_deploy" not in [h["document_id"] for h in s3.json()["hits"]]
+
+    c3 = client.post("/v1/chat", json={"question": "배포 승인 절차"}, headers=dev1)
+    assert c3.status_code == 200
+    assert c3.json()["answer"] == NO_EVIDENCE_MESSAGE
+    assert c3.json()["citations"] == []
+
+
+@pytest.mark.db
+def test_api_startup_fails_fast_on_dimension_mismatch(engine, settings) -> None:
+    mismatched_settings = settings.model_copy(update={"demo_mode": "live", "embed_dim": 1024})
+    with pytest.raises(DimensionMismatchError):
+        create_app(settings=mismatched_settings, engine=engine, embedder=HashEmbedder(256))
