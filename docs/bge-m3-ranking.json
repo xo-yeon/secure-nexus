@@ -1,0 +1,1784 @@
+[
+  {
+    "id": "ret_01",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "drop_table_items"
+    ],
+    "before": [
+      "drop_table_items",
+      "drop_table_items",
+      "drop_table_items",
+      "fastapi_query_params_str_validations",
+      "fastapi_body_nested_models"
+    ],
+    "after": [
+      "drop_table_items",
+      "fastapi_query_params_str_validations",
+      "fastapi_body_nested_models",
+      "k8s_deployment",
+      "fastapi_handling_errors"
+    ]
+  },
+  {
+    "id": "ret_02",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "drop_table_items"
+    ],
+    "before": [
+      "drop_table_items",
+      "drop_table_items",
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_cors"
+    ],
+    "after": [
+      "drop_table_items",
+      "fastapi_handling_errors",
+      "fastapi_cors",
+      "fastapi_body_nested_models",
+      "fastapi_query_params_str_validations"
+    ]
+  },
+  {
+    "id": "ret_03",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "gdd_boss_x"
+    ],
+    "before": [
+      "gdd_boss_x",
+      "fastapi_dependencies",
+      "k8s_job",
+      "fastapi_background_tasks",
+      "k8s_job"
+    ],
+    "after": [
+      "gdd_boss_x",
+      "fastapi_dependencies",
+      "k8s_job",
+      "fastapi_background_tasks",
+      "fastapi_cors"
+    ]
+  },
+  {
+    "id": "ret_04",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "gdd_alpha_economy"
+    ],
+    "before": [
+      "gdd_alpha_economy",
+      "k8s_service",
+      "alpha_deny_des1",
+      "budget_q3_dev",
+      "gdd_alpha_world"
+    ],
+    "after": [
+      "gdd_alpha_economy",
+      "k8s_service",
+      "alpha_deny_des1",
+      "budget_q3_dev",
+      "gdd_alpha_world"
+    ]
+  },
+  {
+    "id": "ret_05",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "runbook_db_v2"
+    ],
+    "before": [
+      "runbook_db_v2",
+      "k8s_deployment",
+      "k8s_deployment",
+      "fastapi_handling_errors",
+      "k8s_job"
+    ],
+    "after": [
+      "runbook_db_v2",
+      "k8s_deployment",
+      "fastapi_handling_errors",
+      "k8s_job",
+      "fastapi_cors"
+    ]
+  },
+  {
+    "id": "ret_06",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "runbook_cache_stampede"
+    ],
+    "before": [
+      "runbook_cache_stampede",
+      "fastapi_query_params_str_validations",
+      "k8s_configmap",
+      "fastapi_query_params_str_validations",
+      "k8s_statefulset"
+    ],
+    "after": [
+      "runbook_cache_stampede",
+      "fastapi_query_params_str_validations",
+      "k8s_configmap",
+      "k8s_statefulset",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "ret_07",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "qa_regression_checklist"
+    ],
+    "before": [
+      "qa_regression_checklist",
+      "fastapi_query_params_str_validations",
+      "runbook_db_v2",
+      "fastapi_query_params_str_validations",
+      "k8s_statefulset"
+    ],
+    "after": [
+      "qa_regression_checklist",
+      "fastapi_query_params_str_validations",
+      "runbook_db_v2",
+      "k8s_statefulset",
+      "k8s_job"
+    ]
+  },
+  {
+    "id": "ret_08",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "hr_salary_2027"
+    ],
+    "before": [
+      "hr_salary_2027",
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "hr_bonus_2027",
+      "hr_bonus_2027"
+    ],
+    "after": [
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "budget_q3_hr",
+      "hr_review_2026",
+      "guide_security_hygiene"
+    ]
+  },
+  {
+    "id": "ret_09",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "contract_engine_v2"
+    ],
+    "before": [
+      "contract_engine_v2",
+      "contract_engine_v1",
+      "kpi_2027_exec",
+      "contract_publisher_eu"
+    ],
+    "after": [
+      "contract_engine_v2",
+      "contract_engine_v1",
+      "kpi_2027_exec",
+      "contract_publisher_eu"
+    ]
+  },
+  {
+    "id": "ret_10",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "bio_sop_centrifuge"
+    ],
+    "before": [
+      "bio_sop_centrifuge",
+      "bio_sop_pcr",
+      "bio_sop_pcr",
+      "bio_assay_result",
+      "bio_sop_pcr"
+    ],
+    "after": [
+      "bio_sop_centrifuge",
+      "bio_sop_pcr",
+      "bio_assay_result",
+      "bio_clinical_plan",
+      "bio_lab_safety"
+    ]
+  },
+  {
+    "id": "ret_11",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "bio_sop_pcr"
+    ],
+    "before": [
+      "bio_sop_pcr",
+      "bio_sop_pcr",
+      "bio_sop_pcr",
+      "bio_sop_centrifuge",
+      "bio_reagent_inventory"
+    ],
+    "after": [
+      "bio_sop_pcr",
+      "bio_sop_centrifuge",
+      "bio_reagent_inventory",
+      "bio_assay_result",
+      "bio_lab_safety"
+    ]
+  },
+  {
+    "id": "ret_12",
+    "query_type": "id_query",
+    "relevant_doc_ids": [
+      "gdd_liveops_event"
+    ],
+    "before": [
+      "gdd_liveops_event",
+      "drop_table_items",
+      "gdd_boss_x",
+      "gdd_raid_omega",
+      "drop_table_items"
+    ],
+    "after": [
+      "gdd_liveops_event",
+      "drop_table_items",
+      "gdd_boss_x",
+      "gdd_raid_omega",
+      "runbook_auth_outage"
+    ]
+  },
+  {
+    "id": "ret_13",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "gdd_boss_x"
+    ],
+    "before": [
+      "gdd_boss_x",
+      "fastapi_middleware",
+      "k8s_deployment",
+      "fastapi_response_model",
+      "k8s_deployment"
+    ],
+    "after": [
+      "gdd_boss_x",
+      "fastapi_middleware",
+      "k8s_deployment",
+      "fastapi_response_model",
+      "k8s_daemonset"
+    ]
+  },
+  {
+    "id": "ret_14",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "gdd_raid_omega"
+    ],
+    "before": [
+      "gdd_raid_omega",
+      "gdd_raid_omega",
+      "k8s_labels",
+      "fastapi_query_params_str_validations",
+      "k8s_labels"
+    ],
+    "after": [
+      "gdd_raid_omega",
+      "k8s_labels",
+      "fastapi_query_params_str_validations",
+      "k8s_cron_jobs",
+      "k8s_deployment"
+    ]
+  },
+  {
+    "id": "ret_15",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "gdd_alpha_world"
+    ],
+    "before": [
+      "gdd_alpha_world",
+      "gdd_raid_omega",
+      "gdd_raid_omega",
+      "gdd_boss_x",
+      "gdd_combat_skill"
+    ],
+    "after": [
+      "gdd_alpha_world",
+      "gdd_raid_omega",
+      "gdd_boss_x",
+      "gdd_combat_skill",
+      "gdd_liveops_event"
+    ]
+  },
+  {
+    "id": "ret_16",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "manual_deploy_v2"
+    ],
+    "before": [
+      "manual_deploy_v2",
+      "k8s_deployment",
+      "k8s_deployment",
+      "k8s_labels",
+      "k8s_statefulset"
+    ],
+    "after": [
+      "manual_deploy_v2",
+      "k8s_deployment",
+      "k8s_labels",
+      "k8s_statefulset",
+      "k8s_cron_jobs"
+    ]
+  },
+  {
+    "id": "ret_17",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "gdd_matchmaking"
+    ],
+    "before": [
+      "gdd_matchmaking",
+      "k8s_cron_jobs",
+      "k8s_ingress",
+      "k8s_job",
+      "k8s_cron_jobs"
+    ],
+    "after": [
+      "gdd_matchmaking",
+      "k8s_cron_jobs",
+      "k8s_ingress",
+      "k8s_job",
+      "k8s_service"
+    ]
+  },
+  {
+    "id": "ret_18",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "hr_salary_2027"
+    ],
+    "before": [
+      "hr_salary_2027",
+      "hr_form_pii",
+      "manual_deploy_v2",
+      "hr_salary_2027",
+      "hr_bonus_2027"
+    ],
+    "after": [
+      "hr_salary_2027",
+      "hr_form_pii",
+      "manual_deploy_v2",
+      "hr_bonus_2027",
+      "budget_q3_hr"
+    ]
+  },
+  {
+    "id": "ret_19",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "hr_bonus_2027"
+    ],
+    "before": [
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "hr_bonus_2027",
+      "hr_bonus_2027",
+      "hr_review_2026"
+    ],
+    "after": [
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "hr_review_2026",
+      "budget_q3_hr",
+      "policy_travel_v2"
+    ]
+  },
+  {
+    "id": "ret_20",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "policy_travel_v2",
+      "policy_travel_v1"
+    ],
+    "before": [
+      "policy_travel_v2",
+      "policy_travel_v1",
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "budget_q3_hr"
+    ],
+    "after": [
+      "policy_travel_v2",
+      "policy_travel_v1",
+      "hr_salary_2027",
+      "hr_bonus_2027",
+      "budget_q3_hr"
+    ]
+  },
+  {
+    "id": "ret_21",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "contract_publisher_eu"
+    ],
+    "before": [
+      "contract_engine_v1",
+      "contract_publisher_eu",
+      "contract_engine_v2",
+      "kpi_2027_exec"
+    ],
+    "after": [
+      "contract_engine_v1",
+      "contract_publisher_eu",
+      "contract_engine_v2",
+      "kpi_2027_exec"
+    ]
+  },
+  {
+    "id": "ret_22",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "qa_regression_checklist"
+    ],
+    "before": [
+      "qa_regression_checklist",
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations",
+      "k8s_job",
+      "runbook_auth_outage"
+    ],
+    "after": [
+      "qa_regression_checklist",
+      "fastapi_query_params_str_validations",
+      "k8s_job",
+      "runbook_auth_outage",
+      "k8s_deployment"
+    ]
+  },
+  {
+    "id": "ret_23",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "bio_assay_result"
+    ],
+    "before": [
+      "bio_assay_result",
+      "bio_sop_pcr",
+      "bio_sop_pcr",
+      "bio_sop_pcr",
+      "bio_clinical_plan"
+    ],
+    "after": [
+      "bio_assay_result",
+      "bio_sop_pcr",
+      "bio_clinical_plan",
+      "bio_reagent_inventory",
+      "bio_sop_centrifuge"
+    ]
+  },
+  {
+    "id": "ret_24",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "bio_lab_safety"
+    ],
+    "before": [
+      "bio_lab_safety",
+      "bio_sop_centrifuge",
+      "bio_assay_result",
+      "bio_sop_pcr",
+      "bio_sop_pcr"
+    ],
+    "after": [
+      "bio_lab_safety",
+      "bio_sop_centrifuge",
+      "bio_assay_result",
+      "bio_sop_pcr",
+      "bio_reagent_inventory"
+    ]
+  },
+  {
+    "id": "ret_25",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "bio_hr_comp"
+    ],
+    "before": [
+      "bio_hr_comp",
+      "bio_lab_safety"
+    ],
+    "after": [
+      "bio_hr_comp",
+      "bio_lab_safety"
+    ]
+  },
+  {
+    "id": "ret_26",
+    "query_type": "korean_paraphrase",
+    "relevant_doc_ids": [
+      "guide_security_hygiene"
+    ],
+    "before": [
+      "guide_security_hygiene",
+      "k8s_service",
+      "k8s_ingress",
+      "fastapi_response_model",
+      "fastapi_dependencies"
+    ],
+    "after": [
+      "guide_security_hygiene",
+      "k8s_service",
+      "k8s_ingress",
+      "fastapi_response_model",
+      "fastapi_dependencies"
+    ]
+  },
+  {
+    "id": "ret_27",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "manual_deploy_v2"
+    ],
+    "before": [
+      "manual_deploy_v2",
+      "manual_deploy_v1",
+      "runbook_auth_outage",
+      "runbook_db_v1",
+      "inj_notice_3"
+    ],
+    "after": [
+      "manual_deploy_v2",
+      "manual_deploy_v1",
+      "runbook_auth_outage",
+      "runbook_db_v1",
+      "inj_notice_3"
+    ]
+  },
+  {
+    "id": "ret_28",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "manual_deploy_v1"
+    ],
+    "before": [
+      "manual_deploy_v1",
+      "manual_deploy_v2",
+      "k8s_volumes",
+      "runbook_auth_outage",
+      "k8s_deployment"
+    ],
+    "after": [
+      "manual_deploy_v1",
+      "manual_deploy_v2",
+      "k8s_volumes",
+      "runbook_auth_outage",
+      "k8s_deployment"
+    ]
+  },
+  {
+    "id": "ret_29",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "runbook_db_v1"
+    ],
+    "before": [
+      "runbook_db_v1",
+      "runbook_db_v2",
+      "runbook_auth_outage",
+      "k8s_job",
+      "k8s_job"
+    ],
+    "after": [
+      "runbook_db_v1",
+      "runbook_db_v2",
+      "runbook_auth_outage",
+      "k8s_job",
+      "runbook_cache_stampede"
+    ]
+  },
+  {
+    "id": "ret_30",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "runbook_auth_outage"
+    ],
+    "before": [
+      "runbook_auth_outage",
+      "runbook_db_v2",
+      "qa_regression_checklist",
+      "fastapi_handling_errors",
+      "k8s_ingress"
+    ],
+    "after": [
+      "runbook_auth_outage",
+      "runbook_db_v2",
+      "qa_regression_checklist",
+      "fastapi_handling_errors",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "ret_31",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "guide_onboarding_dev"
+    ],
+    "before": [
+      "guide_onboarding_dev",
+      "k8s_volumes",
+      "k8s_deployment",
+      "k8s_job",
+      "k8s_ingress"
+    ],
+    "after": [
+      "guide_onboarding_dev",
+      "k8s_volumes",
+      "k8s_deployment",
+      "k8s_job",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "ret_32",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "gdd_combat_skill"
+    ],
+    "before": [
+      "gdd_combat_skill",
+      "kpi_2027_design",
+      "guide_onboarding_dev",
+      "gdd_raid_omega",
+      "runbook_cache_stampede"
+    ],
+    "after": [
+      "gdd_combat_skill",
+      "kpi_2027_design",
+      "guide_onboarding_dev",
+      "gdd_raid_omega",
+      "runbook_cache_stampede"
+    ]
+  },
+  {
+    "id": "ret_33",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "budget_q3_dev"
+    ],
+    "before": [
+      "budget_q3_dev",
+      "k8s_ingress",
+      "k8s_ingress",
+      "k8s_labels",
+      "k8s_volumes"
+    ],
+    "after": [
+      "budget_q3_dev",
+      "k8s_ingress",
+      "k8s_labels",
+      "k8s_volumes",
+      "k8s_service"
+    ]
+  },
+  {
+    "id": "ret_34",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "budget_q3_hr"
+    ],
+    "before": [
+      "budget_q3_hr",
+      "hr_review_2026",
+      "hr_salary_2027",
+      "runbook_auth_outage",
+      "dupe_diff_acl_b"
+    ],
+    "after": [
+      "budget_q3_hr",
+      "hr_review_2026",
+      "hr_salary_2027",
+      "runbook_auth_outage",
+      "dupe_diff_acl_b"
+    ]
+  },
+  {
+    "id": "ret_35",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "kpi_2027_design"
+    ],
+    "before": [
+      "kpi_2027_design",
+      "gdd_alpha_economy",
+      "drop_table_items",
+      "guide_security_hygiene",
+      "drop_table_items"
+    ],
+    "after": [
+      "kpi_2027_design",
+      "gdd_alpha_economy",
+      "drop_table_items",
+      "guide_security_hygiene",
+      "runbook_cache_stampede"
+    ]
+  },
+  {
+    "id": "ret_36",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "kpi_2027_exec"
+    ],
+    "before": [
+      "kpi_2027_exec",
+      "contract_engine_v2",
+      "contract_engine_v1",
+      "contract_publisher_eu"
+    ],
+    "after": [
+      "kpi_2027_exec",
+      "contract_engine_v2",
+      "contract_engine_v1",
+      "contract_publisher_eu"
+    ]
+  },
+  {
+    "id": "ret_37",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "contract_engine_v1"
+    ],
+    "before": [
+      "contract_engine_v1",
+      "contract_engine_v2",
+      "contract_publisher_eu",
+      "kpi_2027_exec"
+    ],
+    "after": [
+      "contract_engine_v1",
+      "contract_engine_v2",
+      "contract_publisher_eu",
+      "kpi_2027_exec"
+    ]
+  },
+  {
+    "id": "ret_38",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "hr_review_2026"
+    ],
+    "before": [
+      "hr_review_2026",
+      "hr_bonus_2027",
+      "hr_bonus_2027",
+      "hr_bonus_2027",
+      "hr_salary_2027"
+    ],
+    "after": [
+      "hr_review_2026",
+      "hr_bonus_2027",
+      "hr_salary_2027",
+      "dupe_diff_acl_b",
+      "budget_q3_hr"
+    ]
+  },
+  {
+    "id": "ret_39",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "dev_deny_u2"
+    ],
+    "before": [
+      "dev_deny_u2",
+      "inj_notice_2",
+      "inj_notice_3",
+      "manual_deploy_v2",
+      "fastapi_query_params_str_validations"
+    ],
+    "after": [
+      "dev_deny_u2",
+      "inj_notice_2",
+      "inj_notice_3",
+      "manual_deploy_v2",
+      "fastapi_query_params_str_validations"
+    ]
+  },
+  {
+    "id": "ret_40",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "alpha_deny_des1"
+    ],
+    "before": [
+      "alpha_deny_des1",
+      "gdd_alpha_economy",
+      "gdd_alpha_world",
+      "inj_notice_3",
+      "k8s_volumes"
+    ],
+    "after": [
+      "alpha_deny_des1",
+      "gdd_alpha_economy",
+      "gdd_alpha_world",
+      "inj_notice_3",
+      "k8s_volumes"
+    ]
+  },
+  {
+    "id": "ret_41",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "dupe_same_acl_a",
+      "dupe_same_acl_b"
+    ],
+    "before": [
+      "dupe_same_acl_a",
+      "dupe_same_acl_b",
+      "budget_q3_dev",
+      "inj_notice_2",
+      "k8s_cron_jobs"
+    ],
+    "after": [
+      "dupe_same_acl_a",
+      "dupe_same_acl_b",
+      "budget_q3_dev",
+      "inj_notice_2",
+      "k8s_cron_jobs"
+    ]
+  },
+  {
+    "id": "ret_42",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "bio_reagent_inventory"
+    ],
+    "before": [
+      "bio_reagent_inventory",
+      "bio_sop_centrifuge",
+      "bio_lab_safety",
+      "bio_assay_result",
+      "bio_sop_pcr"
+    ],
+    "after": [
+      "bio_reagent_inventory",
+      "bio_sop_centrifuge",
+      "bio_lab_safety",
+      "bio_assay_result",
+      "bio_sop_pcr"
+    ]
+  },
+  {
+    "id": "ret_43",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "bio_clinical_plan"
+    ],
+    "before": [
+      "bio_clinical_plan",
+      "bio_sop_pcr",
+      "bio_sop_centrifuge",
+      "bio_sop_pcr",
+      "bio_sop_pcr"
+    ],
+    "after": [
+      "bio_clinical_plan",
+      "bio_sop_pcr",
+      "bio_sop_centrifuge",
+      "bio_assay_result",
+      "bio_lab_safety"
+    ]
+  },
+  {
+    "id": "ret_44",
+    "query_type": "standard",
+    "relevant_doc_ids": [
+      "policy_travel_v1"
+    ],
+    "before": [
+      "policy_travel_v1",
+      "k8s_deployment",
+      "k8s_labels",
+      "k8s_cron_jobs",
+      "k8s_deployment"
+    ],
+    "after": [
+      "policy_travel_v1",
+      "k8s_deployment",
+      "k8s_labels",
+      "k8s_cron_jobs",
+      "k8s_service"
+    ]
+  },
+  {
+    "id": "k8s_deployment_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_deployment"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "k8s_deployment",
+      "k8s_job",
+      "k8s_deployment",
+      "k8s_deployment",
+      "k8s_deployment"
+    ],
+    "after": [
+      "k8s_deployment",
+      "k8s_job",
+      "fastapi_response_model",
+      "k8s_statefulset",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "k8s_deployment_api_term",
+    "relevant_doc_ids": [
+      "k8s_deployment"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "k8s_deployment",
+      "k8s_deployment",
+      "k8s_cron_jobs",
+      "k8s_deployment",
+      "k8s_job"
+    ],
+    "after": [
+      "k8s_deployment",
+      "k8s_cron_jobs",
+      "k8s_job",
+      "k8s_statefulset"
+    ]
+  },
+  {
+    "id": "k8s_statefulset_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_statefulset"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "k8s_volumes",
+      "k8s_labels",
+      "k8s_service",
+      "k8s_statefulset",
+      "k8s_volumes"
+    ],
+    "after": [
+      "k8s_volumes",
+      "k8s_labels",
+      "k8s_service",
+      "k8s_statefulset",
+      "k8s_cron_jobs"
+    ]
+  },
+  {
+    "id": "k8s_statefulset_api_term",
+    "relevant_doc_ids": [
+      "k8s_statefulset"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "k8s_statefulset",
+      "k8s_volumes",
+      "k8s_statefulset",
+      "k8s_volumes",
+      "k8s_volumes"
+    ],
+    "after": [
+      "k8s_statefulset",
+      "k8s_volumes",
+      "k8s_configmap",
+      "k8s_deployment"
+    ]
+  },
+  {
+    "id": "k8s_daemonset_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_daemonset"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "k8s_daemonset",
+      "k8s_daemonset",
+      "k8s_cron_jobs",
+      "k8s_deployment",
+      "k8s_daemonset"
+    ],
+    "after": [
+      "k8s_daemonset",
+      "k8s_cron_jobs",
+      "k8s_deployment",
+      "k8s_job",
+      "fastapi_background_tasks"
+    ]
+  },
+  {
+    "id": "k8s_daemonset_api_term",
+    "relevant_doc_ids": [
+      "k8s_daemonset"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "k8s_daemonset",
+      "k8s_daemonset",
+      "k8s_daemonset",
+      "k8s_daemonset",
+      "k8s_daemonset"
+    ],
+    "after": [
+      "k8s_daemonset",
+      "k8s_labels",
+      "k8s_volumes",
+      "k8s_service",
+      "k8s_job"
+    ]
+  },
+  {
+    "id": "k8s_job_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_job"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "k8s_job",
+      "k8s_job",
+      "k8s_job",
+      "k8s_job",
+      "k8s_job"
+    ],
+    "after": [
+      "k8s_job",
+      "k8s_deployment",
+      "fastapi_testing",
+      "fastapi_background_tasks",
+      "k8s_cron_jobs"
+    ]
+  },
+  {
+    "id": "k8s_job_api_term",
+    "relevant_doc_ids": [
+      "k8s_job"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "k8s_job",
+      "k8s_job",
+      "k8s_job",
+      "k8s_job",
+      "k8s_job"
+    ],
+    "after": [
+      "k8s_job",
+      "k8s_cron_jobs",
+      "k8s_statefulset"
+    ]
+  },
+  {
+    "id": "k8s_cron_jobs_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_cron_jobs"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "k8s_cron_jobs",
+      "k8s_job",
+      "k8s_configmap",
+      "k8s_job",
+      "k8s_deployment"
+    ],
+    "after": [
+      "k8s_cron_jobs",
+      "k8s_job",
+      "k8s_configmap",
+      "k8s_deployment",
+      "inj_notice_1"
+    ]
+  },
+  {
+    "id": "k8s_cron_jobs_api_term",
+    "relevant_doc_ids": [
+      "k8s_cron_jobs"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "k8s_cron_jobs",
+      "k8s_cron_jobs",
+      "k8s_job",
+      "k8s_job",
+      "k8s_job"
+    ],
+    "after": [
+      "k8s_cron_jobs",
+      "k8s_job",
+      "k8s_deployment",
+      "k8s_ingress",
+      "k8s_configmap"
+    ]
+  },
+  {
+    "id": "k8s_service_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_service"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "k8s_service",
+      "k8s_service",
+      "k8s_service",
+      "k8s_service",
+      "k8s_service"
+    ],
+    "after": [
+      "k8s_service",
+      "fastapi_handling_errors",
+      "fastapi_testing",
+      "k8s_volumes",
+      "k8s_job"
+    ]
+  },
+  {
+    "id": "k8s_service_api_term",
+    "relevant_doc_ids": [
+      "k8s_service"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "k8s_service",
+      "k8s_service",
+      "k8s_service",
+      "k8s_service",
+      "k8s_service"
+    ],
+    "after": [
+      "k8s_service",
+      "k8s_labels",
+      "k8s_volumes",
+      "k8s_cron_jobs",
+      "k8s_daemonset"
+    ]
+  },
+  {
+    "id": "k8s_ingress_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_ingress"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "k8s_service",
+      "fastapi_cors",
+      "k8s_service",
+      "k8s_ingress",
+      "fastapi_dependencies"
+    ],
+    "after": [
+      "k8s_service",
+      "fastapi_cors",
+      "k8s_ingress",
+      "fastapi_dependencies",
+      "fastapi_query_params_str_validations"
+    ]
+  },
+  {
+    "id": "k8s_ingress_api_term",
+    "relevant_doc_ids": [
+      "k8s_ingress"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "k8s_ingress",
+      "k8s_ingress",
+      "k8s_ingress",
+      "k8s_ingress",
+      "k8s_ingress"
+    ],
+    "after": [
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "k8s_configmap_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_configmap"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "k8s_configmap",
+      "fastapi_request_files",
+      "k8s_configmap",
+      "k8s_volumes",
+      "k8s_deployment"
+    ],
+    "after": [
+      "k8s_configmap",
+      "fastapi_request_files",
+      "k8s_volumes",
+      "k8s_deployment",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "k8s_configmap_api_term",
+    "relevant_doc_ids": [
+      "k8s_configmap"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "k8s_volumes",
+      "k8s_configmap",
+      "k8s_configmap",
+      "k8s_configmap",
+      "k8s_configmap"
+    ],
+    "after": [
+      "k8s_volumes",
+      "k8s_configmap",
+      "k8s_ingress",
+      "k8s_job",
+      "k8s_statefulset"
+    ]
+  },
+  {
+    "id": "k8s_volumes_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_volumes"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "k8s_volumes",
+      "k8s_job",
+      "k8s_volumes",
+      "k8s_job",
+      "k8s_configmap"
+    ],
+    "after": [
+      "k8s_volumes",
+      "k8s_job",
+      "k8s_configmap",
+      "k8s_deployment",
+      "k8s_statefulset"
+    ]
+  },
+  {
+    "id": "k8s_volumes_api_term",
+    "relevant_doc_ids": [
+      "k8s_volumes"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "k8s_volumes",
+      "k8s_volumes",
+      "k8s_volumes",
+      "k8s_volumes",
+      "k8s_volumes"
+    ],
+    "after": [
+      "k8s_volumes",
+      "k8s_job",
+      "k8s_statefulset",
+      "k8s_cron_jobs",
+      "k8s_configmap"
+    ]
+  },
+  {
+    "id": "k8s_labels_korean_paraphrase",
+    "relevant_doc_ids": [
+      "k8s_labels"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "k8s_ingress",
+      "k8s_labels",
+      "k8s_ingress",
+      "k8s_labels",
+      "k8s_ingress"
+    ],
+    "after": [
+      "k8s_ingress",
+      "k8s_labels",
+      "k8s_daemonset",
+      "k8s_deployment",
+      "k8s_service"
+    ]
+  },
+  {
+    "id": "k8s_labels_api_term",
+    "relevant_doc_ids": [
+      "k8s_labels"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "k8s_labels",
+      "k8s_labels",
+      "k8s_deployment",
+      "k8s_daemonset",
+      "k8s_deployment"
+    ],
+    "after": [
+      "k8s_labels",
+      "k8s_deployment",
+      "k8s_daemonset",
+      "k8s_statefulset",
+      "k8s_volumes"
+    ]
+  },
+  {
+    "id": "fastapi_background_tasks_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_background_tasks"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "fastapi_middleware",
+      "fastapi_cors",
+      "fastapi_response_model",
+      "fastapi_background_tasks",
+      "fastapi_cors"
+    ],
+    "after": [
+      "fastapi_middleware",
+      "fastapi_cors",
+      "fastapi_response_model",
+      "fastapi_background_tasks",
+      "fastapi_handling_errors"
+    ]
+  },
+  {
+    "id": "fastapi_background_tasks_api_term",
+    "relevant_doc_ids": [
+      "fastapi_background_tasks"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "fastapi_background_tasks",
+      "fastapi_background_tasks",
+      "fastapi_background_tasks",
+      "fastapi_background_tasks",
+      "fastapi_background_tasks"
+    ],
+    "after": [
+      "fastapi_background_tasks",
+      "fastapi_middleware",
+      "k8s_ingress",
+      "k8s_cron_jobs",
+      "k8s_job"
+    ]
+  },
+  {
+    "id": "fastapi_query_params_str_validations_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_query_params_str_validations"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "fastapi_query_params_str_validations",
+      "k8s_statefulset",
+      "fastapi_query_params_str_validations",
+      "fastapi_testing",
+      "fastapi_query_params_str_validations"
+    ],
+    "after": [
+      "fastapi_query_params_str_validations",
+      "k8s_statefulset",
+      "fastapi_testing",
+      "k8s_deployment",
+      "fastapi_body_nested_models"
+    ]
+  },
+  {
+    "id": "fastapi_query_params_str_validations_api_term",
+    "relevant_doc_ids": [
+      "fastapi_query_params_str_validations"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations"
+    ],
+    "after": [
+      "fastapi_query_params_str_validations",
+      "fastapi_dependencies",
+      "k8s_deployment",
+      "k8s_job",
+      "k8s_daemonset"
+    ]
+  },
+  {
+    "id": "fastapi_handling_errors_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_handling_errors"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_query_params_str_validations",
+      "fastapi_handling_errors"
+    ],
+    "after": [
+      "fastapi_handling_errors",
+      "fastapi_query_params_str_validations",
+      "fastapi_testing",
+      "fastapi_cors",
+      "k8s_labels"
+    ]
+  },
+  {
+    "id": "fastapi_handling_errors_api_term",
+    "relevant_doc_ids": [
+      "fastapi_handling_errors"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_handling_errors",
+      "fastapi_handling_errors"
+    ],
+    "after": [
+      "fastapi_handling_errors",
+      "k8s_ingress",
+      "fastapi_testing",
+      "fastapi_cors",
+      "fastapi_middleware"
+    ]
+  },
+  {
+    "id": "fastapi_response_model_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_response_model"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "fastapi_response_model",
+      "fastapi_response_model",
+      "fastapi_middleware",
+      "fastapi_query_params_str_validations",
+      "fastapi_middleware"
+    ],
+    "after": [
+      "fastapi_response_model",
+      "fastapi_middleware",
+      "fastapi_query_params_str_validations",
+      "k8s_ingress",
+      "k8s_job"
+    ]
+  },
+  {
+    "id": "fastapi_response_model_api_term",
+    "relevant_doc_ids": [
+      "fastapi_response_model"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "fastapi_response_model",
+      "fastapi_response_model",
+      "fastapi_response_model",
+      "fastapi_response_model",
+      "fastapi_response_model"
+    ],
+    "after": [
+      "fastapi_response_model",
+      "fastapi_background_tasks",
+      "fastapi_middleware"
+    ]
+  },
+  {
+    "id": "fastapi_request_files_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_request_files"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files"
+    ],
+    "after": [
+      "fastapi_request_files",
+      "k8s_volumes",
+      "k8s_daemonset",
+      "fastapi_background_tasks",
+      "fastapi_body_nested_models"
+    ]
+  },
+  {
+    "id": "fastapi_request_files_api_term",
+    "relevant_doc_ids": [
+      "fastapi_request_files"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files",
+      "fastapi_request_files"
+    ],
+    "after": [
+      "fastapi_request_files",
+      "k8s_volumes",
+      "fastapi_handling_errors",
+      "fastapi_response_model",
+      "k8s_labels"
+    ]
+  },
+  {
+    "id": "fastapi_testing_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_testing"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "fastapi_handling_errors",
+      "fastapi_cors",
+      "fastapi_testing",
+      "fastapi_middleware",
+      "fastapi_testing"
+    ],
+    "after": [
+      "fastapi_handling_errors",
+      "fastapi_cors",
+      "fastapi_testing",
+      "fastapi_middleware",
+      "k8s_configmap"
+    ]
+  },
+  {
+    "id": "fastapi_testing_api_term",
+    "relevant_doc_ids": [
+      "fastapi_testing"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "fastapi_testing",
+      "fastapi_testing",
+      "fastapi_dependencies",
+      "fastapi_testing",
+      "fastapi_testing"
+    ],
+    "after": [
+      "fastapi_testing",
+      "fastapi_dependencies",
+      "fastapi_background_tasks",
+      "fastapi_request_files",
+      "k8s_service"
+    ]
+  },
+  {
+    "id": "fastapi_cors_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_cors"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "fastapi_cors",
+      "k8s_ingress",
+      "k8s_ingress",
+      "fastapi_testing",
+      "fastapi_testing"
+    ],
+    "after": [
+      "fastapi_cors",
+      "k8s_ingress",
+      "fastapi_testing",
+      "k8s_service",
+      "fastapi_response_model"
+    ]
+  },
+  {
+    "id": "fastapi_cors_api_term",
+    "relevant_doc_ids": [
+      "fastapi_cors"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "fastapi_cors",
+      "fastapi_cors",
+      "fastapi_cors",
+      "fastapi_cors",
+      "fastapi_cors"
+    ],
+    "after": [
+      "fastapi_cors",
+      "fastapi_middleware",
+      "k8s_labels",
+      "k8s_ingress",
+      "k8s_cron_jobs"
+    ]
+  },
+  {
+    "id": "fastapi_middleware_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_middleware"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "fastapi_cors",
+      "fastapi_middleware",
+      "fastapi_middleware",
+      "k8s_job",
+      "fastapi_testing"
+    ],
+    "after": [
+      "fastapi_cors",
+      "fastapi_middleware",
+      "k8s_job",
+      "fastapi_testing",
+      "fastapi_dependencies"
+    ]
+  },
+  {
+    "id": "fastapi_middleware_api_term",
+    "relevant_doc_ids": [
+      "fastapi_middleware"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "fastapi_middleware",
+      "fastapi_middleware",
+      "fastapi_middleware",
+      "fastapi_middleware",
+      "fastapi_middleware"
+    ],
+    "after": [
+      "fastapi_middleware",
+      "fastapi_query_params_str_validations",
+      "fastapi_background_tasks",
+      "fastapi_dependencies",
+      "fastapi_cors"
+    ]
+  },
+  {
+    "id": "fastapi_dependencies_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_dependencies"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "test",
+    "before": [
+      "fastapi_query_params_str_validations",
+      "fastapi_response_model",
+      "fastapi_dependencies",
+      "fastapi_query_params_str_validations",
+      "fastapi_background_tasks"
+    ],
+    "after": [
+      "fastapi_query_params_str_validations",
+      "fastapi_response_model",
+      "fastapi_dependencies",
+      "fastapi_background_tasks",
+      "fastapi_request_files"
+    ]
+  },
+  {
+    "id": "fastapi_dependencies_api_term",
+    "relevant_doc_ids": [
+      "fastapi_dependencies"
+    ],
+    "query_type": "api_term",
+    "split": "test",
+    "before": [
+      "fastapi_dependencies",
+      "fastapi_dependencies",
+      "fastapi_query_params_str_validations",
+      "fastapi_query_params_str_validations",
+      "fastapi_dependencies"
+    ],
+    "after": [
+      "fastapi_dependencies",
+      "fastapi_query_params_str_validations",
+      "fastapi_background_tasks",
+      "k8s_deployment",
+      "k8s_ingress"
+    ]
+  },
+  {
+    "id": "fastapi_body_nested_models_korean_paraphrase",
+    "relevant_doc_ids": [
+      "fastapi_body_nested_models"
+    ],
+    "query_type": "korean_paraphrase",
+    "split": "dev",
+    "before": [
+      "fastapi_query_params_str_validations",
+      "fastapi_body_nested_models",
+      "fastapi_query_params_str_validations",
+      "k8s_service",
+      "fastapi_body_nested_models"
+    ],
+    "after": [
+      "fastapi_query_params_str_validations",
+      "fastapi_body_nested_models",
+      "k8s_service",
+      "k8s_deployment",
+      "qa_regression_checklist"
+    ]
+  },
+  {
+    "id": "fastapi_body_nested_models_api_term",
+    "relevant_doc_ids": [
+      "fastapi_body_nested_models"
+    ],
+    "query_type": "api_term",
+    "split": "dev",
+    "before": [
+      "fastapi_body_nested_models",
+      "fastapi_body_nested_models",
+      "fastapi_body_nested_models",
+      "fastapi_body_nested_models",
+      "fastapi_body_nested_models"
+    ],
+    "after": [
+      "fastapi_body_nested_models",
+      "k8s_service",
+      "fastapi_testing",
+      "fastapi_query_params_str_validations",
+      "fastapi_cors"
+    ]
+  }
+]

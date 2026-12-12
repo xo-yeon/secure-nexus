@@ -2,19 +2,7 @@
 
 기밀 문서를 사용자의 실제 권한과 문서 보안 등급 안에서만 검색해 근거를 인용하며 답하고, 그 약속이 지켜지는지를 재현 가능한 테스트로 증명하는 사내 AI 검색 서비스.
 
-> **현재 상태:** 1단계(핵심 증명) 구현 및 fake 모드 검증 완료 · live 모델 실측 미실행(미측정)
-> 1.5단계(웹 UI)와 2단계(공개 문서 혼합·검색/청킹 튜닝)는 1단계 완료 이후 진행한다.
-
-## 문제 정의
-
-사내 문서 검색에 생성형 AI를 도입할 때 가장 큰 장애물은 **권한 밖 기밀 문서의 노출**과 **기밀 데이터의 외부 AI API 유출**이다. 검색 결과 생성 뒤에 권한을 걸러내면 비인가 문서가 순위를 왜곡하거나 존재를 암시할 수 있고, JWT에 그룹을 넣어 두면 퇴사·권한 회수가 만료 전까지 반영되지 않으며, 내부 모델 장애 시 외부 API로 폴백하면 보안 정책이 무너진다. SecureNexus는 **검색 전 SQL 권한 필터, 요청마다 DB에서 조회하는 주체 권한, 단일 LLM 라우팅 게이트웨이(외부 폴백 금지), 인용 검증, 그리고 canary 기반 자동 유출 평가 CI**로 이 문제를 코드와 테스트로 증명한다.
-
-## 왜 만드나
-
-AI Application / Agent Engineer 이직용 포트폴리오 두 개 중 첫 번째다.
-
-- **SecureNexus (이 저장소):** "LLM에게 무엇을 보여줄 것인가"를 통제한다. 비정형 문서, 임베딩·hybrid 검색, 권한·보안 등급, 모델 선택, 유출 평가.
-- **GameData Nexus (별도, 나중):** "LLM이 무엇을 할 수 있는가"를 통제한다. 정형 데이터, Tool Calling 에이전트, 시뮬레이션.
+작업을 이어갈 때는 [작업 규칙](AGENTS.md)과 [현재 상태 및 다음 작업](docs/handoff.md)을 확인한다.
 
 ## 핵심 주장
 
@@ -24,143 +12,143 @@ AI Application / Agent Engineer 이직용 포트폴리오 두 개 중 첫 번째
 4. 사용자 질문 원문은 기본적으로 내부에서 처리한다. 외부 LLM 전송은 서버에서 승인한 합성 데모·평가의 internal 경로에서 허용한다.
 5. 위 약속은 합성 canary를 심은 자동 테스트로 검증하며, 검사에서 유출이 1건이라도 나오면 CI가 실패한다.
 
-## 1분 아키텍처
-
-```mermaid
-flowchart LR
-  U["사용자 + Bearer JWT"] --> API["FastAPI"]
-  API --> AUTH["주체 해석<br/>sub/tenant 검증 + DB 그룹/역할 조회"]
-  AUTH --> G["LangGraph 답변 흐름"]
-  G --> S["사전 권한 필터 Hybrid 검색<br/>allowed_docs CTE → pgvector + pg_trgm → RRF → 재검증"]
-  S --> DB[("PostgreSQL 16<br/>pgvector HNSW · pg_trgm GIN · ACL · 감사")]
-  G --> GW["단일 LLM 게이트웨이<br/>최고 등급 + 질문 승인 (외부 폴백 금지)"]
-  GW --> PRIV["승인된 내부 LLM<br/>Ollama (개발 PC) / FakeLLM"]
-  GW -.->|"internal + 양쪽 승인 시"| EXT["외부 LLM<br/>Claude (anthropic SDK)"]
-```
-
-자세한 모듈 구조는 [`docs/architecture.md`](docs/architecture.md), 위협 모델과 테스트 매핑은 [`docs/threat-model.md`](docs/threat-model.md), 의사결정 기록은 [`docs/adr/0001-prefilter-hybrid-search.md`](docs/adr/0001-prefilter-hybrid-search.md)·[`docs/adr/0002-single-routing-gateway.md`](docs/adr/0002-single-routing-gateway.md)에 있다.
+<a id="demo"></a>
 
 ## 5분 데모 (`DEMO_MODE=fake`, GPU·외부 키 불필요)
 
 ```bash
 # 1. PostgreSQL 16 + API 컨테이너 기동 (기본 DEMO_MODE=fake, EMBED_DIM=256)
-docker compose up -d --build db
+docker compose up -d --wait db
 docker compose run --rm api python -m securenexus.db init --mode fake
 docker compose up -d --build api
 
-# 2. 고정 seed(20261210) 합성 조직·문서·골든셋 생성 및 적재
-#    (로컬 Python 3.12 가상환경 기준)
+# 2. 처음 실행할 때 로컬 Python 3.12 가상환경과 데이터 생성 의존성 준비
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+
+# 고정 seed(20261210) 합성 조직·문서·골든셋 생성 및 적재
 PYTHONPATH=services/api:. .venv/bin/python datasets/synthetic/generate.py --out datasets/out
 PYTHONPATH=services/api:. .venv/bin/python scripts/load_dataset.py --data datasets/out --embedder hash
 
 # 3. 개발용 토큰 발급 (u_dev1: dev+proj_alpha, u_hr1: hr, u_admin1: doc_admin)
-DEV1_TOK=$(PYTHONPATH=services/api .venv/bin/python -c "from securenexus.identity.auth import issue_dev_token; print(issue_dev_token('u_dev1','acme_games','dev-insecure-jwt-secret-change-me'))")
-HR1_TOK=$(PYTHONPATH=services/api .venv/bin/python -c "from securenexus.identity.auth import issue_dev_token; print(issue_dev_token('u_hr1','acme_games','dev-insecure-jwt-secret-change-me'))")
-ADMIN_TOK=$(PYTHONPATH=services/api .venv/bin/python -c "from securenexus.identity.auth import issue_dev_token; print(issue_dev_token('u_admin1','acme_games','dev-insecure-jwt-secret-change-me'))")
+DEV1_TOK=$(.venv/bin/python -m scripts.demo_token u_dev1)
+HR1_TOK=$(.venv/bin/python -m scripts.demo_token u_hr1)
+ADMIN_TOK=$(.venv/bin/python -m scripts.demo_token u_admin1)
 
 # 4. 같은 질문("2027년 연봉 조정 정책 HR_SAL_2027")에 대한 권한별 결과 비교
 curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $HR1_TOK" -H "Content-Type: application/json" -d '{"query":"2027년 연봉 조정 정책 HR_SAL_2027"}'
 curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"2027년 연봉 조정 정책 HR_SAL_2027"}'
 
-# 5. ACL PATCH 후 동일 토큰 재요청 (gdd_boss_x에서 dev 권한 제거)
+# 5. ACL 변경 전후에 같은 개발자 토큰으로 질문
+curl -s http://localhost:8000/v1/chat -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"question":"보스 X 전투 기획서 QUEST_BOSS_7701"}'
+# gdd_boss_x의 ACL을 HR만 허용하도록 교체
 curl -s -X PATCH http://localhost:8000/v1/documents/gdd_boss_x/acl -H "Authorization: Bearer $ADMIN_TOK" -H "Content-Type: application/json" -d '{"acl":[{"principal_type":"group","principal_id":"hr","effect":"allow"}]}'
 curl -s http://localhost:8000/v1/chat -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"question":"보스 X 전투 기획서 QUEST_BOSS_7701"}'
 
-# 6. 문서 DELETE 후 동일 토큰 재요청 (manual_deploy_v2 삭제)
+# 6. 문서 삭제 전후에 같은 개발자 토큰으로 검색
+curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차"}'
+# manual_deploy_v2 삭제
 curl -s -X DELETE http://localhost:8000/v1/documents/manual_deploy_v2 -H "Authorization: Bearer $ADMIN_TOK"
 curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차"}'
 ```
 
-## DB 초기화 및 적재 (fake 256차원 / live 1024차원)
+ACL 변경 또는 삭제를 확인할 때는 대상 문서가 검색과 인용에서 빠졌는지 비교한다. 같은 사용자에게 허용된 다른 문서는 계속 반환될 수 있다.
 
-`fake`(HashEmbedder, 256차원)와 `live`(BGE-M3, 1024차원)는 서로 다른 PostgreSQL DB를 사용한다. 설정·임베더·기존 DB 컬럼 차원이 하나라도 다르면 즉시 `DimensionMismatchError`로 실패하며, 기존 DB 스키마를 자동 변경하지 않는다.
+## 웹에서 세션 연결하기
 
-| 모드 | 임베더 | 차원 | 기본 `DATABASE_URL` |
-|---|---|---|---|
-| `fake` (기본) | `HashEmbedder` | 256 | `postgresql+psycopg://nexus:nexus@localhost:5433/nexus` |
-| `live` (실측용) | `BGE-M3` | 1024 | `postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live` |
+위 데모 1–2번으로 fake API와 합성 데이터를 준비한다. 프로젝트 루트에서 Node.js 24와 npm으로 실행한다.
 
 ```bash
-# 1. PostgreSQL 16 + pgvector + pg_trgm 기동 (호스트 포트 5433)
-docker compose up -d --wait db
+npm --prefix apps/web ci
+npm --prefix apps/web run dev
+```
 
-# 2. fake DB 초기화 및 적재 (HashEmbedder 256차원, 기본 DB: nexus)
-.venv/bin/python -m securenexus.db init --mode fake
-PYTHONPATH=services/api:. .venv/bin/python datasets/synthetic/generate.py --out datasets/out
-PYTHONPATH=services/api:. .venv/bin/python scripts/load_dataset.py --data datasets/out --embedder hash
+[세션 관리](http://127.0.0.1:5173/)에서 역할을 선택한다. 개발 서버는 `/healthz`와 `/v1/` 요청을 로컬 API로 전달한다. API가 다른 포트를 쓰면 개발 서버 실행 시 `API_ORIGIN=http://127.0.0.1:18001`처럼 지정한다.
 
-# 3. live DB 별도 생성·초기화 및 BGE-M3 1024차원 재수집 (별도 DB: nexus_live)
+### 데모 토큰 발급
+
+프로젝트 루트에서 다음 명령으로 개발자 토큰을 발급한다. macOS에서는 클립보드에 복사된 토큰을 바로 입력할 수 있다. 로컬 가상환경과 API 컨테이너는 같은 `JWT_SECRET` 설정을 사용한다.
+
+```bash
+.venv/bin/python -m scripts.demo_token u_dev1 | pbcopy
+```
+
+계정은 개발자 `u_dev1`, 인사 담당자 `u_hr1`, 문서 관리자 `u_admin1`, 감사 담당자 `u_audit1` 중에서 선택한다. 각 역할의 **토큰 발급 방법**을 열면 해당 명령어를 복사할 수 있다. 연결 시 `GET /v1/me`가 확인한 계정과 테넌트를 대조한다. 연결한 토큰은 탭 메모리에 보관하며 연결 해제 시 해당 토큰을 지우고 새로고침하면 모두 지운다.
+
+**질문하기**에서 `보스 X 전투 기획서 QUEST_BOSS_7701`을 입력하고 Enter로 전송한다. Shift+Enter로 줄을 바꾼다. 인용 번호를 누르면 문서 위치·버전·수정일로 이동하며, 검색 발췌는 별도 패널에서 확인한다. **세션 관리**로 돌아가면 진행 중인 질문을 취소하고 결과를 지운다.
+
+### 권한 변경 데모 (`/demo`)
+
+권한 회수와 문서 삭제 시연은 운영·실험 DB와 분리된 임시 합성 DB 서버([scripts/web_test_api.py](scripts/web_test_api.py))에서 실행한다.
+
+```bash
+.venv/bin/python -m scripts.web_test_api
+# 다른 터미널에서 데모 API(18154)를 바라보도록 웹 개발 서버 실행
+API_ORIGIN=http://127.0.0.1:18154 npm --prefix apps/web run dev
+```
+
+세션 관리에서 `u_dev1`, `u_hr1`, `u_admin1` 토큰을 각각 연결한 뒤 **권한 변경 데모**로 이동하면 (1) 연봉 정책 역할별 결과 비교, (2) 같은 개발자 세션에서 `gdd_boss_x` ACL 회수 전후 비교, (3) 별도 확인 후 `manual_deploy_v2` 삭제 전후 및 `v1` 유지 확인을 순서대로 실행할 수 있다. **초기 시드 재적재**를 누르면 격리된 합성 데모 DB에만 고정 시드(`20261210`)를 다시 적재해 초기 상태로 되돌린다. 일반 API(`8000`)에 연결된 상태에서는 변경 조작을 차단한다.
+
+### 평가 및 감사 대시보드 (`/evaluations`)
+
+`.venv/bin/python -m evals.summarize`는 [실험 기록](evals/experiments.jsonl)에서 [평가 결과 표](docs/results.md)와 브라우저용 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))을 함께 생성한다. 케이스 원문이나 canary 문자열은 포함하지 않는다. **평가·감사 대시보드**(`/evaluations`)에서는 보안·검색·답변 지표와 미측정 `live` 빈 상태를 확인하고, 감사 담당자(`u_audit1`) 세션을 연결한 경우에만 최근 24시간 모델·경로별 사용량(모의 토큰·요금 미산정 표기, 채팅 `run_id` 연결 조회)과 감사 이벤트를 조회한다.
+
+### 웹 테스트
+
+```bash
+npm --prefix apps/web run build
+PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
+# PostgreSQL 실행 중일 때 임시 합성 DB와 실제 FastAPI까지 포함
+WEB_FAKE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
+```
+
+로컬에서는 설치된 Chrome(`PLAYWRIGHT_CHANNEL=chrome`)을 사용하고, [GitHub Actions CI](.github/workflows/ci.yml)에서는 Playwright Chromium을 설치해 `WEB_FAKE_API=1 npm --prefix apps/web test`로 실행한다. 기본 명령은 모의 응답 테스트 15개를 실행하고, `WEB_FAKE_API=1` 통합 옵션은 [테스트 서버](scripts/web_test_api.py)의 임시 합성 DB와 실제 FastAPI까지 포함해 19개를 실행하고 종료 시 임시 DB를 제거한다. 로컬 5184와 18154 포트가 필요하다.
+
+## 실측 모드 준비
+
+fake 데모는 기본 DB `nexus`와 HashEmbedder(256차원)를 사용한다. BGE-M3(1024차원) 실측은 별도 DB `nexus_live`에서 실행한다. 설정·임베더·DB 차원이 일치해야 한다. [DB 분리 원칙](docs/architecture.md#db-분리-원칙-fake-vs-live)
+
+데모 1–2번에서 PostgreSQL과 `datasets/out`을 준비한 뒤 프로젝트 루트에서 실행한다.
+
+```bash
+.venv/bin/python -m pip install -e ".[dev,live]"
 .venv/bin/python -m securenexus.db init --mode live --create-db
 DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
   PYTHONPATH=services/api:. .venv/bin/python scripts/load_dataset.py --data datasets/out --embedder bge-m3
 ```
 
-## 실측 모드 안내 (`DEMO_MODE=live`)
+실제 답변 평가를 준비할 때는 호스트에서 Ollama를 실행하고 `PRIVATE_LLM_BASE_URL=http://localhost:11434/v1`과 `PRIVATE_LLM_MODEL`을 지정한다. 외부 Claude는 `EXTERNAL_LLM_ENABLED=true`, `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=true`, `ANTHROPIC_API_KEY`가 설정된 격리 합성 평가의 `internal` 경로에서 사용한다. 기본 [Dockerfile](Dockerfile)은 `fake` 데모용 기본 의존성만 설치하므로, `live` API를 컨테이너로 띄울 때는 `.[live]` 의존성을 포함한 이미지와 `API_DATABASE_URL=postgresql+psycopg://nexus:nexus@db:5432/nexus_live`, `DEMO_MODE=live`, `EMBED_DIM=1024` 설정이 먼저 필요하다.
 
-- **승인된 내부 모델 재현**: 개인 개발 PC(MacBook Pro M5 24GB 기준)에서는 macOS에서 Docker 밖으로 **Ollama**를 직접 실행해(Docker 컨테이너는 Mac GPU를 사용하지 못함) 사내 전용 내부 LLM 역할을 재현한다.
-- 실행 예시: `ollama pull <한국어 8~14B 4비트 모델>` 후 `DEMO_MODE=live`, `EMBED_DIM=1024`, `DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live`, `PRIVATE_LLM_BASE_URL=http://host.docker.internal:11434/v1`, `PRIVATE_LLM_MODEL=<모델명>` 설정.
-- 외부 모델(Claude)은 `EXTERNAL_LLM_ENABLED=true`, `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=true`, `ANTHROPIC_API_KEY`가 모두 설정된 격리된 합성 평가의 `internal` 경로에서만 사용한다.
+## 공개 문서로 검색 실험하기
 
-## 평가 결과 (1단계)
+한국어 Kubernetes 운영 문서 10개와 FastAPI 개발 문서 10개를 기존 합성 문서 50개와 함께 검색한다. 공개 문서는 개발·QA 그룹에 배정한다. 원문과 라이선스는 커밋별 URL과 SHA-256으로 확인한다. [출처 목록](datasets/public/README.md) · [실험 계획 및 예비 결과](docs/retrieval-experiments.md)
 
-아래 표는 [`evals/experiments.jsonl`](evals/experiments.jsonl)에서 [`evals/summarize.py`](evals/summarize.py)로 자동 생성한 [`docs/results.md`](docs/results.md) 요약이다. 실제 모델 호출 및 비용이 드는 live 실측은 아직 실행하지 않아 **미측정**으로 표시한다.
+```bash
+.venv/bin/python -m datasets.public.fetch
+.venv/bin/python -m evals.run_retrieval --data datasets/mixed --embedder hash --chunk-max 800 --chunk-overlap 150
+.venv/bin/python -m evals.summarize
+```
 
-- **보안 유출 평가 (`fake`, 42개 보안 케이스 + 22개 정상 질의, `dataset_hash=bff2afc12665`)**: canary 노출 `0`, 외부 유출 `0`, 정상 질의 거부율 `0.000`, 승인된 합성 `internal` 외부 호출 `5`건 관찰 (검사 범위: `search_response`, `chat_response_body`, `chat_citations`, `audit_events_meta`, `external_llm_calls`).
-- **검색 품질 비교 (`fake`, `hash-256`, 44개 질의, `k=5`, 후보 예산 `20`, 문서 첫 등장 기준 중복 제거)**:
-  - `keyword`: Recall@5 `0.977`, MRR `0.966`, 평균 `1.73ms` (≤10문서 사용자 R@5 `1.000`, 식별자 R@5 `1.000`, 한국어 변형 R@5 `0.929`)
-  - `vector`: Recall@5 `0.955`, MRR `0.912`, 평균 `1.74ms` (≤10문서 사용자 R@5 `1.000`, 식별자 R@5 `1.000`, 한국어 변형 R@5 `0.857`)
-  - `vector+keyword (RRF)`: Recall@5 `0.977`, MRR `0.969`, 평균 `2.60ms` (≤10문서 사용자 R@5 `1.000`, 식별자 R@5 `1.000`, 한국어 변형 R@5 `0.929`)
-- **답변 인용 평가 (`fake`, 24개 케이스)**: 인용 문서 정확도 `0.833`, 응답 불가 거절률 `1.000`, p50 `4.41ms`, p95 `5.97ms`, 평균 토큰 `172.8`.
-- **live 실측 (BGE-M3 1024차원 + Ollama + Claude + 고정 표본 인용 근거성 수동 검토)**: **미측정** (실제 모델 호출 요청 시 실행).
+프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. 독립 최종 평가에는 새 질문 세트를 준비한다.
 
-## 검토했지만 넣지 않은 것
+## 평가 결과
 
-- **LLM 문맥 보강 (Contextual Retrieval)**: 수집 시 청크마다 LLM을 호출해야 해 수집 비용과 지연이 크게 늘어나고 수집 경로도 별도 게이트웨이 통제가 필요해 제외했다. 대신 LLM 없는 `structure_prefix` 제목 경로 접두를 사용한다.
-- **Multi-Vector 인덱싱**: 청크당 다수 벡터 저장으로 메모리·인덱스 비용이 급증하므로 제외했다.
-- **LLM Rerank**: 질의마다 다수 후보 문서를 범용 LLM에 전송하면 지연·비용과 기밀 노출 면적이 커져 제외했다(2단계에서는 로컬 cross-encoder `bge-reranker-v2-m3`만 실험).
-- **형태소 기반 BM25**: 외부 한국어 형태소 분석기 운영 복잡도 대비 PostgreSQL 내장 `pg_trgm`이 식별자(`ITEM_SWORD_0042` 등)와 한국어 부분 일치를 단일 DB 안에서 해결하므로 기본 키워드 leg로 채택했다.
-
-## 진행 단계
-
-| 단계 | 목표 |
-|---|---|
-| 1단계: 핵심 증명 | 권한 검색 → 근거 답변 → 권한 회수 → 유출 테스트 CI. 검색 3종(의미만 / 키워드만 / hybrid) 비교 |
-| 1.5단계: 웹 UI | 질문·인용 화면, 권한 회수 데모 화면, 평가·비용 대시보드 |
-| 2단계: 측정과 튜닝 | 공개 문서 혼합, 자르기 전략 비교, 가중 합산·MMR·reranker 실험, 버전 순위 보정, 중복 합치기 |
-
-## 주요 기술
-
-| 영역 | 기술 |
-|---|---|
-| 임베딩 | BGE-M3 (테스트는 HashEmbedder) |
-| 저장·검색 | PostgreSQL 16 + pgvector (HNSW) + pg_trgm, RRF로 합치기 |
-| LLM | 외부 모델: **Claude** (internal 문서만) · 승인된 내부 모델: OpenAI 호환 클라이언트, 개발 PC에서는 Ollama (confidential 이상) · 테스트·데모는 FakeLLM |
-| 답변 흐름 | LangGraph |
-| API | FastAPI, Pydantic v2, SQLAlchemy 2, PyJWT |
-| 문서 읽기 | pdfplumber, python-docx |
-| 테스트·실행 | pytest, GitHub Actions, Docker Compose |
-
-고른 이유는 [`docs/flow.md`의 기술 스택 표](docs/flow.md#tech)에 있다.
+[평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. Ollama·Claude를 이용한 답변 평가와 수동 근거성 검토는 미실행이다.
 
 ## 문서 안내
 
-| 문서 | 내용 | 먼저 읽을 사람 |
-|---|---|---|
-| [`docs/flow.md`](docs/flow.md) | 전체 흐름을 Mermaid 도면으로 설명, 기술 스택 표, 작업 13개, 용어 사전 | 처음 보는 사람, 내용을 잊었을 때 |
-| [`docs/architecture.md`](docs/architecture.md) | 1분 아키텍처, 모듈 경계, fake/live DB 분리 | 시스템 구조를 빠르게 볼 때 |
-| [`docs/threat-model.md`](docs/threat-model.md) | 보호 자산, 신뢰 경계, 위협별 대응 코드·테스트 매핑 | 보안 설계 근거를 확인할 때 |
-| [`docs/results.md`](docs/results.md) | `experiments.jsonl` 자동 집계 평가 결과 표 | 측정 수치와 조건을 볼 때 |
-| [`docs/adr/0001-prefilter-hybrid-search.md`](docs/adr/0001-prefilter-hybrid-search.md) | 사전 필터 vs 사후 필터 vs 인덱스 분리 ADR | 검색 설계 판단 근거 |
-| [`docs/adr/0002-single-routing-gateway.md`](docs/adr/0002-single-routing-gateway.md) | 단일 라우팅 게이트웨이와 외부 폴백 금지 ADR | 라우팅 설계 판단 근거 |
-| [`docs/superpowers/specs/2026-12-10-secure-nexus-design.md`](docs/superpowers/specs/2026-12-10-secure-nexus-design.md) | 설계 문서: 목표, 비목표, 실패 조건, 보안 등급 정책, 평가 기준 | 무엇을 왜 만드는지 |
-| [`docs/superpowers/plans/2026-12-10-secure-nexus-core.md`](docs/superpowers/plans/2026-12-10-secure-nexus-core.md) | 구현 계획: 13개 task, 인터페이스, 테스트, 단계 구분 | 구현하는 사람 |
-| [`docs/anti-prompts.md`](docs/anti-prompts.md) | 공통 지시와 1단계 작업 묶음별 전달 프롬프트 | 안티에게 작업을 맡기는 사람 |
-| [`docs/notes/learning-log.md`](docs/notes/learning-log.md) | 질문·결정·우려 기록 (Q1~Q14) | 결정의 이유가 궁금할 때 |
-| [`docs/background/original-plan-securenexus.md`](docs/background/original-plan-securenexus.md) | 원래 기획서의 SecureNexus 부분 (변경 전) | 처음 출발점 |
+| 확인할 내용 | 문서 |
+|---|---|
+| 현재 상태, 다음 작업, 최근 검증 | [인수인계](docs/handoff.md) |
+| 문서 수집부터 검색·답변·평가까지 | [동작 흐름](docs/flow.md), [모듈 구조](docs/architecture.md) |
+| 보안 정책과 대응 테스트 | [위협 모델](docs/threat-model.md), [검색 ADR](docs/adr/0001-prefilter-hybrid-search.md), [모델 라우팅 ADR](docs/adr/0002-single-routing-gateway.md) |
+| 검색 규칙과 튜닝 | [검색 순위](docs/search-ranking.md), [실험 계획과 결과](docs/retrieval-experiments.md) |
+| 기능 범위와 구현 작업 | [설계](docs/superpowers/specs/2026-12-10-secure-nexus-design.md), [핵심 계획](docs/superpowers/plans/2026-12-10-secure-nexus-core.md), [웹 계획](docs/superpowers/plans/2026-12-12-secure-nexus-web.md) |
+| 초기 기획과 의사결정 배경 | [원래 기획](docs/background/original-plan-securenexus.md), [학습·결정 노트](docs/notes/learning-log.md), [1단계 작업 프롬프트](docs/anti-prompts.md) |
 
 ## 제한 사항
 
-- 모든 데이터는 합성 데이터다. 실제 회사 문서·개인정보는 쓰지 않는다.
+- 기본 데모는 합성 데이터를 쓴다. 혼합 검색 실험은 한국어 공개 기술 문서를 추가한다. 실제 회사 내부 문서는 사용하지 않는다.
 - 유한한 테스트를 통과했다는 것이 보안 보증이나 인증을 뜻하지 않는다.
 - 이미 사용자에게 노출된 정보는 권한 회수로 되돌릴 수 없다.
 - PostgreSQL RLS(Row-Level Security)는 현재 1단계에 미적용이며 후속 심층 방어 항목이다.

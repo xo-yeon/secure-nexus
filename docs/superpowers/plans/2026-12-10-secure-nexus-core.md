@@ -767,7 +767,7 @@ def test_repo_sources_yaml_is_valid():
   - **2단계** `chunking` 묶음 (검색 옵션은 기본값 고정, 매번 재수집): `fixed` → `structure` → `structure_prefix` → 카테고리별 기본값(`DEFAULT_STRATEGY`). 각각 `--chunk-max 400,800,1200`.
   - **2단계** `ranking` 묶음 (자르기는 기본값 고정): ① 키워드만 ② 의미만 ③ RRF ④ weighted α=0.3/0.5/0.7 ⑤ RRF + reranker ⑥ RRF + MMR λ=0.5/0.7 ⑦ 의미만 HNSW vs `exact=True`.
   - reranker와 bge-m3는 `--embedder bge-m3`일 때만 실행(live).
-- 검토 후 제외한 방식(README "검토했지만 넣지 않은 것"에 이유와 함께): LLM 문맥 보강(수집 경로 LLM 호출, 비용), multi-vector(저장·비용), LLM rerank(질의마다 추가 LLM 호출, 지연·비용, 문서가 LLM으로 넘어감), 형태소 BM25(시간 여유 시 추가 실험).
+- 검토 후 제외한 방식([검색 순위 문서](../../search-ranking.md#비교한-방식)에 기록): LLM 문맥 보강(수집 경로 LLM 호출, 비용), multi-vector(저장·비용), LLM rerank(질의마다 추가 LLM 호출, 지연·비용, 문서가 LLM으로 넘어감), 형태소 BM25(시간 여유 시 추가 실험).
 - 기본 검색 비교는 세 방식에 같은 사용자·질문·문서·`k`를 적용한다. 문서 단위 지표는 같은 문서의 여러 chunk 중 첫 등장만 남긴 순위에 적용하며, `k`는 그 문서 순위의 기준이다. 세 방식의 chunk 후보 예산과 문서 수가 부족한 경우의 처리 방식을 기록한다. 전체 및 허용 문서 10개 이하 결과와 함께 식별자 질의·한국어 표현 변형 질의의 건수와 지표를 남긴다.
 - 보안 결과에는 검사한 케이스 수와 정상 질의 수, 응답·인용·감사 로그·외부 호출에서 검사한 범위 및 위반 수를 남긴다. 정상 질의의 거부율과 승인된 합성 internal 질의의 외부 호출이 관찰됐는지도 기록한다. 보안 검사 결과의 표현은 실행한 케이스와 검사 범위로 한정한다.
 - `run_answers.py --data DIR --llm fake|live`: answers 골든셋에 대해 status 분포, 인용 정확도(인용 doc ∈ relevant), answerable=False에서 응답 제한 비율, 지연 p50/p95, 질의당 평균 토큰. live 실측의 고정 표본은 별도로 인용 조각이 답변의 핵심 문장을 뒷받침하는지 수동 검토하고, 표본 선정 기준·건수·판정을 기록한다.

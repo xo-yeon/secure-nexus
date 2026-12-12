@@ -1,13 +1,16 @@
 # SecureNexus 안티 작업 프롬프트
 
-첫 메시지에는 **공통 지시와 ① 기반**을 함께 붙여 넣는다. 완료 보고와 테스트 결과를 확인한 뒤 ②부터 한 묶음씩 보낸다. 새 대화에서 작업을 이어갈 때는 공통 지시를 함께 보낸다.
+아래는 완료된 1단계 Task 1–13의 작업 프롬프트다. 새 작업은 [인수인계](handoff.md)에서 현재 상태와 재개 지점을 확인한다.
 
 ## 공통 지시
 
 ```text
-SecureNexus 저장소에서 작업해줘. git status, README.md, docs/flow.md,
+SecureNexus 저장소에서 AGENTS.md와 docs/handoff.md를 먼저 읽고 git status를 확인해.
+작업마다 완료하거나 중단하기 전에 docs/handoff.md와 관련 문서를 갱신해.
+변경점, 검증 결과, 미검증 항목, 다음 작업을 기록하고 문서 경로도 보고해줘.
+1단계 작업은 README.md, docs/flow.md,
 docs/superpowers/specs/2026-12-10-secure-nexus-design.md,
-docs/superpowers/plans/2026-12-10-secure-nexus-core.md를 먼저 읽어줘.
+docs/superpowers/plans/2026-12-10-secure-nexus-core.md를 참고해줘.
 
 지정한 Task만 순서대로 구현해. 구현 계획의 ‘단계 구분’과 ‘1단계 완료 기준’을
 적용하고 기존 변경사항을 보존해. 각 Task는 테스트 작성 → 실패 확인 → 구현
@@ -104,5 +107,3 @@ GitHub Actions에 DB 테스트와 fake 보안 평가를 추가하고, 깨끗한 
 체크아웃에서 README의 데모를 검증해. 동일 질문의 권한별 결과, ACL 변경
 및 삭제 후 동일 토큰 재요청을 보여줘. 위협 모델과 ADR도 작성해.
 ```
-
-1단계 완료 후에는 별도 Plan 2에서 질문·인용 화면, 권한 회수 데모, 평가·비용 대시보드를 설계한다. 검색 튜닝과 공개 문서 혼합은 2단계에서 다룬다.

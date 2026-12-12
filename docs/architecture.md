@@ -48,3 +48,5 @@ flowchart LR
 - **fake DB (`nexus`, 256차원)**: `HashEmbedder(256)` + `FakeLLM`으로 GPU·네트워크 없이 CI와 데모를 실행합니다.
 - **live DB (`nexus_live`, 1024차원)**: `BgeM3Embedder(1024)` + Ollama/Claude 실측 전용 별도 DB입니다.
 - 초기화·API 기동·데이터 적재 시 설정(`demo_mode`, `embed_dim`), 임베더 차원, DB `chunks.embedding` 차원이 하나라도 다르면 `DimensionMismatchError`로 즉시 실패하며 기존 DB를 자동 변경하지 않습니다.
+
+검색 후보의 점수 계산과 식별자 정확 일치 규칙은 [검색 유사도와 결과 우선순위](search-ranking.md)에 정리했다.
