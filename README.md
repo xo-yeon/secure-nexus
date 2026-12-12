@@ -33,7 +33,7 @@ AI Application / Agent Engineer 이직용 포트폴리오 두 개 중 첫 번째
 |---|---|
 | 임베딩 | BGE-M3 (테스트는 HashEmbedder) |
 | 저장·검색 | PostgreSQL 16 + pgvector (HNSW) + pg_trgm, RRF로 합치기 |
-| LLM | 승인된 내부 모델: OpenAI 호환 클라이언트 하나로 연결, 개발 PC에서는 Ollama (테스트·데모는 FakeLLM) |
+| LLM | 외부 모델: **Claude** (internal 문서만) · 승인된 내부 모델: OpenAI 호환 클라이언트, 개발 PC에서는 Ollama (confidential 이상) · 테스트·데모는 FakeLLM |
 | 답변 흐름 | LangGraph |
 | API | FastAPI, Pydantic v2, SQLAlchemy 2, PyJWT |
 | 문서 읽기 | pdfplumber, python-docx |
@@ -48,7 +48,7 @@ AI Application / Agent Engineer 이직용 포트폴리오 두 개 중 첫 번째
 | [`docs/flow.md`](docs/flow.md) | 전체 흐름을 Mermaid 도면으로 설명, 기술 스택 표, 작업 13개, 용어 사전 | 처음 보는 사람, 내용을 잊었을 때 |
 | [`docs/superpowers/specs/2026-12-10-secure-nexus-design.md`](docs/superpowers/specs/2026-12-10-secure-nexus-design.md) | 설계 문서: 목표, 비목표, 실패 조건, 보안 등급 정책, 평가 기준 | 무엇을 왜 만드는지 |
 | [`docs/superpowers/plans/2026-12-10-secure-nexus-core.md`](docs/superpowers/plans/2026-12-10-secure-nexus-core.md) | 구현 계획: 13개 task, 인터페이스, 테스트, 단계 구분 | 구현하는 사람 |
-| [`docs/notes/learning-log.md`](docs/notes/learning-log.md) | 질문·결정·우려 기록 (Q1~Q10) | 결정의 이유가 궁금할 때 |
+| [`docs/notes/learning-log.md`](docs/notes/learning-log.md) | 질문·결정·우려 기록 (Q1~Q14) | 결정의 이유가 궁금할 때 |
 | [`docs/background/original-plan-securenexus.md`](docs/background/original-plan-securenexus.md) | 원래 기획서의 SecureNexus 부분 (변경 전) | 처음 출발점 |
 
 ## 제한 사항

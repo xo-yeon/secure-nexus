@@ -53,6 +53,7 @@ AI Application / Agent Engineer 이직용 포트폴리오 2개 중 **첫 번째*
 - 개발 PC: MacBook Pro M5, 메모리 24GB.
 - 승인된 내부 모델: Ollama를 macOS에서 직접 실행(Docker 안에서는 Mac GPU를 못 쓰므로). 한국어가 되는 8~14B급 4비트 양자화 모델(약 5~9GB). 메모리 예산: OS·앱 약 8GB, Docker(PostgreSQL·API) 약 2GB, BGE-M3 약 2.5GB, reranker 약 2.5GB, LLM 약 9GB 이하.
 - 모델 연결은 OpenAI 호환 API 클라이언트 하나(`OpenAICompatibleClient`)로 하고, 주소·모델명은 설정으로 받는다.
+- **외부 모델은 Claude** (2026-12-12 결정, 기본 `claude-sonnet-5-5`, 공식 `anthropic` SDK). internal 등급 문서만 Claude로 보낸다. confidential 이상은 계속 승인된 내부 모델(Ollama)로만 처리한다 — Claude도 외부 API이므로 "기밀 외부 전송 0건" 원칙의 예외가 아니다.
 - 면접관용 데모 모드(`DEMO_MODE=fake`): GPU 없이 `docker compose up`만으로 전체 흐름 시연. 실제 모델 결과는 녹화 영상과 실측 표로 제시.
 - 코드 저장소: GitHub(연결 전까지는 작업공간에서 git으로 커밋하고, 연결 후 기록째로 push).
 
@@ -69,7 +70,7 @@ AI Application / Agent Engineer 이직용 포트폴리오 2개 중 **첫 번째*
 
 | 등급 | 예시 | 외부 LLM | 승인된 내부 LLM (private) | 임베딩 |
 |---|---|---|---|---|
-| internal | 사내 공통 매뉴얼 | `EXTERNAL_LLM_ENABLED=true`일 때 허용 | 허용 | 외부 임베더 허용(설정 시) |
+| internal | 사내 공통 매뉴얼 | `EXTERNAL_LLM_ENABLED=true`일 때 허용 (Claude) | 허용 | 외부 임베더 허용(설정 시) |
 | confidential | 미공개 기획, 연구 SOP, 인사 정책 | 금지 | 허용 | 내부 임베더만 |
 | restricted | 핵심 기술, 제한 인사자료 | 금지 | 금지 | 하지 않음(검색 불가) |
 

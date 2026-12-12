@@ -95,7 +95,7 @@ flowchart TB
   AG --> GW
   SR["검색<br/>pgvector 의미 + pg_trgm 키워드 → RRF"] --> DB
   GW["LLM 게이트웨이<br/>등급별 모델 선택"] --> PL["승인된 내부 LLM<br/>Ollama · 8~14B 4비트<br/>맥북에서 직접 실행"]
-  GW -.->|"internal 문서만 · 설정 시"| EX["외부 LLM"]
+  GW -.->|"internal 문서만 · 설정 시"| EX["외부 LLM<br/>Claude"]
   ING["문서 준비<br/>pdfplumber · python-docx"] --> EMB["임베딩<br/>BGE-M3 · 1024차원"]
   EMB --> DB[("PostgreSQL 16<br/>문서 · 권한 · 벡터 · 로그")]
   EV["평가 · CI<br/>pytest · GitHub Actions"] -.-> API
@@ -125,7 +125,7 @@ flowchart LR
     U["사용자 질문"] --> API["FastAPI"]
     API -->|"볼 수 있는 문서만"| DB
     API --> GW["LLM 게이트웨이"]
-    GW --> LLM["승인된 내부 LLM / 외부 LLM"]
+    GW --> LLM["승인된 내부 LLM / 외부 LLM(Claude)"]
     API -->|"근거 달린 답"| U
   end
   subgraph CHECK["③ 평가 · CI"]
@@ -348,7 +348,8 @@ flowchart LR
 | 임베딩 | BGE-M3 (1024차원) | HashEmbedder (256차원, 글자 조각 해싱) | 한국어를 포함한 다국어 모델이고 맥북에서 직접 돌아갑니다. confidential 문서를 외부 임베딩 API로 보내지 않아도 됩니다. |
 | 재정렬 (2단계) | bge-reranker-v2-m3 | 없음 | 질문과 문서를 함께 읽어 상위 20개 순서를 다시 매깁니다. 다국어이고 로컬에서 돌아가서, 품질이 얼마나 오르고 느려지는지 비교할 수 있습니다. |
 | LLM | 승인된 내부 모델: Ollama, 한국어 되는 8~14B급 4비트 | FakeLLM (정해진 답 또는 받은 내용 그대로 출력) | Ollama·vLLM·사내 서버 모두 OpenAI 호환 API라 클라이언트 하나로 붙습니다. 맥에서는 Docker 밖에서 실행해야 GPU를 씁니다. |
-| 벡터 저장·검색 | PostgreSQL 16 + pgvector (HNSW, cosine) | 같음 | 권한 테이블과 같은 DB라 권한 필터와 벡터 검색을 한 쿼리로 합니다. 권한 회수가 다음 요청부터 바로 반영됩니다. |
+| 외부 LLM | Claude (claude-sonnet-5-5, anthropic SDK) | FakeLLM (외부 스파이) | internal 문서만 근거일 때 답변 품질을 위해 씁니다. confidential이 하나라도 섞이면 보내지 않습니다. Claude도 외부 API라 '기밀 외부 전송 0건' 원칙의 예외가 아닙니다. |
+| 벡터 저장·검색 | PostgreSQL 16 + pgvector (HNSW, cosine) | 같음 | 권한 테이블과 같은 DB라 권한 필터와 벡터 검색을 한 쿼리로 합니다. SQLite(sqlite-vec)로도 가능하지만, 동시 쓰기·RLS 확장·운영 환경과의 연속성 때문에 골랐습니다. |
 | 키워드 검색 | pg_trgm (글자 3개 단위 비교) | 같음 | 한국어 형태소 분석기 없이도 동작하고 ITEM_SWORD_0042 같은 ID를 잘 찾습니다. |
 | 결과 합치기 | RRF (k=60) | 같음 | 점수 척도가 달라도 순위만으로 합쳐서 튜닝이 필요 없습니다. |
 | 답변 흐름 | LangGraph | 같음 | 검색 → 권한 재확인 → 모델 선택 → 생성 → 인용 검증과 거절 경로를 그래프로 명확히 나눕니다. GameData에서도 같은 방식을 씁니다. |

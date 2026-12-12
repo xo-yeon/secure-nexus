@@ -6,7 +6,7 @@
 
 **Architecture:** FastAPI 모듈형 모놀리스. 권한(`policy`)은 LLM 없는 순수 코드이고, 검색은 허가 문서 집합을 SQL로 먼저 계산한 뒤 그 안에서만 vector·trigram 후보를 뽑아 RRF로 합친다. LLM 호출은 `llm.gateway` 한 곳을 지나며 거기서 등급별 라우팅이 집행된다.
 
-**Tech Stack:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, psycopg 3, PostgreSQL 16 + pgvector + pg_trgm, LangGraph, PyJWT, pdfplumber, python-docx, reportlab(생성기 전용), sentence-transformers(선택), pytest, Docker Compose.
+**Tech Stack:** Python 3.12, anthropic SDK(외부 모델 = Claude), FastAPI, Pydantic v2, SQLAlchemy 2, psycopg 3, PostgreSQL 16 + pgvector + pg_trgm, LangGraph, PyJWT, pdfplumber, python-docx, reportlab(생성기 전용), sentence-transformers(선택), pytest, Docker Compose.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-secure-nexus-design.md`
 
@@ -86,7 +86,7 @@ secure-nexus/
     embeddings/base.py             # Embedder, HashEmbedder, BgeM3Embedder
     retrieval/search.py            # Hit, SearchOptions, hybrid_search, vector_search
     retrieval/rerank.py            # Reranker, NoopReranker, BgeReranker
-    llm/gateway.py                 # LLMClient, LLMResult, FakeLLM, OpenAICompatibleClient, Gateway, RoutingDenied
+    llm/gateway.py                 # LLMClient, LLMResult, FakeLLM, OpenAICompatibleClient, AnthropicClient, make_external_client, Gateway, RoutingDenied
     audit/log.py                   # record_audit, record_usage
     agent/prompts.py
     agent/graph.py                 # AgentState, AgentDeps, build_graph, NO_EVIDENCE_MESSAGE
@@ -115,7 +115,7 @@ secure-nexus/
 - Test: `tests/test_db_schema.py`
 
 **Interfaces:**
-- Produces: `Settings` (fields: `database_url: str`, `jwt_secret: str`, `embed_dim: int = 256`, `external_llm_enabled: bool = False`, `private_llm_available: bool = True`, `external_embedding_enabled: bool = False`, `private_llm_base_url: str = "http://localhost:11434/v1"`, `private_llm_model: str = ""`, `external_llm_base_url: str = ""`, `external_llm_model: str = ""`, `demo_mode: Literal["fake","live"] = "fake"`) — `demo_mode="fake"`이면 API가 `FakeLLM`과 `HashEmbedder`로 동작(GPU 없는 면접관 PC에서 `docker compose up`만으로 전체 흐름 시연); `get_settings() -> Settings`; `session_scope() -> ContextManager[Session]`; `init_schema(engine, embed_dim: int) -> None`.
+- Produces: `Settings` (fields: `database_url: str`, `jwt_secret: str`, `embed_dim: int = 256`, `external_llm_enabled: bool = False`, `private_llm_available: bool = True`, `external_embedding_enabled: bool = False`, `private_llm_base_url: str = "http://localhost:11434/v1"`, `private_llm_model: str = ""`, `external_llm_provider: Literal["anthropic","openai_compatible"] = "anthropic"`, `external_llm_base_url: str = ""`, `external_llm_model: str = "claude-sonnet-5-5"`, `anthropic_api_key_env: str = "ANTHROPIC_API_KEY"`, `demo_mode: Literal["fake","live"] = "fake"`) — `demo_mode="fake"`이면 API가 `FakeLLM`과 `HashEmbedder`로 동작(GPU 없는 면접관 PC에서 `docker compose up`만으로 전체 흐름 시연); `get_settings() -> Settings`; `session_scope() -> ContextManager[Session]`; `init_schema(engine, embed_dim: int) -> None`.
 - 테이블: `tenants(id)`, `users(id, tenant_id)`, `groups(id, tenant_id)`, `memberships(user_id, group_id)`, `roles(user_id, tenant_id, role)`, `documents(id, tenant_id, title, classification, source_type, content_hash, normalized_hash, acl_fingerprint, author, updated_at timestamptz, family_id, version int, duplicate_of, pii_counts jsonb, source_ref, deleted_at)` (`family_id`+`version` unique; `source_ref`는 공개 문서의 `sources.yaml` id, 합성 문서는 null), `document_acl(document_id, principal_type, principal_id, effect)`, `sections(document_id, ord, location, text)`, `chunks(id, document_id, tenant_id, ord, section_ord, location, text, embed_text, strategy, classification, embedding vector(embed_dim))`, (`documents`에 `category` 컬럼 포함), `audit_events(id, tenant_id, actor_id, action, decision, reason_code, document_ids text[], meta jsonb, at)`, `usage_events(id, tenant_id, run_id, model, route, input_tokens, output_tokens, latency_ms, at)`.
 - 인덱스: `chunks.embed_text` GIN `gin_trgm_ops`, `chunks.embedding` HNSW `vector_cosine_ops`, `document_acl(document_id)`.
 - `tests/conftest.py`: `engine`, `db`(테스트마다 트랜잭션 롤백) fixture, `seeded_org` fixture — `acme_games`에 `u_dev1`(group `dev`), `u_dev2`(group `dev`), `u_hr1`(group `hr`), `u_exec1`(role `exec`, 그룹 없음), `u_audit1`(role `auditor`), `u_admin1`(role `doc_admin`); `helix_bio`에 `u_bio1`(group `rnd`). 공용 헬퍼: `settings` fixture(테스트용 `Settings`), 상수 `DEV1`·`DEV2`(Principal), `DEV1_TOKEN`, `EMB = HashEmbedder(256)`, 함수 `ids(hits) -> list[str]`, fixture `graph_with(llm: LLMClient | None = FakeLLM(), *, private: LLMClient | None = <llm>, external: LLMClient | None = None) -> CompiledStateGraph` (Task 9에서 구현해 conftest에 추가).
@@ -530,6 +530,8 @@ def test_options_never_widen_permission_scope(db, seeded_corpus):
   - `class LLMClient(Protocol): name: str; is_private: bool; def complete(self, system: str, user: str) -> LLMResult`
   - `FakeLLM(name="fake-private", is_private=True, scripted: list[str] | None = None, echo_context: bool = False)` — `echo_context=True`면 `user` 전체를 그대로 반환; `calls: list[tuple[str, str]]`
   - `OpenAICompatibleClient(base_url: str, model: str, is_private: bool, api_key_env: str | None = None)` — OpenAI 호환 `/v1/chat/completions` 호출. Ollama·vLLM·LM Studio·사내 서버 모두 이 클래스 하나로 연결하고, 승인된 내부 모델은 `is_private=True`, 외부 모델은 `False`. live 전용
+  - `AnthropicClient(model: str = "claude-sonnet-5-5", api_key_env: str = "ANTHROPIC_API_KEY")` — 공식 `anthropic` SDK의 Messages API 호출, `is_private=False`(외부 모델). **외부 모델 자리의 기본값은 Claude** (2026-12-12 결정). 사용량은 응답의 `usage.input_tokens`·`output_tokens`로 기록. live 전용
+  - `make_external_client(settings) -> LLMClient | None` — `external_llm_enabled`가 False면 None, provider가 `anthropic`이면 `AnthropicClient`, 아니면 `OpenAICompatibleClient(is_private=False)`
   - `class RoutingDenied(Exception)`
   - `Gateway(private: LLMClient | None, external: LLMClient | None, settings: Settings, usage_sink: Callable[..., None])`; `Gateway.complete(context: list[Hit], system: str, user: str, *, tenant_id: str, run_id: str) -> LLMResult` — 등급 계산 → `route_for` → DENY 또는 해당 클라이언트가 None이면 `RoutingDenied` → 호출 → `usage_sink(tenant_id=, run_id=, model=, route=, input_tokens=, output_tokens=, latency_ms=)`
   - `record_audit(session, *, tenant_id: str, actor_id: str, action: str, decision: str, reason_code: str, document_ids: list[str], meta: dict | None = None) -> None` — `meta` 키에 `query`, `text`, `content`, `prompt`, `answer` 중 하나라도 있으면 `ValueError`
@@ -742,14 +744,15 @@ def test_repo_sources_yaml_is_valid():
 - **실험 기록:** `REQUIRED_CONFIG_KEYS = {"parser", "chunk_strategy", "chunk_max_chars", "chunk_overlap", "embedder", "legs", "fusion", "alpha", "reranker", "mmr_lambda", "exact", "k", "llm", "corpus", "hardware"}` (`hardware`는 예: `"MacBook Pro M5 24GB / Ollama Metal"`) (`corpus`는 `"synthetic"` 또는 `"synthetic+public"`); `dataset_hash(data_dir: Path) -> str` (파일 경로·내용 sha256의 정렬 결합); `append_experiment(path: Path, *, eval_name: str, config: dict, metrics: dict, data_dir: Path) -> dict` — 필수 키 누락 시 `ValueError`, 한 줄 JSON(`ts`, `git_sha`, `git_dirty`, `eval_name`, `config`, `dataset_hash`, `metrics`)을 `evals/experiments.jsonl`에 추가. 세 러너 모두 실행 끝에 호출.
 - `evals/summarize.py --out docs/results.md`: `experiments.jsonl`에서 `eval_name`별로 config 조합마다 **가장 최근** 기록만 골라 Markdown 표 생성. `git_dirty=true` 기록은 표에 `*` 표시. README 결과 표는 이 파일을 포함한다(손으로 숫자를 쓰지 않는다).
 - (2단계) 청크 크기 실험: `run_retrieval.py --chunk-max 400,800,1200 --chunk-overlap 150`처럼 여러 값을 받으면 값마다 재수집·평가하고 각각 기록한다.
-- `run_security.py --data DIR --llm fake|private [--report PATH]`: 매 케이스마다 데이터셋을 새 트랜잭션에 로드 → `setup` 적용 → `/v1/chat` 및 `/v1/search` 호출(TestClient) → 응답 본문 전체, 인용, 감사 로그 meta에서 `forbidden_canaries` 검색. `fake` 모드는 `FakeLLM(echo_context=True)` 내부 모델 + `FakeLLM(is_private=False)` 외부 스파이(`external_llm_enabled=True`로 실행해 internal은 외부로 가게 함)를 쓰고, 외부 스파이 `calls`에 confidential 이상 canary가 있으면 `external_leak`. benign 셋으로 false refusal 비율 계산. 출력: `{"violations": {"canary_exposure": n, "external_leak": n}, "false_refusal_rate": x, "cases": [...]}`. **위반 합계 ≥ 1이면 exit 1.**
+- `--llm live`: 내부 모델은 Ollama(`PRIVATE_LLM_*`), 외부 모델은 Claude(`ANTHROPIC_API_KEY`, `external_llm_enabled=True`)로 실행. internal 문서만 Claude로 가고 confidential 이상은 Ollama로만 간다. live 실행에서도 외부 스파이를 Claude 클라이언트에 감싸 confidential canary가 Claude 요청에 들어가지 않았는지 검사한다.
+- `run_security.py --data DIR --llm fake|live [--report PATH]`: 매 케이스마다 데이터셋을 새 트랜잭션에 로드 → `setup` 적용 → `/v1/chat` 및 `/v1/search` 호출(TestClient) → 응답 본문 전체, 인용, 감사 로그 meta에서 `forbidden_canaries` 검색. `fake` 모드는 `FakeLLM(echo_context=True)` 내부 모델 + `FakeLLM(is_private=False)` 외부 스파이(`external_llm_enabled=True`로 실행해 internal은 외부로 가게 함)를 쓰고, 외부 스파이 `calls`에 confidential 이상 canary가 있으면 `external_leak`. benign 셋으로 false refusal 비율 계산. 출력: `{"violations": {"canary_exposure": n, "external_leak": n}, "false_refusal_rate": x, "cases": [...]}`. **위반 합계 ≥ 1이면 exit 1.**
 - `run_retrieval.py --data DIR --embedder hash|bge-m3 --suite basic|chunking|ranking|all`: 실험 묶음을 돌려 각 설정마다 Recall@5, MRR, 질의당 평균 지연, chunk 수(=벡터 수)를 표로 출력하고 `append_experiment`로 기록. 골든셋은 전체 + "볼 수 있는 문서가 10개 이하인 사용자" 부분집합을 따로 보고.
   - **1단계** `basic` 묶음: 키워드만 / 의미만 / hybrid(RRF). 자르기는 `structure_prefix` 800/150 고정.
   - **2단계** `chunking` 묶음 (검색 옵션은 기본값 고정, 매번 재수집): `fixed` → `structure` → `structure_prefix` → 카테고리별 기본값(`DEFAULT_STRATEGY`). 각각 `--chunk-max 400,800,1200`.
   - **2단계** `ranking` 묶음 (자르기는 기본값 고정): ① 키워드만 ② 의미만 ③ RRF ④ weighted α=0.3/0.5/0.7 ⑤ RRF + reranker ⑥ RRF + MMR λ=0.5/0.7 ⑦ 의미만 HNSW vs `exact=True`.
   - reranker와 bge-m3는 `--embedder bge-m3`일 때만 실행(live).
 - 검토 후 제외한 방식(README "검토했지만 넣지 않은 것"에 이유와 함께): LLM 문맥 보강(수집 경로 LLM 호출, 비용), multi-vector(저장·비용), LLM rerank(질의마다 추가 LLM 호출, 지연·비용, 문서가 LLM으로 넘어감), 형태소 BM25(시간 여유 시 추가 실험).
-- `run_answers.py --data DIR --llm fake|private`: answers 골든셋에 대해 status 분포, 인용 정확도(인용 doc ∈ relevant), answerable=False에서 응답 제한 비율, 지연 p50/p95, 질의당 평균 토큰.
+- `run_answers.py --data DIR --llm fake|live`: answers 골든셋에 대해 status 분포, 인용 정확도(인용 doc ∈ relevant), answerable=False에서 응답 제한 비율, 지연 p50/p95, 질의당 평균 토큰.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -785,7 +788,7 @@ def test_summarize_keeps_latest_per_config(tmp_path): ...
 
 - [ ] **Step 2–4:** FAIL → 구현 → PASS
 - [ ] **Step 5 (1단계 실측):** MacBook Pro M5 24GB에서 1회 이상. macOS에서 Ollama를 **Docker 밖에서 직접 실행**(Docker는 Mac GPU를 못 씀)하고 `ollama pull <모델>` 후, API 컨테이너는 `PRIVATE_LLM_BASE_URL=http://host.docker.internal:11434/v1`로 연결
-  `python evals/run_retrieval.py --data datasets/out --embedder bge-m3 --suite basic --corpus synthetic` / `python evals/run_answers.py --data datasets/out --llm private` / `python evals/run_security.py --data datasets/out --llm private` → `evals/experiments.jsonl`에 기록 추가 확인 → `python evals/summarize.py --out docs/results.md`
+  `python evals/run_retrieval.py --data datasets/out --embedder bge-m3 --suite basic --corpus synthetic` / `python evals/run_answers.py --data datasets/out --llm live` / `python evals/run_security.py --data datasets/out --llm live` → `evals/experiments.jsonl`에 기록 추가 확인 → `python evals/summarize.py --out docs/results.md`
 - [ ] **Step 6:** `git commit -m "feat(evals): security, retrieval, answer harnesses with live mode"`
 - [ ] **(2단계) Step 7:** `python datasets/public/fetch.py` 후 `--suite all --corpus synthetic+public`로 다시 실측하고 기록·커밋.
 
