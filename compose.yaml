@@ -1,0 +1,45 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus} -d ${POSTGRES_DB:-nexus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: ${API_DATABASE_URL:-postgresql+psycopg://nexus:nexus@db:5432/nexus}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      DEMO_MODE: ${DEMO_MODE:-fake}
+      EMBED_DIM: ${EMBED_DIM:-256}
+      EXTERNAL_LLM_ENABLED: ${EXTERNAL_LLM_ENABLED:-false}
+      ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS: ${ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS:-false}
+      PRIVATE_LLM_AVAILABLE: ${PRIVATE_LLM_AVAILABLE:-true}
+      EXTERNAL_EMBEDDING_ENABLED: ${EXTERNAL_EMBEDDING_ENABLED:-false}
+      PRIVATE_LLM_BASE_URL: ${PRIVATE_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      PRIVATE_LLM_MODEL: ${PRIVATE_LLM_MODEL:-}
+      EXTERNAL_LLM_PROVIDER: ${EXTERNAL_LLM_PROVIDER:-anthropic}
+      EXTERNAL_LLM_BASE_URL: ${EXTERNAL_LLM_BASE_URL:-}
+      EXTERNAL_LLM_MODEL: ${EXTERNAL_LLM_MODEL:-claude-sonnet-5-5}
+      ANTHROPIC_API_KEY_ENV: ${ANTHROPIC_API_KEY_ENV:-ANTHROPIC_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
