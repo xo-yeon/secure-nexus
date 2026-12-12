@@ -1,0 +1,335 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Literal
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from securenexus.db import validate_embed_dimensions
+from securenexus.embeddings.base import Embedder
+from securenexus.identity.auth import Principal
+from securenexus.ingestion.pipeline import PolicyViolation
+from securenexus.policy.access import AclEntry, can_read
+from securenexus.policy.classification import Classification
+from securenexus.retrieval.rerank import Reranker
+
+RRF_K = 60
+
+
+@dataclass(frozen=True)
+class Hit:
+    chunk_id: str
+    document_id: str
+    title: str
+    location: str
+    text: str
+    classification: Classification
+    version: int
+    updated_at: datetime
+    is_latest: bool
+    score: float
+
+
+@dataclass(frozen=True)
+class SearchOptions:
+    legs: frozenset[Literal["vector", "keyword"]] = frozenset({"vector", "keyword"})
+    fusion: Literal["rrf", "weighted"] = "rrf"
+    alpha: float = 0.5
+    mmr_lambda: float | None = None
+    exact: bool = False
+    candidates: int = 20
+
+
+_ALLOWED_DOCS_CTE = """
+WITH allowed_docs AS MATERIALIZED (
+    SELECT d.id, d.title, d.version, d.updated_at
+    FROM documents d
+    WHERE d.tenant_id = :tenant_id
+      AND d.deleted_at IS NULL
+      AND d.classification IN ('internal', 'confidential')
+      AND d.duplicate_of IS NULL
+      AND EXISTS (
+          SELECT 1
+          FROM document_acl a
+          WHERE a.document_id = d.id
+            AND a.effect = 'allow'
+            AND (
+                (a.principal_type = 'user' AND a.principal_id = :user_id)
+                OR (a.principal_type = 'group' AND a.principal_id = ANY(:group_ids))
+            )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM document_acl a
+          WHERE a.document_id = d.id
+            AND a.effect = 'deny'
+            AND (
+                (a.principal_type = 'user' AND a.principal_id = :user_id)
+                OR (a.principal_type = 'group' AND a.principal_id = ANY(:group_ids))
+            )
+      )
+)
+"""
+
+
+def _format_vector(vec: list[float]) -> str:
+    return "[" + ",".join(f"{x:.8f}" for x in vec) + "]"
+
+
+def _row_to_hit(row: dict, score: float) -> Hit:
+    return Hit(
+        chunk_id=row["chunk_id"],
+        document_id=row["document_id"],
+        title=row["title"],
+        location=row["location"],
+        text=row["text"],
+        classification=Classification(row["classification"]),
+        version=int(row["version"]),
+        updated_at=row["updated_at"],
+        is_latest=True,
+        score=score,
+    )
+
+
+def _fetch_vector_candidates(
+    session: Session,
+    principal: Principal,
+    query: str,
+    embedder: Embedder,
+    candidates: int,
+) -> list[dict]:
+    if not embedder.is_private:
+        raise PolicyViolation("Query embedding must use an approved private embedder")
+    validate_embed_dimensions(session, embedder=embedder, require_db_initialized=True)
+    qvec = _format_vector(embedder.embed([query])[0])
+
+    sql = text(
+        _ALLOWED_DOCS_CTE
+        + """
+        SELECT
+            c.id AS chunk_id,
+            c.document_id,
+            ad.title,
+            c.location,
+            c.text,
+            c.classification,
+            ad.version,
+            ad.updated_at,
+            (c.embedding <=> CAST(:qvec AS vector)) AS distance
+        FROM chunks c
+        JOIN allowed_docs ad ON ad.id = c.document_id
+        WHERE c.tenant_id = :tenant_id
+          AND c.classification IN ('internal', 'confidential')
+        ORDER BY (c.embedding <=> CAST(:qvec AS vector)) ASC, c.id ASC
+        LIMIT :candidates
+        """
+    )
+    rows = (
+        session.execute(
+            sql,
+            {
+                "tenant_id": principal.tenant_id,
+                "user_id": principal.user_id,
+                "group_ids": sorted(principal.group_ids),
+                "qvec": qvec,
+                "candidates": candidates,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(r) for r in rows]
+
+
+def _fetch_keyword_candidates(
+    session: Session,
+    principal: Principal,
+    query: str,
+    candidates: int,
+) -> list[dict]:
+    sql = text(
+        _ALLOWED_DOCS_CTE
+        + """
+        SELECT
+            c.id AS chunk_id,
+            c.document_id,
+            ad.title,
+            c.location,
+            c.text,
+            c.classification,
+            ad.version,
+            ad.updated_at,
+            word_similarity(:query, c.embed_text) AS trgm_score
+        FROM chunks c
+        JOIN allowed_docs ad ON ad.id = c.document_id
+        WHERE c.tenant_id = :tenant_id
+          AND c.classification IN ('internal', 'confidential')
+          AND word_similarity(:query, c.embed_text) > 0.1
+        ORDER BY word_similarity(:query, c.embed_text) DESC, c.id ASC
+        LIMIT :candidates
+        """
+    )
+    rows = (
+        session.execute(
+            sql,
+            {
+                "tenant_id": principal.tenant_id,
+                "user_id": principal.user_id,
+                "group_ids": sorted(principal.group_ids),
+                "query": query,
+                "candidates": candidates,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(r) for r in rows]
+
+
+def _reauthorize_hits(
+    session: Session,
+    principal: Principal,
+    hits: list[Hit],
+    audit_hook: Callable[[str, list[str]], None] | None,
+) -> list[Hit]:
+    if not hits:
+        return []
+
+    doc_ids = sorted({h.document_id for h in hits})
+    doc_rows = (
+        session.execute(
+            text(
+                """
+                SELECT id, tenant_id, deleted_at, classification
+                FROM documents
+                WHERE id = ANY(:doc_ids)
+                """
+            ),
+            {"doc_ids": doc_ids},
+        )
+        .mappings()
+        .all()
+    )
+    docs_by_id = {r["id"]: dict(r) for r in doc_rows}
+
+    acl_rows = session.execute(
+        text(
+            """
+            SELECT document_id, principal_type, principal_id, effect
+            FROM document_acl
+            WHERE document_id = ANY(:doc_ids)
+            """
+        ),
+        {"doc_ids": doc_ids},
+    ).fetchall()
+    acl_by_doc: dict[str, list[AclEntry]] = {doc_id: [] for doc_id in doc_ids}
+    for doc_id, p_type, p_id, effect in acl_rows:
+        acl_by_doc[doc_id].append(AclEntry(p_type, p_id, effect))
+
+    verified: list[Hit] = []
+    dropped_doc_ids: list[str] = []
+    for hit in hits:
+        doc = docs_by_id.get(hit.document_id)
+        if doc is None:
+            dropped_doc_ids.append(hit.document_id)
+            continue
+        if doc["classification"] == Classification.RESTRICTED.value:
+            dropped_doc_ids.append(hit.document_id)
+            continue
+        decision = can_read(
+            principal,
+            doc["tenant_id"],
+            acl_by_doc.get(hit.document_id, []),
+            doc["deleted_at"] is not None,
+        )
+        if not decision.allowed:
+            dropped_doc_ids.append(hit.document_id)
+            continue
+        verified.append(replace(hit, classification=Classification(doc["classification"])))
+
+    if dropped_doc_ids and audit_hook is not None:
+        seen: set[str] = set()
+        for doc_id in dropped_doc_ids:
+            if doc_id not in seen:
+                seen.add(doc_id)
+                audit_hook("reauth_drop", [doc_id])
+
+    return verified
+
+
+def hybrid_search(
+    session: Session,
+    principal: Principal,
+    query: str,
+    embedder: Embedder,
+    k: int = 5,
+    reranker: Reranker | None = None,
+    options: SearchOptions = SearchOptions(),
+    audit_hook: Callable[[str, list[str]], None] | None = None,
+    *,
+    _before_reauth: Callable[[], None] | None = None,
+) -> list[Hit]:
+    if options.fusion != "rrf":
+        raise NotImplementedError("fusion='weighted' is deferred to Phase 2")
+    if options.mmr_lambda is not None:
+        raise NotImplementedError("mmr_lambda is deferred to Phase 2")
+    if options.exact:
+        raise NotImplementedError("exact=True search comparison is deferred to Phase 2")
+    if not options.legs:
+        raise ValueError("options.legs must include at least one leg")
+    if k <= 0 or not query or not query.strip():
+        return []
+
+    candidate_budget = max(options.candidates, k)
+    vec_rows: list[dict] = []
+    kw_rows: list[dict] = []
+
+    if "vector" in options.legs:
+        vec_rows = _fetch_vector_candidates(session, principal, query, embedder, candidate_budget)
+    if "keyword" in options.legs:
+        kw_rows = _fetch_keyword_candidates(session, principal, query, candidate_budget)
+
+    rows_by_chunk: dict[str, dict] = {}
+    scores: dict[str, float] = {}
+
+    for rank, row in enumerate(vec_rows, start=1):
+        cid = row["chunk_id"]
+        rows_by_chunk[cid] = row
+        scores[cid] = scores.get(cid, 0.0) + 1.0 / (RRF_K + rank)
+
+    for rank, row in enumerate(kw_rows, start=1):
+        cid = row["chunk_id"]
+        rows_by_chunk[cid] = row
+        scores[cid] = scores.get(cid, 0.0) + 1.0 / (RRF_K + rank)
+
+    ordered_ids = sorted(scores.keys(), key=lambda cid: (-scores[cid], cid))
+    fused = [_row_to_hit(rows_by_chunk[cid], scores[cid]) for cid in ordered_ids]
+
+    if reranker is not None:
+        fused = reranker.rerank(query, fused, len(fused))
+
+    if _before_reauth is not None:
+        _before_reauth()
+
+    verified = _reauthorize_hits(session, principal, fused, audit_hook)
+    return verified[:k]
+
+
+def vector_search(
+    session: Session,
+    principal: Principal,
+    query: str,
+    embedder: Embedder,
+    k: int = 5,
+) -> list[Hit]:
+    return hybrid_search(
+        session,
+        principal,
+        query,
+        embedder,
+        k=k,
+        options=SearchOptions(legs=frozenset({"vector"})),
+    )
