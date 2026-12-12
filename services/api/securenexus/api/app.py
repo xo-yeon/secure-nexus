@@ -7,7 +7,7 @@ import re
 from typing import Any, Literal
 import uuid
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
@@ -38,13 +38,21 @@ class _DemoFakeLLM:
     is_private: bool = True
 
     def complete(self, system: str, user: str) -> LLMResult:
-        match = _DOC_BLOCK_RE.search(user)
-        if not match:
-            answer = "INSUFFICIENT"
-        else:
-            doc_id, _loc, snippet = match.group(1), match.group(2), match.group(3).strip()
-            excerpt = snippet[:180].replace("\n", " ")
-            answer = f"{excerpt} [doc:{doc_id}]"
+        context, _, question = user.partition("\n\n질문:\n")
+        terms = set(re.findall(r"[a-z0-9_가-힣]{2,}", question.lower()))
+        codes = {word for word in terms if "_" in word}
+        answer = "INSUFFICIENT"
+        best_overlap = 0
+        for doc_id, location, snippet in _DOC_BLOCK_RE.findall(context):
+            words = set(re.findall(r"[a-z0-9_가-힣]{2,}", f"{location} {snippet}".lower()))
+            # Explicit reference codes must be present, even when generic keywords match.
+            overlap = len(terms & words)
+            if not codes.issubset(words) or (not codes and overlap < 2):
+                continue
+            if overlap > best_overlap:
+                excerpt = snippet.strip()[:180].replace("\n", " ")
+                answer = f"{excerpt} [doc:{doc_id}]"
+                best_overlap = overlap
         return LLMResult(
             text=answer,
             input_tokens=max(1, len(system.split()) + len(user.split())),
@@ -155,6 +163,13 @@ def create_app(
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok", "demo_mode": cfg.demo_mode}
+
+    @app.get("/v1/me")
+    def current_user(response: Response, token: str = Depends(get_token)) -> dict[str, str]:
+        with session_scope(eng) as session:
+            principal = _authenticate(session, token)
+            response.headers["Cache-Control"] = "no-store"
+            return {"user_id": principal.user_id, "tenant_id": principal.tenant_id}
 
     @app.post("/v1/search")
     def search_endpoint(

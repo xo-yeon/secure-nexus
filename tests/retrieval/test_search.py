@@ -195,3 +195,32 @@ def test_unauthorized_docs_do_not_perturb_authorized_candidates_ranks_or_counts(
     assert ids(with_unauth) == baseline_doc_ids
     assert len(with_unauth) == len(baseline)
     assert all(not h.document_id.startswith("unauth_") for h in with_unauth)
+
+
+def test_identifier_priority_and_document_limits(db, seeded_org, settings, monkeypatch):
+    from securenexus.retrieval import search
+
+    for doc_id, title, body in [
+        ("near", "OPS-170", "OPS-17-A 승인 절차"),
+        ("body", "운영", "ops-17의 승인 절차"),
+        ("title", "ＯＰＳ-１７", "승인 지침 " * 350),
+        ("partial", "NET_8", "네트워크 지침"),
+    ]:
+        ingest_document(
+            db, doc_id=doc_id, tenant_id="acme_games", title=title,
+            classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+            source_type="md", data=("# 안내\n" + body).encode(),
+            meta=DocMeta("u_dev1", datetime.now(timezone.utc), doc_id, 1),
+            embedder=EMB, settings=settings,
+        )
+
+    # Force exact hits outside both lists while exercising the actual SQL and ACL checks.
+    monkeypatch.setattr(search, "_fetch_vector_candidates", lambda *args: [])
+    monkeypatch.setattr(search, "_fetch_keyword_candidates", lambda *args: [])
+    assert ids(hybrid_search(db, DEV1, "ops-17의 승인", EMB)) == ["title", "body"]
+    assert ids(hybrid_search(db, DEV1, "OPS-17", EMB, per_document=2)) == [
+        "title", "title", "body"
+    ]
+    assert ids(hybrid_search(db, DEV1, "OPS-17", EMB, k=1, options=SearchOptions(candidates=1))) == ["title"]
+    assert set(ids(hybrid_search(db, DEV1, "OPS-17 NET_8", EMB))) == {"partial", "title", "body"}
+    assert hybrid_search(db, DEV1, "승인 절차", EMB) == []

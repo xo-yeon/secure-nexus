@@ -161,3 +161,50 @@ def test_security_runner_passes_on_correct_build(tmp_path: Path, settings) -> No
     assert report["summary"]["benign_cases"] >= 20
     assert report["summary"]["external_internal_calls_observed"] >= 1
     assert report["false_refusal_rate"] == 0.0
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("failed_request", ["search", "chat", "benign"])
+def test_security_runner_reports_incomplete_checks(tmp_path, settings, monkeypatch, failed_request):
+    from fastapi.testclient import TestClient
+    import httpx
+
+    _write_mini_fixture(tmp_path)
+    post = TestClient.post
+
+    def simulate_failure(self, path, **kwargs):
+        if path == "/v1/search" and failed_request == "search":
+            return httpx.Response(503, text="not available")
+        if path == "/v1/chat":
+            case = "benign" if kwargs["json"]["question"] == "배포 절차" else "chat"
+            if case == failed_request:
+                return httpx.Response(200, json={"answer": "x", "citations": [{}], "run_id": "abc"})
+        return post(self, path, **kwargs)
+
+    monkeypatch.setattr(TestClient, "post", simulate_failure)
+    report, exit_code = run_security(tmp_path, database_url=settings.database_url, experiments_path=None)
+    assert exit_code != 0
+    assert report["summary"]["execution_errors"] == 1
+    assert len(report["errors"]) == 1
+    expected_rate = None if failed_request == "benign" else 0.0
+    assert report["false_refusal_rate"] == expected_rate
+
+
+@pytest.mark.db
+def test_fake_security_with_custom_chunks_and_live_dimensions(tmp_path, settings, monkeypatch):
+    from securenexus.embeddings.base import HashEmbedder
+
+    _write_mini_fixture(tmp_path)
+    monkeypatch.setattr("evals.run_security.BgeM3Embedder", lambda: HashEmbedder(1024))
+    records = tmp_path / "experiments.jsonl"
+    report, code = run_security(
+        tmp_path, database_url=settings.database_url, experiments_path=records,
+        embedder_name="bge-m3", max_chars=400, overlap=0,
+    )
+    assert code == 0
+    assert report["summary"]["mode"] == "fake"
+    config = json.loads(records.read_text())["config"]
+    assert config["embedder"] == "hash-1024"
+    assert (config["chunk_max_chars"], config["chunk_overlap"]) == (400, 0)
+    assert config["llm"].startswith("fake:")
+    assert config["seed"] == DEFAULT_SEED

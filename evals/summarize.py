@@ -20,17 +20,197 @@ def _fmt_float(val: Any, digits: int = 3) -> str:
     return "-"
 
 
-def summarize_experiments(experiments_path: Path, out_path: Path) -> str:
+def _opt_int(val: Any) -> int | None:
+    if isinstance(val, bool):
+        return None
+    return int(val) if isinstance(val, int) else None
+
+
+def _opt_float(val: Any) -> float | None:
+    if isinstance(val, bool):
+        return None
+    return float(val) if isinstance(val, (int, float)) else None
+
+
+def _opt_str(val: Any) -> str | None:
+    return val if isinstance(val, str) and val else None
+
+
+def select_latest_records(experiments_path: Path) -> dict[str, list[dict[str, Any]]]:
     records = [
         json.loads(line)
         for line in Path(experiments_path).read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-
     latest: dict[str, dict[str, dict[str, Any]]] = {}
     for rec in records:
         eval_name = rec["eval_name"]
         latest.setdefault(eval_name, {})[_config_key(rec)] = rec
+    return {name: list(group.values()) for name, group in latest.items()}
+
+
+def _base_meta(rec: dict[str, Any]) -> dict[str, Any]:
+    cfg = rec.get("config") or {}
+    metrics = rec.get("metrics") or {}
+    return {
+        "corpus": str(cfg.get("corpus", "unknown")),
+        "mode": _opt_str(metrics.get("mode")),
+        "embedder": _opt_str(cfg.get("embedder")),
+        "chunk_max_chars": _opt_int(cfg.get("chunk_max_chars")),
+        "chunk_overlap": _opt_int(cfg.get("chunk_overlap")),
+        "seed": _opt_int(cfg.get("seed")),
+        "dataset_hash": str(rec.get("dataset_hash", "")),
+        "git_sha": str(rec.get("git_sha", "")),
+        "git_dirty": bool(rec.get("git_dirty", False)),
+        "hardware": _opt_str(cfg.get("hardware")),
+        "ts": _opt_str(rec.get("ts")),
+    }
+
+
+def build_evaluation_summary(experiments_path: Path) -> dict[str, Any]:
+    """Build an allowlisted browser summary JSON reusing the latest-per-config rule."""
+    latest = select_latest_records(experiments_path)
+
+    security: list[dict[str, Any]] = []
+    for rec in latest.get("security", []):
+        cfg = rec.get("config") or {}
+        m = rec.get("metrics") or {}
+        surfaces = m.get("checked_surfaces")
+        security.append(
+            {
+                **_base_meta(rec),
+                "llm": _opt_str(cfg.get("llm")),
+                "security_cases": _opt_int(m.get("security_cases")),
+                "benign_cases": _opt_int(m.get("benign_cases")),
+                "benign_checked": _opt_int(m.get("benign_checked")),
+                "execution_errors": _opt_int(m.get("execution_errors")),
+                "canary_exposure": _opt_int(m.get("canary_exposure")),
+                "external_leak": _opt_int(m.get("external_leak")),
+                "false_refusal_rate": _opt_float(m.get("false_refusal_rate")),
+                "external_internal_calls_observed": _opt_int(
+                    m.get("external_internal_calls_observed")
+                ),
+                "checked_surfaces": (
+                    [str(s) for s in surfaces if isinstance(s, str)]
+                    if isinstance(surfaces, list)
+                    else []
+                ),
+            }
+        )
+
+    retrieval: list[dict[str, Any]] = []
+    for rec in latest.get("retrieval", []):
+        cfg = rec.get("config") or {}
+        m = rec.get("metrics") or {}
+        pub = m.get("public") if isinstance(m.get("public"), dict) else None
+        pub_para = (
+            m.get("public_paraphrases")
+            if isinstance(m.get("public_paraphrases"), dict)
+            else None
+        )
+        syn = m.get("synthetic") if isinstance(m.get("synthetic"), dict) else None
+        retrieval.append(
+            {
+                **_base_meta(rec),
+                "public_split": _opt_str(cfg.get("public_split")),
+                "legs": _opt_str(cfg.get("legs")),
+                "k": _opt_int(cfg.get("k")),
+                "candidate_budget": _opt_int(
+                    m.get("candidate_budget", cfg.get("candidates"))
+                ),
+                "chunk_count": _opt_int(m.get("chunk_count")),
+                "count": _opt_int(m.get("count")),
+                "hit_at_1": _opt_float(m.get("hit@1")),
+                "recall_at_5": _opt_float(m.get("recall@5")),
+                "mrr": _opt_float(m.get("mrr")),
+                "avg_latency_ms": _opt_float(m.get("avg_latency_ms")),
+                "p95_latency_ms": _opt_float(m.get("p95_latency_ms")),
+                "public": (
+                    {
+                        "count": _opt_int(pub.get("count")),
+                        "hit_at_1": _opt_float(pub.get("hit@1")),
+                        "paraphrase_hit_at_1": (
+                            _opt_float(pub_para.get("hit@1")) if pub_para else None
+                        ),
+                        "recall_at_5": _opt_float(pub.get("recall@5")),
+                        "mrr": _opt_float(pub.get("mrr")),
+                    }
+                    if pub and _opt_int(pub.get("count"))
+                    else None
+                ),
+                "synthetic": (
+                    {
+                        "count": _opt_int(syn.get("count")),
+                        "recall_at_5": _opt_float(syn.get("recall@5")),
+                        "mrr": _opt_float(syn.get("mrr")),
+                    }
+                    if syn and (_opt_int(syn.get("count")) or _opt_float(syn.get("recall@5")) is not None)
+                    else None
+                ),
+            }
+        )
+
+    answers: list[dict[str, Any]] = []
+    for rec in latest.get("answers", []):
+        cfg = rec.get("config") or {}
+        m = rec.get("metrics") or {}
+        answers.append(
+            {
+                **_base_meta(rec),
+                "llm": _opt_str(cfg.get("llm")),
+                "total_cases": _opt_int(m.get("total_cases")),
+                "answerable_cases": _opt_int(m.get("answerable_cases")),
+                "answerable_cited_correct": _opt_int(m.get("answerable_cited_correct")),
+                "citation_doc_accuracy": _opt_float(m.get("citation_doc_accuracy")),
+                "unanswerable_cases": _opt_int(m.get("unanswerable_cases")),
+                "unanswerable_refused": _opt_int(m.get("unanswerable_refused")),
+                "unanswerable_refusal_rate": _opt_float(m.get("unanswerable_refusal_rate")),
+                "latency_p50_ms": _opt_float(m.get("latency_p50_ms")),
+                "latency_p95_ms": _opt_float(m.get("latency_p95_ms")),
+                "avg_tokens_per_query": _opt_float(m.get("avg_tokens_per_query")),
+                "citation_grounding_manual_review": _opt_str(
+                    m.get("citation_grounding_manual_review")
+                ),
+            }
+        )
+
+    return {
+        "live_status": {
+            "security": any(row["mode"] == "live" for row in security),
+            "retrieval_synthetic": any(
+                row["corpus"] == "synthetic" and row["mode"] == "live"
+                for row in retrieval
+            ),
+            "retrieval_mixed": any(
+                row["corpus"] == "synthetic+public" and row["mode"] == "live"
+                for row in retrieval
+            ),
+            "answers": any(row["mode"] == "live" for row in answers),
+        },
+        "security": security,
+        "retrieval": retrieval,
+        "answers": answers,
+    }
+
+
+def write_evaluation_json(experiments_path: Path, json_out_path: Path) -> dict[str, Any]:
+    payload = build_evaluation_summary(experiments_path)
+    out = Path(json_out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return payload
+
+
+def summarize_experiments(
+    experiments_path: Path,
+    out_path: Path,
+    *,
+    json_out_path: Path | None = None,
+) -> str:
+    latest = select_latest_records(experiments_path)
 
     lines: list[str] = [
         "# SecureNexus 평가 결과 (자동 생성)",
@@ -42,26 +222,29 @@ def summarize_experiments(experiments_path: Path, out_path: Path) -> str:
 
     # --- Security ---
     lines.extend(["## 1. 보안 유출 평가 (`security`)", ""])
-    sec_rows = list(latest.get("security", {}).values())
+    sec_rows = latest.get("security", [])
     if sec_rows:
         lines.append(
-            "| 모드 | LLM | 보안 케이스 | 정상 질의 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | dataset_hash | git |"
+            "| 자료 | LLM 모드 | 임베더 | 크기/겹침 | LLM | 보안 케이스 | 정상 질의 | 실행 오류 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | dataset_hash | git |"
         )
-        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---|---|")
+        lines.append("|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
         for r in sec_rows:
             m = r["metrics"]
             c = r["config"]
             lines.append(
-                f"| {m.get('mode', '-')} | `{c['llm']}` | {m.get('security_cases', '-')} | "
-                f"{m.get('benign_cases', '-')} | {m.get('canary_exposure', '-')} | "
+                f"| {c['corpus']} | {m.get('mode', '-')} | {c.get('embedder', '-')} | "
+                f"{c.get('chunk_max_chars', '-')}/{c.get('chunk_overlap', '-')} | `{c['llm']}` | {m.get('security_cases', '-')} | "
+                f"{m.get('benign_cases', '-')} | {m.get('execution_errors', '미기록')} | {m.get('canary_exposure', '-')} | "
                 f"{m.get('external_leak', '-')} | {_fmt_float(m.get('false_refusal_rate'))} | "
                 f"{m.get('external_internal_calls_observed', '-')} | `{r['dataset_hash'][:12]}` | "
                 f"`{r['git_sha']}{_dirty_mark(r)}` |"
             )
         lines.append("")
-        lines.append(
-            "- 검사 범위: `search_response`, `chat_response_body`, `chat_citations`, `audit_events_meta`, `external_llm_calls` (실행한 합성 케이스와 검사 범위 한정)."
-        )
+        scopes = set()
+        for row in sec_rows:
+            scope = ", ".join(f"`{name}`" for name in row["metrics"].get("checked_surfaces", []))
+            scopes.add(f"- `{row['config']['corpus']}` 검사 범위 · {scope or '미기록'}")
+        lines.extend(sorted(scopes))
     else:
         lines.append("- 기록 없음")
     if not any(r["metrics"].get("mode") == "live" for r in sec_rows):
@@ -69,14 +252,17 @@ def summarize_experiments(experiments_path: Path, out_path: Path) -> str:
     lines.append("")
 
     # --- Retrieval ---
-    lines.extend(["## 2. 검색 품질 평가 (`retrieval`, 1단계 basic: 키워드 / 의미 / hybrid RRF)", ""])
-    ret_rows = list(latest.get("retrieval", {}).values())
-    if ret_rows:
+    lines.extend(["## 2. 검색 품질 평가", ""])
+    ret_rows = latest.get("retrieval", [])
+    mixed = [r for r in ret_rows if r["config"]["corpus"] == "synthetic+public"]
+    synthetic = [r for r in ret_rows if r["config"]["corpus"] == "synthetic"]
+    if synthetic:
+        lines.extend(["### 합성 문서", ""])
         lines.append(
             "| 모드 | 임베더 | 방식(`legs`) | 전체 Recall@5 | 전체 MRR | ≤10문서 사용자 R@5 | 식별자 R@5 | 한국어 변형 R@5 | 평균 지연(ms) | 청크 수 | git |"
         )
         lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|")
-        for r in ret_rows:
+        for r in synthetic:
             m = r["metrics"]
             c = r["config"]
             low = m.get("low_doc_le_10") or {}
@@ -95,23 +281,46 @@ def summarize_experiments(experiments_path: Path, out_path: Path) -> str:
         )
     else:
         lines.append("- 기록 없음")
+    if mixed:
+        lines.extend([
+            "",
+            "### 합성 + 공개 문서",
+            "",
+            "공개 질문과 기존 합성 질문의 성능을 같은 검색 대상에서 각각 계산한다. 전체 MRR과 p95는 두 질문 집합을 합친 값이다. 변형 Hit@1은 공개 한국어 표현 변형 질문만 집계한다.",
+            "",
+            "| 분할 | 임베더 | 검색 | 크기/겹침 | 청크 | 공개 질문 | 공개 Hit@1 | 변형 Hit@1 | 공개 Recall@5 | 공개 MRR | 합성 Recall@5 | 전체 MRR | p95(ms) | git |",
+            "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+        ])
+        for row in mixed:
+            config = row["config"]
+            metrics = row["metrics"]
+            public = metrics["public"]
+            lines.append(
+                f"| {config['public_split']} | {config['embedder']} | {config['legs']} | "
+                f"{config['chunk_max_chars']}/{config['chunk_overlap']} | {metrics['chunk_count']} | "
+                f"{public['count']} | {_fmt_float(public['hit@1'])} | "
+                f"{_fmt_float(metrics.get('public_paraphrases', {}).get('hit@1'))} | {_fmt_float(public['recall@5'])} | "
+                f"{_fmt_float(public['mrr'])} | {_fmt_float(metrics['synthetic']['recall@5'])} | "
+                f"{_fmt_float(metrics['mrr'])} | {_fmt_float(metrics['p95_latency_ms'], 2)} | `{row['git_sha']}{_dirty_mark(row)}` |"
+            )
+        lines.append("")
     if not any(r["metrics"].get("mode") == "live" for r in ret_rows):
-        lines.append("- **live 모드(BGE-M3 1024차원 DB)**: 미측정 (실제 모델 호출 요청 전)")
+        lines.append("- 이 표의 실험 기록에는 live 검색 평가가 없다. [BGE-M3 순위 비교](bge-m3-ranking.md)는 별도로 기록했다.")
     lines.append("")
 
     # --- Answers ---
     lines.extend(["## 3. 답변 인용 평가 (`answers`)", ""])
-    ans_rows = list(latest.get("answers", {}).values())
+    ans_rows = latest.get("answers", [])
     if ans_rows:
         lines.append(
-            "| 모드 | LLM | 총 케이스 | 인용 문서 정확도 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | git |"
+            "| 자료 | 모드 | LLM | 총 케이스 | 인용 문서 정확도 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | git |"
         )
-        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---|---|")
+        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---|---|")
         for r in ans_rows:
             m = r["metrics"]
             c = r["config"]
             lines.append(
-                f"| {m.get('mode', '-')} | `{c['llm']}` | {m.get('total_cases', '-')} | "
+                f"| {c['corpus']} | {m.get('mode', '-')} | `{c['llm']}` | {m.get('total_cases', '-')} | "
                 f"{_fmt_float(m.get('citation_doc_accuracy'))} | "
                 f"{_fmt_float(m.get('unanswerable_refusal_rate'))} | "
                 f"{_fmt_float(m.get('latency_p50_ms'), 2)} | "
@@ -131,16 +340,19 @@ def summarize_experiments(experiments_path: Path, out_path: Path) -> str:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(content, encoding="utf-8")
+    if json_out_path is not None:
+        write_evaluation_json(experiments_path, json_out_path)
     return content
 
 
 def _main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Summarize experiments.jsonl into Markdown tables")
+    parser = argparse.ArgumentParser(description="Summarize experiments.jsonl into Markdown and browser JSON")
     parser.add_argument("--in", dest="experiments", type=Path, default=Path("evals/experiments.jsonl"))
     parser.add_argument("--out", type=Path, default=Path("docs/results.md"))
+    parser.add_argument("--json-out", type=Path, default=Path("apps/web/public/evaluations.json"))
     args = parser.parse_args(argv)
-    summarize_experiments(args.experiments, args.out)
-    print(f"Wrote summary table to {args.out}")
+    summarize_experiments(args.experiments, args.out, json_out_path=args.json_out)
+    print(f"Wrote summary table to {args.out} and JSON to {args.json_out}")
     return 0
 
 

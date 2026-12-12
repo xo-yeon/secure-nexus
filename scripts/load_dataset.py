@@ -66,6 +66,9 @@ def load_dataset(
     out_dir: Path,
     embedder: Embedder,
     settings: Settings,
+    *,
+    max_chars: int = 800,
+    overlap: int = 150,
 ) -> dict[str, int]:
     out_dir = Path(out_dir)
     validate_embed_dimensions(
@@ -105,6 +108,8 @@ def load_dataset(
             meta=meta,
             embedder=embedder,
             settings=settings,
+            max_chars=max_chars,
+            overlap=overlap,
             audit_hook=lambda **kw: record_audit(
                 session,
                 tenant_id=d["tenant_id"],

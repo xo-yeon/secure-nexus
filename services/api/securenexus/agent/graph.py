@@ -67,6 +67,7 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             state["question"],
             deps.embedder,
             k=deps.k,
+            per_document=2,
             reranker=deps.reranker,
             options=deps.search_options,
             audit_hook=lambda reason, doc_ids: _audit_reauth(principal, reason, doc_ids),

@@ -77,6 +77,12 @@ def run_answers(
     report_path: Path | None = None,
 ) -> dict[str, Any]:
     data_dir = Path(data_dir)
+    manifest_path = data_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    corpus = manifest.get("corpus", "synthetic")
+    seed = manifest.get("seed", 20261210)
+    if corpus != "synthetic" and llm_mode == "live":
+        raise ValueError("Live LLM evaluation requires the isolated synthetic corpus.")
     embed_dim = expected_embed_dim(llm_mode)
     embedder: Embedder = HashEmbedder(256) if llm_mode == "fake" else BgeM3Embedder()
     base_settings = Settings()
@@ -193,7 +199,9 @@ def run_answers(
             "mode": llm_mode,
             "total_cases": len(cases),
             "answerable_cases": answerable_total,
+            "answerable_cited_correct": answerable_cited_correct,
             "unanswerable_cases": unanswerable_total,
+            "unanswerable_refused": unanswerable_refused,
             "citation_doc_accuracy": round(citation_accuracy, 4),
             "unanswerable_refusal_rate": round(unanswerable_refusal_rate, 4),
             "latency_p50_ms": round(percentile(latencies_ms, 50), 3),
@@ -225,20 +233,16 @@ def run_answers(
                     "exact": False,
                     "k": 5,
                     "llm": f"{llm_mode}:{private_llm.name}",
-                    "corpus": "synthetic",
+                    "corpus": corpus,
+                    "seed": seed,
                     "hardware": default_hardware_label(),
                 },
                 metrics=metrics,
                 data_dir=data_dir,
             )
 
-        manifest_path = data_dir / "manifest.json"
-        seed = (
-            json.loads(manifest_path.read_text(encoding="utf-8")).get("seed", 20261210)
-            if manifest_path.exists()
-            else 20261210
-        )
         report = {
+            "corpus": corpus,
             "header": report_header(
                 seed=seed,
                 models={"mode": llm_mode, "embedder": embedder.name, "private_llm": private_llm.name},

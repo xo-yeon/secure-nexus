@@ -13,7 +13,7 @@ from evals.common import (
     percentile,
     recall_at_k,
 )
-from evals.summarize import summarize_experiments
+from evals.summarize import build_evaluation_summary, summarize_experiments, write_evaluation_json
 
 FULL_CONFIG = {
     "parser": "builtin",
@@ -106,3 +106,102 @@ def test_summarize_keeps_latest_per_config(tmp_path: Path) -> None:
     assert "0.900" in content
     assert "0.500" not in content
     assert "미측정" in content
+
+
+def test_summary_distinguishes_bge_security_and_retrieval_metrics(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    path = tmp_path / "experiments.jsonl"
+    config = {
+        **FULL_CONFIG, "corpus": "synthetic+public", "embedder": "BAAI/bge-m3",
+        "chunk_max_chars": 400, "public_split": "dev",
+    }
+    append_experiment(
+        path, eval_name="security", config=config, data_dir=data,
+        metrics={"mode": "fake", "execution_errors": 0, "security_cases": 42},
+    )
+    append_experiment(
+        path, eval_name="retrieval", config={**config, "llm": "none"}, data_dir=data,
+        metrics={
+            "mode": "live", "chunk_count": 100, "mrr": 0.95, "p95_latency_ms": 75,
+            "public": {"count": 20, "hit@1": 0.85, "recall@5": 1, "mrr": 0.91},
+            "public_paraphrases": {"hit@1": 0.7},
+            "synthetic": {"recall@5": 1},
+        },
+    )
+    summary = summarize_experiments(path, tmp_path / "results.md")
+    assert "fake | BAAI/bge-m3 | 400/150 | `fake` | 42" in summary
+    assert "0.850 | 0.700 | 1.000 | 0.910 | 1.000 | 0.950 | 75.00" in summary
+
+
+def test_evaluation_json_reuses_latest_rule_and_strips_raw_cases_and_canaries(tmp_path: Path) -> None:
+    import json
+
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "doc.md").write_text("x", encoding="utf-8")
+    path = tmp_path / "experiments.jsonl"
+
+    # Historical record without seed / execution_errors, then newer record for same config
+    append_experiment(
+        path,
+        eval_name="security",
+        config=FULL_CONFIG,
+        data_dir=data,
+        metrics={"mode": "fake", "security_cases": 10, "canary_exposure": 1},
+    )
+    append_experiment(
+        path,
+        eval_name="security",
+        config=FULL_CONFIG,
+        data_dir=data,
+        metrics={
+            "mode": "fake",
+            "security_cases": 42,
+            "benign_cases": 22,
+            "canary_exposure": 0,
+            "external_leak": 0,
+            "false_refusal_rate": 0.0,
+            "checked_surfaces": ["search_response", "chat_response_body"],
+            "raw_question": "연봉 비밀 질문",
+            "canary_detail": "CANARY-SECRET-DO-NOT-EXPORT",
+            "cases": [{"id": "c1", "canary": "CANARY-SECRET-DO-NOT-EXPORT"}],
+        },
+    )
+    append_experiment(
+        path,
+        eval_name="answers",
+        config={**FULL_CONFIG, "seed": 20261210},
+        data_dir=data,
+        metrics={
+            "mode": "fake",
+            "total_cases": 24,
+            "answerable_cases": 18,
+            "answerable_cited_correct": 15,
+            "citation_doc_accuracy": 0.8333,
+            "unanswerable_cases": 6,
+            "unanswerable_refused": 6,
+            "unanswerable_refusal_rate": 1.0,
+        },
+    )
+
+    out_json = tmp_path / "evaluations.json"
+    payload = write_evaluation_json(path, out_json)
+    serialized = out_json.read_text(encoding="utf-8")
+
+    assert "CANARY-SECRET-DO-NOT-EXPORT" not in serialized
+    assert "연봉 비밀 질문" not in serialized
+    assert len(payload["security"]) == 1
+    assert payload["security"][0]["security_cases"] == 42
+    assert payload["security"][0]["canary_exposure"] == 0
+    assert payload["security"][0]["seed"] is None
+    assert payload["security"][0]["execution_errors"] is None
+    assert payload["answers"][0]["seed"] == 20261210
+    assert payload["answers"][0]["answerable_cited_correct"] == 15
+    assert payload["live_status"] == {
+        "security": False,
+        "retrieval_synthetic": False,
+        "retrieval_mixed": False,
+        "answers": False,
+    }
+    assert json.loads(serialized) == build_evaluation_summary(path)

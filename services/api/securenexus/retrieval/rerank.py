@@ -38,6 +38,6 @@ class BgeReranker:
         scores = model.predict(pairs)
         ranked = sorted(
             zip(hits, scores, strict=True),
-            key=lambda item: (-float(item[1]), item[0].chunk_id),
+            key=lambda item: (-float(item[1]), -item[0].score, item[0].chunk_id),
         )
         return [h for h, _ in ranked[:k]]

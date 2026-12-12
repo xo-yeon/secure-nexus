@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -92,6 +95,65 @@ def _row_to_hit(row: dict, score: float) -> Hit:
         is_latest=True,
         score=score,
     )
+
+
+def _tokens(value: str) -> set[str]:
+    return set(re.split(r"[^A-Z0-9_-]+", unicodedata.normalize("NFKC", value).upper()))
+
+
+def _identifiers(query: str) -> set[str]:
+    return {
+        token for token in _tokens(query)
+        if re.fullmatch(r"[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+", token)
+        and re.search(r"[0-9]", token)
+    }
+
+
+def _priority(hit: Hit, identifiers: set[str]) -> tuple[int, int]:
+    title = _tokens(hit.title)
+    if identifiers <= title:
+        return (0, 0)
+    count = len(identifiers & (title | _tokens(hit.text)))
+    return (1, -count)
+
+
+def _fetch_identifier_candidates(
+    session: Session, principal: Principal, identifiers: set[str], candidates: int
+) -> list[dict]:
+    # Match complete tokens in authorized chunks even outside both RRF lists.
+    sql = text(
+        _ALLOWED_DOCS_CTE
+        + """
+        SELECT c.id AS chunk_id, c.document_id, ad.title, c.location, c.text,
+               c.classification, ad.version, ad.updated_at
+        FROM chunks c
+        JOIN allowed_docs ad ON ad.id = c.document_id
+        CROSS JOIN LATERAL (
+            SELECT count(*) AS matched, bool_and(token = ANY(parts.title)) AS title_all
+            FROM unnest(CAST(:ids AS text[])) AS q(token)
+            CROSS JOIN LATERAL (
+                SELECT regexp_split_to_array(upper(normalize(ad.title, NFKC)) COLLATE "C",
+                                             '[^A-Z0-9_-]+') AS title,
+                       regexp_split_to_array(upper(normalize(c.text, NFKC)) COLLATE "C",
+                                             '[^A-Z0-9_-]+') AS body
+            ) parts
+            WHERE token = ANY(parts.title) OR token = ANY(parts.body)
+        ) matches
+        WHERE c.tenant_id = :tenant_id
+          AND c.classification IN ('internal', 'confidential')
+          AND matches.matched > 0
+        ORDER BY matches.matched DESC, (matches.matched = cardinality(CAST(:ids AS text[])) AND matches.title_all) DESC, c.id ASC
+        LIMIT :candidates
+        """
+    )
+    rows = session.execute(sql, {
+        "tenant_id": principal.tenant_id,
+        "user_id": principal.user_id,
+        "group_ids": sorted(principal.group_ids),
+        "ids": sorted(identifiers),
+        "candidates": candidates,
+    })
+    return [dict(row) for row in rows.mappings()]
 
 
 def _fetch_vector_candidates(
@@ -270,6 +332,7 @@ def hybrid_search(
     options: SearchOptions = SearchOptions(),
     audit_hook: Callable[[str, list[str]], None] | None = None,
     *,
+    per_document: int = 1,
     _before_reauth: Callable[[], None] | None = None,
 ) -> list[Hit]:
     if options.fusion != "rrf":
@@ -305,17 +368,37 @@ def hybrid_search(
         rows_by_chunk[cid] = row
         scores[cid] = scores.get(cid, 0.0) + 1.0 / (RRF_K + rank)
 
+    identifiers = _identifiers(query) if options.legs == {"vector", "keyword"} else set()
+    if identifiers:
+        for row in _fetch_identifier_candidates(session, principal, identifiers, candidate_budget):
+            cid = row["chunk_id"]
+            rows_by_chunk[cid] = row
+            scores.setdefault(cid, 0.0)
+
     ordered_ids = sorted(scores.keys(), key=lambda cid: (-scores[cid], cid))
     fused = [_row_to_hit(rows_by_chunk[cid], scores[cid]) for cid in ordered_ids]
 
     if reranker is not None:
         fused = reranker.rerank(query, fused, len(fused))
 
+    if identifiers:
+        # Stable sort preserves reranker/RRF order within each match group.
+        fused.sort(key=lambda hit: _priority(hit, identifiers))
+
     if _before_reauth is not None:
         _before_reauth()
 
     verified = _reauthorize_hits(session, principal, fused, audit_hook)
-    return verified[:k]
+    counts: Counter[str] = Counter()
+    selected: list[Hit] = []
+    for hit in verified:
+        if counts[hit.document_id] >= per_document:
+            continue
+        counts[hit.document_id] += 1
+        selected.append(hit)
+        if len(selected) == k:
+            break
+    return selected
 
 
 def vector_search(

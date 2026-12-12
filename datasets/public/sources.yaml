@@ -1,0 +1,102 @@
+retrieved_at: '2026-12-12'
+format: md
+assign:
+  tenant: acme_games
+  classification: internal
+  version: 1
+  groups:
+  - dev
+  - qa
+sources:
+- project: k8s
+  author: The Kubernetes Authors
+  license: CC-BY-4.0
+  license_url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/LICENSE
+  license_sha256: 9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411
+  documents:
+  - id: k8s_deployment
+    title: Kubernetes · 디플로이먼트
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/deployment.md
+    sha256: 774f6fdf2d5894571eff9725617b6b8af6c8ee647f1c22b1928aa7b5982fde88
+  - id: k8s_statefulset
+    title: Kubernetes · 스테이트풀셋
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/statefulset.md
+    sha256: 1268dd460791fba8cbe0ce9e75512a104d52e8c6d00992b74f45b231bd92cb5c
+  - id: k8s_daemonset
+    title: Kubernetes · 데몬셋
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/daemonset.md
+    sha256: 042ac0fd42acbe877818fcf91fbb133f16fd239317cf19a79d0bf24015f7e7ea
+  - id: k8s_job
+    title: Kubernetes · 잡
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/job.md
+    sha256: ec0428081a4ee235fe3c64596435f403f760a398aff3533166006b78fe3b8c66
+  - id: k8s_cron_jobs
+    title: Kubernetes · 크론잡
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/cron-jobs.md
+    sha256: 068cd79ee7bca1f8c37652accba0286943c64aef3f573bf198f884642608722b
+  - id: k8s_service
+    title: Kubernetes · 서비스
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/services-networking/service.md
+    sha256: 4a9bd8b819c7fe8c7c3b0597c72b6fe66e982f38c51638eb197928f4812d07e7
+  - id: k8s_ingress
+    title: Kubernetes · 인그레스
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/services-networking/ingress.md
+    sha256: 7d6f90bbfa00e4726afe6f5a87c8b6b3588fb1d4c2a3df88cdb7106c5a0c71b4
+  - id: k8s_configmap
+    title: Kubernetes · 컨피그맵
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/configuration/configmap.md
+    sha256: 631ee11e4147e8e466aa97a13d0ab7db60ebb6394878c2750e5ca6011865820d
+  - id: k8s_volumes
+    title: Kubernetes · 볼륨
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/storage/volumes.md
+    sha256: 91e748a8cc850e2d8cc29e90321a69cd1504327c24b1d2e4b72d539f6544f423
+  - id: k8s_labels
+    title: Kubernetes · 레이블과 셀렉터
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/overview/working-with-objects/labels.md
+    sha256: cb8a30dadc7882f4c81218037547b46ad6cbc5bed87e79184cbac1607526bd4e
+- project: fastapi
+  author: Sebastián Ramírez
+  license: MIT
+  license_url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/LICENSE
+  license_sha256: 4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e
+  documents:
+  - id: fastapi_background_tasks
+    title: FastAPI · 백그라운드 작업
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/background-tasks.md
+    sha256: ad3011163dccfafd06c7cf3809e0ca5586517537f1dd29ac3bd3226015be065a
+  - id: fastapi_query_params_str_validations
+    title: FastAPI · 쿼리 매개변수와 문자열 검증
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/query-params-str-validations.md
+    sha256: 3c133dfde4b9d516233d4db3eca26018e94717ecb8e3b0b06696faba67a4ab1a
+  - id: fastapi_handling_errors
+    title: FastAPI · 오류 처리
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/handling-errors.md
+    sha256: d540f566e9b44be4fc12a5a49fd04d20fabd4fe3f69608dda307e0c5adf48de3
+  - id: fastapi_response_model
+    title: FastAPI · 응답 모델과 반환 타입
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/response-model.md
+    sha256: 6030b697b809299c75cb924bf84635dfa39eee49e3c6d444a78fd9c0a2699365
+  - id: fastapi_request_files
+    title: FastAPI · 파일 요청
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/request-files.md
+    sha256: cdab544a212241d6316decf26ea576fca0326ce818366b88c2f2db4f101111a3
+  - id: fastapi_testing
+    title: FastAPI · 테스트
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/testing.md
+    sha256: c42afa14afbb74da7fc30a9cc15422d691cb92fa0d7dfba6d76fb80bd943d49e
+  - id: fastapi_cors
+    title: FastAPI · 교차 출처 리소스 공유
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/cors.md
+    sha256: aedc75842907bdb93fcb1b1ad89387b634d82331b34f26eeadc24ddeb83aca43
+  - id: fastapi_middleware
+    title: FastAPI · 미들웨어
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/middleware.md
+    sha256: 447461ee2c625fa54a5b6696b8dfecca7731f11a768534aa5d37e416cf6a39a6
+  - id: fastapi_dependencies
+    title: FastAPI · 의존성 주입
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/dependencies/index.md
+    sha256: 820b01ae724c07c47ea98e9a0ba9f8d2a23282bce6cfb8d8d7bed5fd76635416
+  - id: fastapi_body_nested_models
+    title: FastAPI · 중첩 모델
+    url: https://raw.githubusercontent.com/fastapi/fastapi/a11076c7e22a1d756f3641e7e4a8d8b4b886b229/docs/ko/docs/tutorial/body-nested-models.md
+    sha256: d36f2645f99d4c5575d81fbb957de3d4b528397ebf35107f1670753bd588b343

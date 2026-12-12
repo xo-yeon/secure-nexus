@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ from evals.common import (
     append_experiment,
     default_hardware_label,
     mrr,
+    percentile,
     read_jsonl,
     recall_at_k,
     report_header,
@@ -23,6 +25,7 @@ from securenexus.db import create_db_engine, init_schema, session_scope
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
 from securenexus.identity.auth import Principal
 from securenexus.policy.access import AclEntry, can_read
+from securenexus.retrieval import search
 from securenexus.retrieval.search import SearchOptions, hybrid_search
 
 
@@ -65,9 +68,10 @@ def _readable_doc_counts(
 
 def _summarize_subset(rows: list[dict[str, float]]) -> dict[str, Any]:
     if not rows:
-        return {"count": 0, "recall@5": 0.0, "mrr": 0.0}
+        return {"count": 0, "recall@5": 0.0, "mrr": 0.0, "hit@1": 0.0}
     return {
         "count": len(rows),
+        "hit@1": round(sum(r["hit@1"] for r in rows) / len(rows), 4),
         "recall@5": round(sum(r["recall@5"] for r in rows) / len(rows), 4),
         "mrr": round(sum(r["mrr"] for r in rows) / len(rows), 4),
     }
@@ -80,6 +84,9 @@ def run_retrieval(
     suite: str = "basic",
     k: int = 5,
     candidates: int = 20,
+    max_chars: int = 800,
+    overlap: int = 150,
+    public_split: Literal["dev", "test"] = "dev",
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
     report_path: Path | None = None,
@@ -89,7 +96,18 @@ def run_retrieval(
             f"Retrieval suite {suite!r} is deferred to Phase 2; Phase 1 implements 'basic'."
         )
 
+    if not 0 <= overlap < max_chars or candidates < k or k <= 0:
+        raise ValueError("Require 0 <= overlap < max_chars and candidates >= k > 0")
     data_dir = Path(data_dir)
+    manifest_path = data_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    corpus = manifest.get("corpus", "synthetic")
+    seed = manifest.get("seed", 20261210)
+    queries = read_jsonl(data_dir / "golden" / "retrieval.jsonl")
+    queries = [q for q in queries if "split" not in q or q["split"] == public_split]
+    search_hash = hashlib.sha256(Path(search.__file__).read_bytes()).hexdigest()[:12]
+    if corpus == "synthetic+public" and not any("split" in q for q in queries):
+        raise ValueError("Missing public questions for selected split")
     mode: Literal["fake", "live"] = "fake" if embedder_name == "hash" else "live"
     embed_dim = expected_embed_dim(mode)
     embedder: Embedder = HashEmbedder(256) if embedder_name == "hash" else BgeM3Embedder()
@@ -113,14 +131,15 @@ def run_retrieval(
         init_schema(eval_engine, embed_dim=embed_dim, settings=eval_settings)
 
         with session_scope(eval_engine) as session:
-            load_dataset(session, data_dir, embedder, eval_settings)
+            load_start = time.perf_counter()
+            load_dataset(session, data_dir, embedder, eval_settings, max_chars=max_chars, overlap=overlap)
+            load_seconds = round(time.perf_counter() - load_start, 3)
             chunk_count = int(session.execute(text("SELECT count(*) FROM chunks")).scalar_one())
 
         org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
         docs = json.loads((data_dir / "documents.json").read_text(encoding="utf-8"))
         principals = _build_principals(org)
         readable_counts = _readable_doc_counts(principals, docs)
-        queries = read_jsonl(data_dir / "golden" / "retrieval.jsonl")
 
         modes: list[tuple[str, frozenset[Literal["vector", "keyword"]]]] = [
             ("keyword", frozenset({"keyword"})),
@@ -133,6 +152,10 @@ def run_retrieval(
             for legs_label, legs in modes:
                 opts = SearchOptions(legs=legs, fusion="rrf", candidates=candidates)
                 all_rows: list[dict[str, Any]] = []
+                public_rows = []
+                synthetic_rows = []
+                public_terms = []
+                public_paraphrases = []
                 low_doc_rows: list[dict[str, float]] = []
                 id_rows: list[dict[str, float]] = []
                 paraphrase_rows: list[dict[str, float]] = []
@@ -142,7 +165,7 @@ def run_retrieval(
                     principal = principals[item["user"]]
                     relevant = set(item["relevant_doc_ids"])
                     t0 = time.perf_counter()
-                    # Request full candidate budget so document deduplication evaluates top-k unique docs fairly.
+                    # Keep the candidate budget fixed while varying chunk sizes.
                     hits = hybrid_search(
                         session,
                         principal,
@@ -156,6 +179,7 @@ def run_retrieval(
 
                     ranked_docs = [h.document_id for h in hits]
                     score_row = {
+                        "hit@1": float(bool(ranked_docs) and ranked_docs[0] in relevant),
                         "recall@5": recall_at_k(ranked_docs, relevant, k),
                         "mrr": mrr(ranked_docs, relevant),
                     }
@@ -163,6 +187,14 @@ def run_retrieval(
                     if readable_counts.get(item["user"], 0) <= 10:
                         low_doc_rows.append(score_row)
                     qtype = item.get("query_type", "standard")
+                    if "split" in item:
+                        public_rows.append(score_row)
+                        if qtype == "api_term":
+                            public_terms.append(score_row)
+                        elif qtype == "korean_paraphrase":
+                            public_paraphrases.append(score_row)
+                    else:
+                        synthetic_rows.append(score_row)
                     if qtype == "id_query":
                         id_rows.append(score_row)
                     elif qtype == "korean_paraphrase":
@@ -170,11 +202,15 @@ def run_retrieval(
 
                 metrics = {
                     "mode": mode,
-                    "count": len(all_rows),
-                    "recall@5": round(sum(r["recall@5"] for r in all_rows) / len(all_rows), 4),
-                    "mrr": round(sum(r["mrr"] for r in all_rows) / len(all_rows), 4),
+                    **_summarize_subset(all_rows),
+                    "synthetic": _summarize_subset(synthetic_rows),
+                    "public": _summarize_subset(public_rows),
+                    "public_terms": _summarize_subset(public_terms),
+                    "public_paraphrases": _summarize_subset(public_paraphrases),
+                    "p95_latency_ms": round(percentile(latencies_ms, 95), 3),
                     "avg_latency_ms": round(sum(latencies_ms) / len(latencies_ms), 3),
                     "chunk_count": chunk_count,
+                    "load_seconds": load_seconds,
                     "candidate_budget": candidates,
                     "short_result_policy": "evaluate_returned_without_padding",
                     "low_doc_le_10": _summarize_subset(low_doc_rows),
@@ -190,8 +226,8 @@ def run_retrieval(
                         config={
                             "parser": "builtin",
                             "chunk_strategy": "structure_prefix",
-                            "chunk_max_chars": 800,
-                            "chunk_overlap": 150,
+                            "chunk_max_chars": max_chars,
+                            "chunk_overlap": overlap,
                             "embedder": embedder.name,
                             "legs": legs_label,
                             "fusion": "rrf",
@@ -201,25 +237,28 @@ def run_retrieval(
                             "exact": False,
                             "k": k,
                             "llm": "none",
-                            "corpus": "synthetic",
+                            "corpus": corpus,
+                            "public_split": public_split if public_rows else None,
+                            "search_hash": search_hash,
+                            "seed": seed,
+                            "candidates": candidates,
                             "hardware": default_hardware_label(),
                         },
                         metrics=metrics,
                         data_dir=data_dir,
                     )
 
-        manifest_path = data_dir / "manifest.json"
-        seed = (
-            json.loads(manifest_path.read_text(encoding="utf-8")).get("seed", 20261210)
-            if manifest_path.exists()
-            else 20261210
-        )
         report = {
             "header": report_header(
                 seed=seed,
                 models={"mode": mode, "embedder": embedder.name},
             ),
             "suite": suite,
+            "search_hash": search_hash,
+            "corpus": corpus,
+            "public_split": public_split if public_rows else None,
+            "chunk_max_chars": max_chars,
+            "chunk_overlap": overlap,
             "k": k,
             "candidate_budget": candidates,
             "dedup_rule": "first_chunk_appearance_per_document",
@@ -248,6 +287,9 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--suite", choices=("basic", "chunking", "ranking", "all"), default="basic")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidates", type=int, default=20)
+    parser.add_argument("--chunk-max", type=int, default=800)
+    parser.add_argument("--chunk-overlap", type=int, default=150)
+    parser.add_argument("--public-split", choices=("dev", "test"), default="dev")
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
@@ -259,6 +301,9 @@ def _main(argv: list[str] | None = None) -> int:
         suite=args.suite,
         k=args.k,
         candidates=args.candidates,
+        max_chars=args.chunk_max,
+        overlap=args.chunk_overlap,
+        public_split=args.public_split,
         database_url=args.database_url,
         experiments_path=args.experiments,
         report_path=args.report,

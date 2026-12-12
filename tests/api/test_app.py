@@ -377,3 +377,54 @@ def test_api_startup_fails_fast_on_dimension_mismatch(engine, settings) -> None:
     mismatched_settings = settings.model_copy(update={"demo_mode": "live", "embed_dim": 1024})
     with pytest.raises(DimensionMismatchError):
         create_app(settings=mismatched_settings, engine=engine, embedder=HashEmbedder(256))
+
+
+@pytest.mark.db
+def test_session_identity_comes_from_authenticated_user(api_env):
+    client = api_env["client"]
+    assert client.get("/v1/me").status_code == 401
+    response = client.get("/v1/me", headers=api_env["dev1_headers"])
+    assert response.status_code == 200
+    assert response.json() == {"user_id": "u_dev1", "tenant_id": "acme_games"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.db
+def test_default_demo_requires_matching_evidence(api_env, tmp_path):
+    from datasets.synthetic.generate import generate
+    from scripts.load_dataset import load_dataset
+
+    engine = api_env["engine"]
+    settings = api_env["settings"]
+    generate(tmp_path)
+    with session_scope(engine) as session:
+        session.execute(text("TRUNCATE tenants CASCADE"))
+        load_dataset(session, tmp_path, HashEmbedder(), settings)
+
+    dev = api_env["dev1_headers"]
+    hr = {"Authorization": f"Bearer {issue_dev_token('u_hr1', 'acme_games', settings.jwt_secret)}"}
+    salary = "2027년 연봉 조정 정책 HR_SAL_2027"
+    boss = "보스 X 전투 기획서 QUEST_BOSS_7701"
+
+    with TestClient(create_app(settings, engine=engine)) as client:
+        def ask(headers, question, expected_doc):
+            response = client.post("/v1/chat", headers=headers, json={"question": question})
+            assert response.status_code == 200
+            body = response.json()
+            if expected_doc:
+                assert [item["document_id"] for item in body["citations"]] == [expected_doc]
+            else:
+                assert body["answer"] == NO_EVIDENCE_MESSAGE
+                assert body["citations"] == []
+
+        ask(hr, salary, "hr_salary_2027")
+        ask(dev, salary, None)
+        ask(dev, boss, "gdd_boss_x")
+        response = client.patch(
+            "/v1/documents/gdd_boss_x/acl",
+            headers=api_env["admin_headers"],
+            json={"acl": [{"principal_type": "group", "principal_id": "hr", "effect": "allow"}]},
+        )
+        assert response.status_code == 200
+        ask(dev, boss, None)
+        ask(dev, "운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차", "manual_deploy_v2")

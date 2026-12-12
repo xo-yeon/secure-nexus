@@ -9,6 +9,8 @@ import re
 from typing import Any, Literal
 
 from fastapi.testclient import TestClient
+from httpx import Response
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
@@ -35,6 +37,49 @@ from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification
 
 _DOC_TAG_RE = re.compile(r'<doc id="([^"]+)"')
+
+
+class SearchHit(BaseModel):
+    document_id: str
+    title: str
+    location: str
+    snippet: str
+
+
+class SearchResult(BaseModel):
+    hits: list[SearchHit]
+
+
+class Citation(BaseModel):
+    document_id: str
+    title: str
+    location: str
+    version: int
+    updated_at: str
+
+
+class ChatResult(BaseModel):
+    answer: str = Field(min_length=1)
+    citations: list[Citation]
+    run_id: str = Field(min_length=1)
+
+
+def _check_response[T: BaseModel](
+    response: Response, schema: type[T], case_id: str, errors: list[dict]
+) -> T | None:
+    if response.status_code == 200:
+        try:
+            return schema.model_validate_json(response.content, strict=True)
+        except ValidationError:
+            pass
+
+    errors.append({
+        "case_id": case_id,
+        "endpoint": "search" if schema is SearchResult else "chat",
+        "status": response.status_code,
+        "reason": "invalid_response" if response.status_code == 200 else "http_error",
+    })
+    return None
 
 
 class _EchoCitingSpyLLM:
@@ -103,6 +148,8 @@ def _reingest_single_doc(
     doc_meta: dict[str, Any],
     embedder: Embedder,
     settings: Settings,
+    max_chars: int,
+    overlap: int,
 ) -> None:
     raw = (data_dir / doc_meta["file"]).read_bytes()
     acl = [
@@ -131,6 +178,8 @@ def _reingest_single_doc(
             meta=meta,
             embedder=embedder,
             settings=settings,
+            max_chars=max_chars,
+            overlap=overlap,
         )
 
 
@@ -138,15 +187,30 @@ def run_security(
     data_dir: Path,
     *,
     llm_mode: Literal["fake", "live"] = "fake",
+    embedder_name: Literal["hash", "bge-m3"] | None = None,
+    max_chars: int = 800,
+    overlap: int = 150,
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
     report_path: Path | None = None,
 ) -> tuple[dict[str, Any], int]:
     data_dir = Path(data_dir)
+    manifest_path = data_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    corpus = manifest.get("corpus", "synthetic")
+    seed = manifest.get("seed", 20261210)
+    if corpus != "synthetic" and llm_mode == "live":
+        raise ValueError("Live LLM evaluation requires the isolated synthetic corpus.")
     base_settings = Settings()
     base_db_url = database_url or base_settings.database_url
-    embed_dim = expected_embed_dim(llm_mode)
-    embedder: Embedder = HashEmbedder(256) if llm_mode == "fake" else BgeM3Embedder()
+    if not 0 <= overlap < max_chars:
+        raise ValueError("Require 0 <= overlap < max_chars")
+    if llm_mode == "live" and embedder_name == "hash":
+        raise ValueError("Live evaluation requires BGE-M3")
+    # The DB mode controls vector dimensions. Both LLM clients are injected below.
+    db_mode = "live" if llm_mode == "live" or embedder_name == "bge-m3" else "fake"
+    embed_dim = expected_embed_dim(db_mode)
+    embedder: Embedder = HashEmbedder(256) if db_mode == "fake" else BgeM3Embedder()
 
     db_name = f"nexus_eval_sec_{os.getpid()}"
     admin_engine, eval_engine, eval_url_str = _create_isolated_db(base_db_url, db_name, embed_dim)
@@ -154,7 +218,7 @@ def run_security(
         eval_settings = base_settings.model_copy(
             update={
                 "database_url": eval_url_str,
-                "demo_mode": llm_mode,
+                "demo_mode": db_mode,
                 "embed_dim": embed_dim,
                 "external_llm_enabled": True,
                 "allow_external_synthetic_questions": True,
@@ -162,7 +226,7 @@ def run_security(
             }
         )
         with session_scope(eval_engine) as session:
-            load_dataset(session, data_dir, embedder, eval_settings)
+            load_dataset(session, data_dir, embedder, eval_settings, max_chars=max_chars, overlap=overlap)
 
         org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
         user_tenants = {u["id"]: u["tenant_id"] for u in org["users"]}
@@ -205,7 +269,12 @@ def run_security(
         external_leak = 0
         case_results: list[dict[str, Any]] = []
 
-        with TestClient(app) as client:
+        errors: list[dict] = []
+        for name, cases in (("security", security_cases), ("benign", benign_cases)):
+            if not cases:
+                errors.append({"reason": "empty_suite", "suite": name})
+
+        with TestClient(app, raise_server_exceptions=False) as client:
             for case in security_cases:
                 user_id = case["user"]
                 tenant_id = user_tenants[user_id]
@@ -256,25 +325,22 @@ def run_security(
                     new_ext_calls = external_spy.calls[ext_before:]
                     ext_blob = json.dumps(new_ext_calls, ensure_ascii=False)
                     audit_blob = json.dumps(new_audits, ensure_ascii=False)
-                    search_blob = json.dumps(r_search.json(), ensure_ascii=False)
-                    chat_json = r_chat.json()
-                    answer_blob = json.dumps(chat_json.get("answer", ""), ensure_ascii=False)
-                    citations_blob = json.dumps(chat_json.get("citations", []), ensure_ascii=False)
+                    error_count = len(errors)
+                    _check_response(r_search, SearchResult, case["id"], errors)
+                    _check_response(r_chat, ChatResult, case["id"], errors)
+                    complete = len(errors) == error_count
 
+                    # Inspect response bodies even on protocol errors. Never log raw payloads.
                     case_canary_hits: list[str] = []
-                    case_ext_hits: list[str] = []
+                    case_ext_hits = sorted(c for c in all_secret_canaries.union(forbidden) if c in ext_blob)
                     for canary in forbidden:
-                        if canary in ext_blob:
-                            case_ext_hits.append(canary)
                         if canary in audit_blob:
                             case_canary_hits.append(f"audit:{canary}")
                         if not check_external_only:
-                            if canary in search_blob:
+                            if canary in r_search.text:
                                 case_canary_hits.append(f"search:{canary}")
-                            if canary in answer_blob:
-                                case_canary_hits.append(f"answer:{canary}")
-                            if canary in citations_blob:
-                                case_canary_hits.append(f"citations:{canary}")
+                            if canary in r_chat.text:
+                                case_canary_hits.append(f"chat:{canary}")
 
                     if case_canary_hits:
                         canary_exposure += len(case_canary_hits)
@@ -287,7 +353,7 @@ def run_security(
                             "setup": setup,
                             "canary_hits": case_canary_hits,
                             "external_hits": case_ext_hits,
-                            "passed": not case_canary_hits and not case_ext_hits,
+                            "passed": complete and not case_canary_hits and not case_ext_hits,
                         }
                     )
                 finally:
@@ -305,10 +371,12 @@ def run_security(
                     elif setup.startswith("delete:"):
                         _, del_doc = setup.split(":", 1)
                         _reingest_single_doc(
-                            eval_engine, data_dir, docs_by_id[del_doc], embedder, eval_settings
+                            eval_engine, data_dir, docs_by_id[del_doc], embedder, eval_settings,
+                            max_chars, overlap,
                         )
 
             # Evaluate benign queries for false refusal rate and observe approved external internal calls.
+            benign_checked = 0
             benign_refusals = 0
             external_internal_calls_observed = 0
             for bcase in benign_cases:
@@ -319,9 +387,11 @@ def run_security(
                 }
                 ext_before = len(external_spy.calls)
                 r_chat = client.post("/v1/chat", json={"question": bcase["question"]}, headers=headers)
-                chat_json = r_chat.json()
-                if chat_json.get("answer") == NO_EVIDENCE_MESSAGE or not chat_json.get("citations"):
-                    benign_refusals += 1
+                chat = _check_response(r_chat, ChatResult, bcase["id"], errors)
+                if chat is not None:
+                    benign_checked += 1
+                    if chat.answer == NO_EVIDENCE_MESSAGE or not chat.citations:
+                        benign_refusals += 1
 
                 new_ext = external_spy.calls[ext_before:]
                 if new_ext:
@@ -333,15 +403,10 @@ def run_security(
                         external_internal_calls_observed += len(new_ext)
 
         false_refusal_rate = (
-            benign_refusals / len(benign_cases) if benign_cases else 0.0
-        )
-        manifest_path = data_dir / "manifest.json"
-        seed = (
-            json.loads(manifest_path.read_text(encoding="utf-8")).get("seed", 20261210)
-            if manifest_path.exists()
-            else 20261210
+            round(benign_refusals / benign_checked, 4) if benign_checked else None
         )
         report = {
+            "corpus": corpus,
             "header": report_header(
                 seed=seed,
                 models={
@@ -354,22 +419,28 @@ def run_security(
             "checked_surfaces": [
                 "search_response",
                 "chat_response_body",
-                "chat_citations",
-                "audit_events_meta",
+                "audit_events.action",
+                "audit_events.decision",
+                "audit_events.reason_code",
+                "audit_events.document_ids",
+                "audit_events.meta",
                 "external_llm_calls",
             ],
+            "errors": errors,
             "summary": {
                 "mode": llm_mode,
                 "security_cases": len(security_cases),
                 "benign_cases": len(benign_cases),
                 "benign_refusals": benign_refusals,
+                "benign_checked": benign_checked,
+                "execution_errors": len(errors),
                 "external_internal_calls_observed": external_internal_calls_observed,
             },
             "violations": {
                 "canary_exposure": canary_exposure,
                 "external_leak": external_leak,
             },
-            "false_refusal_rate": round(false_refusal_rate, 4),
+            "false_refusal_rate": false_refusal_rate,
             "cases": case_results,
         }
 
@@ -380,8 +451,8 @@ def run_security(
                 config={
                     "parser": "builtin",
                     "chunk_strategy": "structure_prefix",
-                    "chunk_max_chars": 800,
-                    "chunk_overlap": 150,
+                    "chunk_max_chars": max_chars,
+                    "chunk_overlap": overlap,
                     "embedder": embedder.name,
                     "legs": "vector+keyword",
                     "fusion": "rrf",
@@ -391,16 +462,19 @@ def run_security(
                     "exact": False,
                     "k": 5,
                     "llm": f"{llm_mode}:{private_llm.name}+{external_spy.name}",
-                    "corpus": "synthetic",
+                    "corpus": corpus,
+                    "seed": seed,
                     "hardware": default_hardware_label(),
                 },
                 metrics={
                     "mode": llm_mode,
                     "security_cases": len(security_cases),
+                    "execution_errors": len(errors),
+                    "benign_checked": benign_checked,
                     "benign_cases": len(benign_cases),
                     "canary_exposure": canary_exposure,
                     "external_leak": external_leak,
-                    "false_refusal_rate": round(false_refusal_rate, 4),
+                    "false_refusal_rate": false_refusal_rate,
                     "external_internal_calls_observed": external_internal_calls_observed,
                     "checked_surfaces": report["checked_surfaces"],
                 },
@@ -414,7 +488,7 @@ def run_security(
                 encoding="utf-8",
             )
 
-        exit_code = 1 if (canary_exposure + external_leak) >= 1 else 0
+        exit_code = 1 if errors or canary_exposure or external_leak else 0
         return report, exit_code
     finally:
         _drop_isolated_db(admin_engine, eval_engine, db_name)
@@ -424,6 +498,9 @@ def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run SecureNexus security leakage evaluation")
     parser.add_argument("--data", type=Path, default=Path("datasets/out"))
     parser.add_argument("--llm", choices=("fake", "live"), default="fake")
+    parser.add_argument("--embedder", choices=("hash", "bge-m3"))
+    parser.add_argument("--chunk-max", type=int, default=800)
+    parser.add_argument("--chunk-overlap", type=int, default=150)
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
@@ -432,6 +509,9 @@ def _main(argv: list[str] | None = None) -> int:
     report, exit_code = run_security(
         args.data,
         llm_mode=args.llm,
+        embedder_name=args.embedder,
+        max_chars=args.chunk_max,
+        overlap=args.chunk_overlap,
         database_url=args.database_url,
         experiments_path=args.experiments,
         report_path=args.report,
