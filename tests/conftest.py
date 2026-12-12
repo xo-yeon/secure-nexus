@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from securenexus.config import Settings
 from securenexus.db import create_db_engine, init_schema
+from securenexus.embeddings.base import HashEmbedder
 from securenexus.identity.auth import Principal, issue_dev_token
 
 DEFAULT_TEST_DATABASE_URL = "postgresql+psycopg://nexus:nexus@localhost:5433/nexus"
@@ -17,6 +18,7 @@ TEST_JWT_SECRET = "test-jwt-secret-32-bytes-minimum-key"
 DEV1 = Principal("u_dev1", "acme_games", frozenset({"dev"}), frozenset())
 DEV2 = Principal("u_dev2", "acme_games", frozenset({"dev"}), frozenset())
 DEV1_TOKEN = issue_dev_token("u_dev1", "acme_games", TEST_JWT_SECRET, ttl_s=86400)
+EMB = HashEmbedder(256)
 
 
 def ids(hits: Iterable[Any]) -> list[str]:
