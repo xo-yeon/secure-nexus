@@ -38,6 +38,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
@@ -56,9 +62,32 @@ jobs:
       - name: Run basic retrieval comparison (keyword vs vector vs hybrid RRF)
         run: python evals/run_retrieval.py --data datasets/out --embedder hash --suite basic --report reports/retrieval.json
 
+      - name: Generate evaluation summary Markdown and browser JSON
+        run: python -m evals.summarize
+
+      - name: Install web dependencies and browser
+        run: |
+          npm --prefix apps/web ci
+          npx --prefix apps/web playwright install --with-deps chromium
+
+      - name: Typecheck and build web UI
+        run: npm --prefix apps/web run build
+
+      - name: Run web browser tests against isolated synthetic DB and FastAPI
+        env:
+          WEB_FAKE_API: "1"
+        run: npm --prefix apps/web test
+
       - name: Upload evaluation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eval-reports
           path: reports/
+
+      - name: Upload web test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-results
+          path: apps/web/test-results/
