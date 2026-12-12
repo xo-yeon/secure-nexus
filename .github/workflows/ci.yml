@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+          POSTGRES_DB: nexus
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U nexus -d nexus"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://nexus:nexus@localhost:5433/nexus
+      DEMO_MODE: fake
+      EMBED_DIM: "256"
+      JWT_SECRET: ci-test-jwt-secret-minimum-32-bytes-key
+      PYTHONPATH: services/api:.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Initialize fake (256-dim) database schema
+        run: python -m securenexus.db init --mode fake
+
+      - name: Run unit and DB tests (excluding live models)
+        run: pytest -m "not live" -v
+
+      - name: Generate seeded synthetic dataset
+        run: python datasets/synthetic/generate.py --out datasets/out
+
+      - name: Run security leakage evaluation (fails on >= 1 violation)
+        run: python evals/run_security.py --data datasets/out --llm fake --report reports/security.json
+
+      - name: Run basic retrieval comparison (keyword vs vector vs hybrid RRF)
+        run: python evals/run_retrieval.py --data datasets/out --embedder hash --suite basic --report reports/retrieval.json
+
+      - name: Upload evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: reports/
