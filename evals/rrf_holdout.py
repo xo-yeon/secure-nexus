@@ -29,13 +29,7 @@ def prepare_holdout(data: Path, principals):
     public = read_jsonl(FIXTURES / "public.jsonl")
     pairs = read_jsonl(FIXTURES / "identifiers.jsonl")
     users = {q["user"]: principals[q["user"]] for q in public + pairs}
-    allowed = {user: set() for user in users}
-    for doc_id, doc in docs.items():
-        acl = [AclEntry(**entry) for entry in doc["acl"]]
-        for user, principal in users.items():
-            if (doc["classification"] in ("internal", "confidential")
-                    and can_read(principal, doc["tenant_id"], acl, False).allowed):
-                allowed[user].add(doc_id)
+    allowed = readable_ids(docs, users)
 
     for q in public:
         doc_id, = q["relevant_doc_ids"]
@@ -83,3 +77,14 @@ def load_identifiers(session, queries, embedder, cfg, stats):
             raise RuntimeError(f"Invalid identifier document: {doc_id}")
         stats["documents"] += 1
         stats["chunks_written"] += result.chunks
+
+
+def readable_ids(docs, users):
+    allowed = {user: set() for user in users}
+    for doc_id, doc in docs.items():
+        acl = [AclEntry(**entry) for entry in doc["acl"]]
+        for user, principal in users.items():
+            if (doc["classification"] in ("internal", "confidential")
+                    and can_read(principal, doc["tenant_id"], acl, False).allowed):
+                allowed[user].add(doc_id)
+    return allowed

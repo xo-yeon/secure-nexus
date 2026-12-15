@@ -129,7 +129,7 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 .venv/bin/python -m evals.summarize
 ```
 
-프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. [새 질문 52개를 이용한 가중치 검증](docs/retrieval-experiments.md#독립-질문-비교)은 별도 옵션으로 실행한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [검색 함수](docs/retrieval-experiments.md#재정렬-비용-비교)와 [인증된 검색 API 지연](docs/retrieval-experiments.md#검색-api-지연-측정)은 각각 별도 임시 DB에서 측정한다.
+프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. [새 질문 52개를 이용한 가중치 검증](docs/retrieval-experiments.md#독립-질문-비교)은 별도 옵션으로 실행한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [검색 함수](docs/retrieval-experiments.md#재정렬-비용-비교)와 [인증된 검색 API 지연](docs/retrieval-experiments.md#검색-api-지연-측정)은 각각 별도 임시 DB에서 측정한다. [선택적 재정렬 비교](docs/retrieval-experiments.md#선택적-재정렬-비교)는 고정된 로컬 모델로 상위 2~4개 문서의 순위와 응답 지연을 확인한다. 서비스 기본 설정에서는 재정렬을 생략한다.
 
 ## 평가 결과
 

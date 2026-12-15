@@ -37,13 +37,16 @@ class BgeScorer:
             self.model.half()
         self.model.to(self.device)
 
-    def __call__(self, query: str, passages: list[str]) -> list[float]:
+    def __call__(self, query: str, passages: list[str], *, max_tokens: int = 512) -> list[float]:
         import torch
 
+        if not 1 <= max_tokens <= 512:
+            raise ValueError("Invalid pair length")
         # Keep the question intact. Each passage starts with the title.
         batch = self.tokenizer([query] * len(passages), passages, truncation="only_second",
-                               max_length=512, padding=True, return_tensors="pt")
-        if batch["input_ids"].shape[1] > 512:
+                               max_length=max_tokens, padding="max_length" if max_tokens < 512 else True,
+                               return_tensors="pt")
+        if batch["input_ids"].shape[1] > max_tokens:
             raise ValueError("Oversized reranking input")
         with torch.inference_mode():
             return self.model(**batch.to(self.device)).logits.flatten().float().tolist()

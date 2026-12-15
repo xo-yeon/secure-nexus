@@ -32,7 +32,7 @@ from securenexus.retrieval.search import SearchOptions
 
 # FastAPI runs the sync handler in a worker with a copy of the ASGI context.
 # The mutable timestamps belong to exactly one request, including under concurrency.
-_marks: ContextVar[dict[str, float]] = ContextVar("http_benchmark_marks")
+_marks: ContextVar[dict[str, float | str]] = ContextVar("http_benchmark_marks")
 _HEADER = "x-benchmark-ms"
 _WARMUP = 10
 
@@ -49,7 +49,7 @@ def _durations(marks):
     ready = marks["ready"]
     if not start <= search <= reauth <= verified <= ready:
         raise RuntimeError("Invalid search stage order")
-    return {
+    times = {
         "dispatch_and_auth": (search - start) * 1000,
         "retrieval_and_fusion": (reauth - search) * 1000,
         "reauth": (verified - reauth) * 1000,
@@ -57,6 +57,13 @@ def _durations(marks):
         "select_audit_and_serialize": (ready - verified) * 1000,
         "to_response_start": (ready - start) * 1000,
     }
+    if "embedding_ms" in marks:
+        times["embedding"] = marks["embedding_ms"]
+        times["reranking"] = marks.get("rerank_ms", 0.0)
+        times["candidates_and_fusion"] = (times.pop("retrieval_and_fusion")
+                                          - times["embedding"] - times["reranking"])
+        times["decision"] = marks.get("decision", "off")
+    return times
 
 
 def _instrument(app):

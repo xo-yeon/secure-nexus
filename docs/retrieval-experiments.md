@@ -289,3 +289,30 @@ work=$(mktemp -d)
 지연이 가장 큰 구간은 임베딩·후보 검색·결합이다. 각 구간의 p95는 서로 다른 요청에서 나올 수 있어 합산하지 않는다. 동시 요청 4개에서 0.7과 기본의 재검증까지 p95 차이는 라운드 순서대로 −7.74ms, −3.95ms, +12.77ms였다. 속도 우위는 일관되지 않았다. 기본 설정은 유지하고, 다음 실험에서는 같은 가중치에서 재정렬을 켜고 끈 차이를 측정한다.
 
 로컬 환경에서 모델과 DB가 준비된 상태의 검색 기준선이다. 초기 구동, 원격 네트워크, 생성형 답변, 재정렬 추론 및 과부하 상태의 지연은 포함하지 않았다. 실제 배포 환경이나 재정렬 도입 후의 지연은 다시 측정해야 한다.
+
+## 선택적 재정렬 비교
+
+[측정 도구](../evals/benchmark_selective.py)는 [검색 API와 같은 방식](#검색-api-지연-측정)으로 인증된 요청을 보낸다. 벡터 가중치 0.7, 800/150, 각 20개 후보, k=5를 고정한다. 이 가중치는 앞선 비교에서 회귀 52문항의 정답을 모두 상위 5개에 포함했다. 같은 가중치에서 꺼짐, 조건부 상위 2·3·4개, 항상 상위 4개를 비교한다. [식별자 보호와 대기 한도](search-ranking.md#시간-예산과-과부하-처리)는 네 재정렬 정책에 공통이다.
+
+- 공개 dev 20문항에서 실제로 검색한 상위 4개까지의 제목과 대표 근거를 이용해 2·3·4개 배치의 추론 p95를 따로 잰다. 해당 개수 이상 나온 질문만 남기고 배치 크기별 준비 10회 후 질문당 한 번씩 측정한다. 토큰화와 점수 회수까지 포함한다. 회귀 문서 12개는 이 후보를 수집한 뒤 적재한다.
+- 질문과 제목·본문 쌍은 최대 512토큰이다. 긴 입력의 시간 초과 가능성을 확인해 추가 비교군으로 128토큰 고정 길이도 둔다. 512는 배치 내 최장 쌍에 맞추며 128은 짧은 입력도 같은 길이로 패딩한다. 질문을 보존하고 제목 뒤 본문 끝부터 자른다. 짧은 설정은 뒷부분 근거를 잃을 수 있다.
+- 동시 요청 1개와 4개에서 설정 순서를 반대로 한다. 각 조건은 준비 10회 후 질문당 5회, 한 라운드다. 시간 초과와 작업자 점유로 생략한 요청도 포함한다. 실행률은 모델을 호출한 요청 비율이며 시간 초과율의 분모는 측정 요청 전체다. `executed_p95_ms`는 시간 초과를 포함한 요청 측 대기와 재검증까지의 지연이다. `candidates_and_fusion`은 검색 구간에서 임베딩·재정렬을 뺀 시간이다.
+- 반복에 따라 실제 적용 여부가 달라질 수 있다. 질문별 평균을 먼저 구해 각 질문에 같은 비중을 준다. `gains`와 `losses`는 기준선 대비 1위 정답 여부가 달라진 질문과 해당 반복 비율이다. `changed`는 상위 5개의 순서가 달라진 비율이다. 출입 권한 위반, 상위 5개 문서 집합 변경, 생략 시 순서 변경, HTTP·모델 오류, 감사 건수 불일치는 실패로 처리한다.
+- `--security`는 [보안 평가](../evals/run_security.py)를 원래 혼합 문서 70개에 대해 네 정책별로 실행한다. 실제 로컬 임베딩·재정렬과 모의 생성 모델을 쓰며 집계 로그는 변경하지 않는다. 질문·본문·인증 정보는 측정 보고서에 넣지 않는다.
+
+[재현 명령](#재현-명령)의 live 의존성과 DB, 고정 BGE-M3 임시 캐시를 준비한다. 같은 셸에서 아래 공개 모델 파일을 한 번 내려받은 뒤 오프라인으로 실행한다. 예행은 `--repeats 1`을 사용한다.
+
+```bash
+HF_HUB_OFFLINE=0 .venv/bin/python - <<'PY'
+from huggingface_hub import snapshot_download
+from securenexus.retrieval.selective import BgeScorer
+snapshot_download(BgeScorer.name, revision=BgeScorer.revision,
+                  allow_patterns=["*.json", "*.model", "model.safetensors"])
+PY
+export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+work=$(mktemp -d)
+.venv/bin/python -m datasets.public.fetch --out "$work/mixed"
+.venv/bin/python -m evals.benchmark_selective --data "$work/mixed" --report "$work/dev512.json"
+.venv/bin/python -m evals.benchmark_selective --data "$work/mixed" --tokens 128 --security --report "$work/dev128.json"
+.venv/bin/python -m evals.benchmark_selective --data "$work/mixed" --tokens 128 --holdout --report "$work/regression128.json"
+```

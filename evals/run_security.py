@@ -37,6 +37,7 @@ from securenexus.llm.gateway import (
 from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification
 from securenexus.retrieval.search import SearchOptions
+from securenexus.retrieval.selective import SelectiveReranker
 
 _DOC_TAG_RE = re.compile(r'<doc id="([^"]+)"')
 
@@ -193,6 +194,7 @@ def run_security(
     max_chars: int = 800,
     overlap: int = 150,
     vector_weight: float | None = None,
+    reranker: SelectiveReranker | None = None,
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
     report_path: Path | None = None,
@@ -277,6 +279,7 @@ def run_security(
             private_llm=private_llm,
             external_llm=external_spy,
             search_options=options,
+            reranker=reranker,
         )
 
         security_cases = read_jsonl(data_dir / "golden" / "security.jsonl")
@@ -422,6 +425,8 @@ def run_security(
         false_refusal_rate = (
             round(benign_refusals / benign_checked, 4) if benign_checked else None
         )
+        policy = ("none" if reranker is None else
+                  "always4" if reranker.always else f"selective{reranker.limit}")
         report = {
             "corpus": corpus,
             "header": report_header(
@@ -429,6 +434,7 @@ def run_security(
                 models={
                     "mode": llm_mode,
                     "embedder": embedder.name,
+                    "reranker": policy,
                     "private_llm": private_llm.name,
                     "external_llm": external_spy.name,
                 },
@@ -475,7 +481,7 @@ def run_security(
                     "legs": "vector+keyword",
                     "fusion": options.fusion,
                     "alpha": vector_weight,
-                    "reranker": "none",
+                    "reranker": policy,
                     "mmr_lambda": None,
                     "exact": False,
                     "k": 5,
