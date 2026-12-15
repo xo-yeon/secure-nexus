@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+[남은 작업과 예상 시간](remaining-work.md)을 `dd0befd` 기준으로 정리했다. 현재 데모 추가 검증 6~11시간, 2단계 로컬 평가까지 누적 36~65시간, 별도 준비가 필요한 검증까지 총 39~72시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
 | 범위 | 확인한 내용 | 남은 일 |
@@ -29,7 +31,7 @@
 
 [2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)와 [추가 청킹 전략](../services/api/securenexus/ingestion/chunker.py)은 코드에서 미구현으로 확인했다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
 
-**다음 검색 실험**은 [청킹 후보](retrieval-experiments.md)의 독립 검증이다. 새 질문을 먼저 고정한 뒤 800/150, 400/150, 800/0에서 문항별 순위와 색인 비용, HTTP 지연 및 보안 회귀를 비교한다. 기존 52문항과 개발 64문항은 회귀용이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
+[일정표 A1](remaining-work.md)의 **다음 검색 실험**은 [청킹 후보](retrieval-experiments.md)의 독립 검증이다. 새 질문을 먼저 고정한 뒤 800/150, 400/150, 800/0에서 문항별 순위와 색인 비용, HTTP 지연 및 보안 회귀를 비교한다. 기존 52문항과 개발 64문항은 회귀용이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
@@ -78,3 +80,4 @@
 | 2026-12-15 | 선택적 재정렬 구현 완료 | [작업자·로컬 모델](../services/api/securenexus/retrieval/selective.py), [검색](../services/api/securenexus/retrieval/search.py)·[답변](../services/api/securenexus/agent/graph.py)·[API](../services/api/securenexus/api/app.py) 연결 및 [설계](search-ranking.md) 갱신. [회귀](../tests/retrieval/test_selective.py)·[통합](../tests/api/test_app.py) 포함 격리 DB Python 비실측 188개 통과. 대표 근거 보존, 식별자, 과부하, 예외·시간 초과 후 권한 회수 확인. 고정 모델 MPS 2~4쌍 시험 추론 성공, 긴 입력에서 100ms 초과 관찰 | 기본은 꺼짐. 실제 검색 후보로 배치별 p95 측정 및 HTTP 품질·지연·보안 비교 전 |
 | 2026-12-15 | 선택적 재정렬 비교 도구 완료 | [측정기](../evals/benchmark_selective.py)·[집계 테스트](../tests/evals/test_benchmark_selective.py), [보안 러너](../evals/run_security.py) 주입, [실행법](retrieval-experiments.md#선택적-재정렬-비교) 추가. 초기 예행의 후보 부족 오류를 배치별 표본 분리로 수정. 격리 DB Python 비실측 192개 통과. 128토큰 로컬 BGE 예행 640회, 준비 포함 감사 740건 일치. 단일 요청 조건부 11/64 적용 확인. 문서 링크와 스테이징 검사 통과 | 질문당 1회 예행이며 정식 지연·품질 판정 전. 다음은 배치별 시간 예산, 반복 측정과 모의 생성 모델 보안 회귀 |
 | 2026-12-15 | 선택적 재정렬 실측·보안 비교 완료 | `feae6f8` [512토큰 예산](selective-dev512.json)·[128토큰 개발·보안](selective-dev128.json)·[회귀](selective-regression128.json) 실측과 [결과](retrieval-experiments.md#선택적-재정렬-비교) 갱신. 640+3,200+2,600건에서 500ms 초과·권한 밖 반환·HTTP 오류 0건. 준비 포함 감사 6,740건 일치. 네 정책별 보안 42+정상 22건 노출·유출·오류·정상 거부 0건. 질문별 증감과 기존 0.7 기준선, 자료 해시, 문서 링크·수치·스테이징 검사 확인 | 단일 장비, 0.7 한 라운드와 기존 질문 회귀. 독립 질문·기본 가중치 재정렬·실제 생성 모델 제외. 기본 꺼짐 유지 후 새 질문으로 청킹 재검증 |
+| 2026-12-15 | 잔여 작업·일정 산정 완료 | `dd0befd` [CI 성공](https://github.com/xo-yeon/secure-nexus/actions/runs/49517734244)과 열린 GitHub 이슈·PR 각 0건 확인. 핵심·웹 계획과 청커·수집·검색·답변·평가 코드 대조, [잔여 16항목](remaining-work.md)의 범위별 합산과 문서 링크 검사 | 일정 추정용 조사로 테스트·모델 실측은 재실행하지 않음. 다음은 A1 새 질문 고정과 청킹 3조건 비교 후 예상 시간 갱신 |
