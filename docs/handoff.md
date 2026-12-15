@@ -8,14 +8,14 @@
 
 ## 현재 상태
 
-[남은 작업과 예상 시간](remaining-work.md)을 A2 완료 후 갱신했다. 현재 데모 추가 검증 2~4시간, 2단계 로컬 평가까지 누적 32~58시간, 별도 준비가 필요한 검증까지 총 35~65시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+[남은 작업과 예상 시간](remaining-work.md)을 A3 완료 후 갱신했다. 현재 데모 추가 검증 1~2시간, 2단계 로컬 평가까지 누적 31~56시간, 별도 준비가 필요한 검증까지 총 34~63시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
 
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
 | 범위 | 확인한 내용 | 남은 일 |
 |---|---|---|
 | [핵심 기능 1–13](superpowers/plans/2026-12-10-secure-nexus-core.md) | 권한 필터, 검색, 답변·인용, 감사와 [로컬 Qwen 실측](live-evaluation.md) 완료. 정답 문서 인용 20/20, 답변 불가 거부 6/6. [A2 전 문항 대조](live-evaluation.md#a2-답변-완전성-검증) 완료 | Claude 경로, 사람의 독립 근거 검토와 모델 후보 비교 |
-| [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결 및 새 체크아웃 시연 절차 검증 | 실기기·브라우저에서 실제 모델과의 대화 확인 |
+| [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결, 새 체크아웃 시연 절차 검증과 [Chrome·로컬 Qwen 실측](live-evaluation.md#a3-브라우저-실측) 완료 | 휴대전화 실기기 확인 |
 | [데이터](../datasets/public/README.md) | 데모 합성 50개, 공개 문서 포함 혼합 70개, 독립 평가에서만 식별자 문서 12개를 더한 82개 | 장문 PDF·Word와 비개발 업무 표본 보강 |
 | [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지 | 400/150은 상위 5개에 40/40 포함. 후속 답변 근거 비교 후보 |
 | [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 식별자 우선순위 → 권한 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개. [식별자 6쌍](../datasets/holdout/identifiers.jsonl) 양방향 12/12 모두 1위. | 복수 문서에 동일 코드가 등장하는 경우 추가 평가 |
@@ -31,11 +31,13 @@
 
 [2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)와 [추가 청킹 전략](../services/api/securenexus/ingestion/chunker.py)은 코드에서 미구현으로 확인했다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
 
-[일정표](remaining-work.md)의 **다음 작업은 A3 브라우저 실측**이다. 격리된 합성 DB에서 기본 800/150과 로컬 Qwen으로 [웹 시연](../README.md#demo)을 실행해 역할별 질문과 인용 위치, 같은 세션에서 권한 회수·삭제 후 재조회를 확인한다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
+[일정표](remaining-work.md)의 **다음 작업은 A4 시연 회귀**다. 기본 800/150과 기본 RRF로 [웹·API 시연](../README.md#demo)을 재현하고 평가표·설명·시연 순서를 점검한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-15 [A3 Chrome 실측](live-evaluation.md#a3-브라우저-실측) 4개 통과. 로컬 Qwen 채팅 18건과 내부 호출 18건 일치. 개발자·인사 담당자 질문 및 인용, 감사 권한, 같은 개발자 세션의 권한 회수·삭제 후 재조회와 초기화를 확인했다. 별도 모의 API 웹 19개·비실측 Python 198개 통과.
 
 - 2026-12-15 A2 수정 후 격리 DB에서 비실측 pytest 196개와 Chrome 웹 통합 19개 통과. 모의 답변 17/20, Qwen 20/20 정답 문서 인용, 둘 다 답변 불가 6/6 거부. [문항별 대조](live-evaluation.md#a2-답변-완전성-검증)와 별도로 보안 42+정상 22건을 각 조건에서 재실행해 위반·오류·정상 거부 0건을 확인했다. 기존 자동 집계와 구분해 임시 경로에서 실행했다.
 
@@ -68,8 +70,8 @@
 | 2026-12-12 | BGE-M3 청킹 비교 완료 | [실험 계획·결과](retrieval-experiments.md), [자동 집계](results.md) 갱신. 검색 15조합, 보안 5조건에서 각 42+22건, 오류·노출·유출·정상 거부 0건. 혼합 검색 400/150 공개 17/20, 표현 변형 7/10 | 실제 LLM·독립 질문·반복 지연 미검증. 검색은 기본 경로 지연 및 가중 RRF, 웹은 Task 16 |
 | 2026-12-12 | 프로젝트 문서 정리 완료 | [README](../README.md), [동작 흐름](flow.md), [검색 순위](search-ranking.md), [핵심 계획](superpowers/plans/2026-12-10-secure-nexus-core.md), [초기 작업 프롬프트](anti-prompts.md), 인수인계 갱신. 로컬 문서 링크, `git diff --check`, DB·검색 CLI 도움말 확인. 임시 경로에 생성한 평가 결과가 기존 표와 일치 | 데모·통합 테스트·모델 호출은 재실행하지 않음. 웹은 Task 16, 검색은 기본 경로 지연과 가중 RRF 비교부터 재개 |
 | 2026-12-12 | 웹 15 점검 및 웹 16 완료 | Task 15 질문·인용 회귀 이상 없음 확인 후 중단된 [권한 변경 데모](../apps/web/src/Demo.tsx)·[격리 데모 서버](../scripts/web_test_api.py) 재시연(`POST /v1/demo/<instance>/reset`)과 [모의·통합 테스트](../apps/web/tests/demo.spec.ts) 보강, [README](../README.md)·[웹 계획](superpowers/plans/2026-12-12-secure-nexus-web.md) 갱신. 웹 빌드, Chrome 모의 12개·실제 fake API 통합 15개(1340·390px), 격리 DB `pytest -m "not live"` 149개 통과 | 실기기·실제 생성형 LLM 미검증. 웹은 Task 17 대시보드, 검색은 기본 경로 지연과 가중 RRF 비교 |
-| 2026-12-12 | 웹 17 완료 | [요약 생성기](../evals/summarize.py) 최신 선택 규칙 공유 [집계 JSON](../apps/web/public/evaluations.json) 생성, [보안](../evals/run_security.py)·[답변](../evals/run_answers.py) 러너 `seed` 기록 보강, [대시보드](../apps/web/src/Evaluations.tsx)(`/evaluations`)·채팅 `run_id` 연결·`auditor` 최근 24시간 감사·사용량 조회 및 [모의](../apps/web/tests/evaluations.spec.ts)·[실제 API 테스트](../apps/web/tests/fake-api.spec.ts) 구현. 웹 빌드, Chrome 모의 15개·통합 19개(1340·390px), 격리 DB `pytest -m "not live"` 150개 통과 | 실기기·실제 생성형 LLM 미검증. 웹은 Task 18 통합 검증·시연 준비, 검색은 기본 경로 지연과 가중 RRF 비교 |
-| 2026-12-12 | 웹 18 완료 (웹 14–18 마무리) | [CI 워크플로](../.github/workflows/ci.yml)에 집계 JSON 생성·웹 타입 검사·빌드·Playwright 통합 테스트 추가, [Playwright 설정](../apps/web/playwright.config.ts)·[실제 API 스펙](../apps/web/tests/fake-api.spec.ts) Python 경로·키보드 전용 흐름·390px 모바일 데모 검증 보강, [README](../README.md)·[웹 계획](superpowers/plans/2026-12-12-secure-nexus-web.md) 갱신. 임시 새 체크아웃에서 Docker DB·API 빌드·데이터 적재·토큰 발급·`curl` 및 브라우저 통합 19개 통과, fake 보안 평가(42+22건 위반·오류 0건) 통과 | GitHub 원격 러너 실행·실기기·실제 생성형 LLM(`live`) 미검증. 다음은 검색 지연·가중 RRF 실험 또는 `live` LLM 평가 |
+| 2026-12-12 | 웹 17 완료 | [요약 생성기](../evals/summarize.py) 최신 선택 규칙 공유 [집계 JSON](../apps/web/public/evaluations.json) 생성, [보안](../evals/run_security.py)·[답변](../evals/run_answers.py) 러너 `seed` 기록 보강, [대시보드](../apps/web/src/Evaluations.tsx)(`/evaluations`)·채팅 `run_id` 연결·`auditor` 최근 24시간 감사·사용량 조회 및 [모의](../apps/web/tests/evaluations.spec.ts)·[실제 API 테스트](../apps/web/tests/isolated-api.spec.ts) 구현. 웹 빌드, Chrome 모의 15개·통합 19개(1340·390px), 격리 DB `pytest -m "not live"` 150개 통과 | 실기기·실제 생성형 LLM 미검증. 웹은 Task 18 통합 검증·시연 준비, 검색은 기본 경로 지연과 가중 RRF 비교 |
+| 2026-12-12 | 웹 18 완료 (웹 14–18 마무리) | [CI 워크플로](../.github/workflows/ci.yml)에 집계 JSON 생성·웹 타입 검사·빌드·Playwright 통합 테스트 추가, [Playwright 설정](../apps/web/playwright.config.ts)·[실제 API 스펙](../apps/web/tests/isolated-api.spec.ts) Python 경로·키보드 전용 흐름·390px 모바일 데모 검증 보강, [README](../README.md)·[웹 계획](superpowers/plans/2026-12-12-secure-nexus-web.md) 갱신. 임시 새 체크아웃에서 Docker DB·API 빌드·데이터 적재·토큰 발급·`curl` 및 브라우저 통합 19개 통과, fake 보안 평가(42+22건 위반·오류 0건) 통과 | GitHub 원격 러너 실행·실기기·실제 생성형 LLM(`live`) 미검증. 다음은 검색 지연·가중 RRF 실험 또는 `live` LLM 평가 |
 | 2026-12-12 | 주제별 분리 커밋 및 원격 반영 완료 | 공개 데이터·검색 순위·평가(`9d0a719`), 웹 UI Task 14–18·CI(`bf385dc`), 문서·인수인계 커밋으로 분리 후 `origin/main` 푸시. `git diff --check` 및 로컬 링크 확인 | GitHub Actions 원격 실행 결과 확인, 다음은 검색 지연·가중 RRF 실험 또는 `live` LLM 평가 |
 | 2026-12-15 | 현황·회귀 검증 완료 | `39cc4dd` 원격 CI 성공 확인, 로컬 Python 150개·웹 19개 통과, 집계 파일 2개 일치, 합성 보안·검색·답변 재검증 및 미인용 3건 원인 확인 | 실제 LLM·실기기·BGE-M3 재측정 제외. 답변 가능 표본 보강 후 live 평가, 검색은 기본 지연 측정부터 재개 |
 | 2026-12-15 | 답변 평가 표본 보강 완료 | [생성기](../datasets/synthetic/generate.py)에 2문항 추가. 기존 24건 바이트 일치, 모의 정답 문서 인용 15/18 + 2/2, 거부 6/6. [CI](../.github/workflows/ci.yml)에 모의 평가 추가 | 변경 후 원격 CI 미실행 |
@@ -88,3 +90,4 @@
 | 2026-12-15 | A1 질문·측정기 완료 | [40문항](../datasets/chunking/public.jsonl)과 [판정 기준](retrieval-experiments.md#a1-청킹-독립-비교) 고정. 혼합본에서 136개 기존 질문 대조·근거·권한 검사 통과. [측정기](../evals/benchmark_chunking.py) Hash 예행 3조건별 감사 236건 일치, 보안 42+정상 22건 오류·노출·유출·정상 거부 0건. 격리 DB 비실측 pytest 194개 통과 | Hash는 절차 점검용. 고정 BGE-M3로 3라운드 측정 후 일정 갱신 |
 | 2026-12-15 | A1 독립 실측·판정 완료 | [BGE-M3 3조건](retrieval-experiments.md#a1-청킹-독립-비교) 표현 변형 1위 15·14·14/20으로 기본 800/150 유지. 새 질문 3,600건 재검증 500ms 초과 0건, 회귀·준비 포함 감사 4,188건 일치. 조건별 42+22건 오류·노출·유출·정상 거부 0건. 자료 해시·순위·지연·근거 경계·문서 링크·일정 합계 확인 | 단일 장비, 기존 문서, 생성 모델 답변 미검증. 다음은 [A2](remaining-work.md) |
 | 2026-12-15 | A2 답변 완전성 완료 | [생성 지시문](../services/api/securenexus/agent/prompts.py)·[인용 위치](../services/api/securenexus/agent/graph.py) 수정. [20문항 대조](live-evaluation.md#a2-답변-완전성-검증)에서 보상 종류 포함 확인. Qwen 인용 20/20·거부 6/6, 모의·로컬 보안 각각 42+22건 이상 없음. pytest 196개·Chrome 19개 통과. 문서 링크·일정·문항 ID와 지표 확인 | 같은 질문 반복, 평균 토큰 약 21% 증가. 사람 검토와 실제 외부 경로 미실행. 다음은 [A3](remaining-work.md) 웹과 로컬 Qwen 연결 |
+| 2026-12-15 | A3 브라우저 실측 완료 | [격리 서버](../scripts/web_test_api.py)·[Chrome 통합](../apps/web/tests/isolated-api.spec.ts)에 로컬 실측 추가. 감사·사용량 표 선택자 분리 후 [실측](live-evaluation.md#a3-브라우저-실측) 4개 통과, 검색·채팅·내부 호출 각 18건, 답변 11·거부 7건. 웹 모의 API 19개, Python 198개, 링크·일정·DB 정리 확인 | 390px은 브라우저 폭이다. 실기기·Claude 미검증. 다음은 [A4 시연 회귀](remaining-work.md) |

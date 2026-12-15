@@ -1,5 +1,6 @@
 """Serve the local web demo and Playwright with a disposable synthetic database."""
 
+import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -12,22 +13,32 @@ from sqlalchemy.engine import make_url
 from datasets.synthetic.generate import DEFAULT_SEED, generate
 from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
-from securenexus.api.app import _extract_bearer_token, create_app
-from securenexus.config import Settings
+from securenexus.api.app import _default_embedder, _extract_bearer_token, create_app
+from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import session_scope
-from securenexus.embeddings.base import HashEmbedder
 from securenexus.identity.auth import AuthError, resolve_principal
 
 
+def demo_settings(*, live: bool) -> Settings:
+    mode = "live" if live else "fake"
+    return Settings(
+        demo_mode=mode, embed_dim=expected_embed_dim(mode),
+        external_llm_enabled=False, allow_external_synthetic_questions=False,
+        external_embedding_enabled=False, private_llm_available=True,
+        private_llm_base_url="http://127.0.0.1:11434/v1", private_llm_model="qwen2.5:14b",
+    )
+
+
 def main() -> None:
-    settings = Settings(demo_mode="fake", embed_dim=256, external_llm_enabled=False,
-                        private_llm_available=True, external_embedding_enabled=False)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="Use local BGE-M3 and Ollama Qwen 2.5 14B")
+    settings = demo_settings(live=parser.parse_args().live)
     if make_url(settings.database_url).host not in {"127.0.0.1", "localhost", "::1"}:
         raise ValueError("The web demo requires local PostgreSQL.")
     instance = uuid4().hex
     name = f"nexus_web_{instance}"
+    embedder = _default_embedder(settings)
     admin, engine, url = _create_isolated_db(settings.database_url, name, settings.embed_dim)
-    embedder = HashEmbedder(settings.embed_dim)
     reset_lock = Lock()
     try:
         config = settings.model_copy(update={"database_url": url})

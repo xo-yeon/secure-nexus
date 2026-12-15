@@ -42,7 +42,7 @@
 
 ## Task 15 · 질문 및 인용 화면
 
-**구현 완료 · 2026-12-12** [질문 화면](../../../apps/web/src/Questions.tsx) · [상태별 테스트](../../../apps/web/tests/questions.spec.ts) · [실제 API 테스트](../../../apps/web/tests/fake-api.spec.ts)
+**구현 완료 · 2026-12-12** [질문 화면](../../../apps/web/src/Questions.tsx) · [상태별 테스트](../../../apps/web/tests/questions.spec.ts) · [실제 API 테스트](../../../apps/web/tests/isolated-api.spec.ts)
 
 선택한 세션으로 두 요청을 함께 전송한다. 세션 관리로 돌아갈 때 요청을 중단하고 화면을 비우며, 401은 해당 세션만 해제한다. 인용 카드에는 채팅 API의 메타데이터만 쓴다. 별도 원문 하이라이트나 서버 excerpt 확장은 하지 않았다.
 
@@ -57,7 +57,7 @@
 
 ## Task 16 · 권한 변경 데모
 
-**구현 완료 · 2026-12-12** [권한 변경 데모](../../../apps/web/src/Demo.tsx) · [격리 데모 서버](../../../scripts/web_test_api.py) · [데모 상태 테스트](../../../apps/web/tests/demo.spec.ts) · [실제 API 테스트](../../../apps/web/tests/fake-api.spec.ts)
+**구현 완료 · 2026-12-12** [권한 변경 데모](../../../apps/web/src/Demo.tsx) · [격리 데모 서버](../../../scripts/web_test_api.py) · [데모 상태 테스트](../../../apps/web/tests/demo.spec.ts) · [실제 API 테스트](../../../apps/web/tests/isolated-api.spec.ts)
 
 일반 API에는 `/v1/demo`를 두지 않고, [격리 데모 서버](../../../scripts/web_test_api.py)에서만 임시 합성 DB(`nexus_web_<instance>`)와 인스턴스 전용 경로(`/v1/demo/<instance>`)를 마운트해 일반 DB나 재시작된 서버에 오래된 탭의 변경이 적용되지 않게 했다. 재시연은 `doc_admin` 권한을 검증하는 `POST /v1/demo/<instance>/reset`으로 해당 격리 합성 DB에만 고정 seed(`20261210`)를 재적재한다. 변경 요청 실패나 응답 유실 시에는 쓰기 버튼을 숨기고 서버 상태를 먼저 다시 조회하도록 강제했다.
 
@@ -72,7 +72,7 @@
 
 ## Task 17 · 평가, 감사 및 사용량 대시보드
 
-**구현 완료 · 2026-12-12** [대시보드 화면](../../../apps/web/src/Evaluations.tsx) · [집계 생성기](../../../evals/summarize.py) · [브라우저 집계 JSON](../../../apps/web/public/evaluations.json) · [대시보드 모의 테스트](../../../apps/web/tests/evaluations.spec.ts) · [실제 API 테스트](../../../apps/web/tests/fake-api.spec.ts)
+**구현 완료 · 2026-12-12** [대시보드 화면](../../../apps/web/src/Evaluations.tsx) · [집계 생성기](../../../evals/summarize.py) · [브라우저 집계 JSON](../../../apps/web/public/evaluations.json) · [대시보드 모의 테스트](../../../apps/web/tests/evaluations.spec.ts) · [실제 API 테스트](../../../apps/web/tests/isolated-api.spec.ts)
 
 [요약 생성기](../../../evals/summarize.py)의 최신 기록 선택 함수(`select_latest_records`)를 Markdown 표와 공유해 허용된 집계·재현 필드만 담은 [evaluations.json](../../../apps/web/public/evaluations.json)을 출력하도록 확장했다. 케이스별 원문이나 canary 데이터는 내보내지 않는다. [보안 평가 러너](../../../evals/run_security.py)와 [답변 평가 러너](../../../evals/run_answers.py)에는 `seed`와 답변 분자 카운트를 추가했고, 기존 과거 기록의 누락 필드는 화면에서 `미기록`으로, 미측정 `live` 항목은 빈 상태로 표시한다. 감사 이벤트와 모델 사용량은 `u_audit1` 세션으로만 최근 24시간 기본 범위로 조회하며, `fake` 모델은 모의 토큰·요금 미산정으로 표시하고 질문 화면의 `run_id`에서 해당 사용량 행으로 바로 연결된다.
 
@@ -87,9 +87,9 @@
 
 ## Task 18 · 통합 검증과 시연 준비
 
-**구현 완료 · 2026-12-12** [CI 워크플로](../../../.github/workflows/ci.yml) · [Playwright 설정](../../../apps/web/playwright.config.ts) · [실제 API 통합 스펙](../../../apps/web/tests/fake-api.spec.ts)
+**구현 완료 · 2026-12-12** [CI 워크플로](../../../.github/workflows/ci.yml) · [Playwright 설정](../../../apps/web/playwright.config.ts) · [실제 API 통합 스펙](../../../apps/web/tests/isolated-api.spec.ts)
 
-[GitHub Actions CI](../../../.github/workflows/ci.yml)에 Node.js 24, `python -m evals.summarize`, Playwright Chromium, `npm --prefix apps/web run build`, `WEB_FAKE_API=1 npm --prefix apps/web test`를 연결했고, 로컬 `.venv`와 CI 시스템 Python 모두에서 동작하도록 [playwright.config.ts](../../../apps/web/playwright.config.ts)와 [fake-api.spec.ts](../../../apps/web/tests/fake-api.spec.ts)의 Python 실행 경로를 보강했다.
+[GitHub Actions CI](../../../.github/workflows/ci.yml)에 Node.js 24, `python -m evals.summarize`, Playwright Chromium, `npm --prefix apps/web run build`, `WEB_FAKE_API=1 npm --prefix apps/web test`를 연결했고, 로컬 `.venv`와 CI 시스템 Python 모두에서 동작하도록 [playwright.config.ts](../../../apps/web/playwright.config.ts)와 [isolated-api.spec.ts](../../../apps/web/tests/isolated-api.spec.ts)의 Python 실행 경로를 보강했다.
 
 격리된 임시 새 체크아웃 디렉터리에서 Docker PostgreSQL·API 이미지 빌드→스키마 초기화→가상환경 설치→합성 시드 생성·적재→토큰 발급→`curl` 권한별 비교·ACL 회수·문서 삭제·감사 `403`/`200` 검증→`npm ci` 및 Vite 프록시 확인→`WEB_FAKE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test` 19개 통과를 순서대로 실행해 확인했다. 또한 합성 fake 보안 평가(`evals/run_security.py --llm fake`, 보안 42·정상 22, 위반·오류 0건)와 격리 DB `pytest -m "not live" -q` 150개 통과, 키보드 전용 연결·질문·인용 탐색, 데스크톱(`1340px`)·모바일(`390px`) 주요 흐름 완료를 검증했다. 실기기와 실제 생성형 LLM(`live` 모드 Ollama·Claude) 실측은 별도 후속 작업이다.
 
@@ -101,5 +101,5 @@
 
 1.5단계 웹 UI(Task 14–18)는 완료했다. 2026-12-15에 [로컬 생성 모델 평가](../../live-evaluation.md)를 추가했다. 대시보드는 승인 외부 경로의 로컬 호출과 실험용 벡터 가중치를 표시한다. 실측 기록이 있는 경우와 없는 경우를 모두 테스트한다.
 
-- 실기기와 실제 모델을 연결한 브라우저 대화, Claude 경로와 사람의 독립 근거 검토는 남아 있다. 컨테이너에서 실측 API를 실행하려면 `.[live]` 의존성과 `API_DATABASE_URL`을 준비한다.
+- [A3 브라우저 실측](../../live-evaluation.md#a3-브라우저-실측)에서 격리된 합성 DB와 로컬 Qwen을 연결한 Chrome 4개 시나리오가 통과했다. 실기기, Claude 경로와 사람의 독립 근거 검토는 남아 있다. 컨테이너에서 실측 API를 실행하려면 `.[live]` 의존성과 `API_DATABASE_URL`을 준비한다.
 - [검색 실험 계획](../../retrieval-experiments.md)에 따라 기본·가중 RRF 비교 후 독립 질문과 선택적 재정렬 검증을 진행한다. 최신 작업 상태는 [인수인계](../../handoff.md)에서 확인한다.

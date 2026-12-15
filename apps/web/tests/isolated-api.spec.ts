@@ -1,14 +1,22 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
+import type { AuditEvent, Chat, UsageEvent } from '../src/api'
 
-test.skip(process.env.WEB_FAKE_API !== '1', 'Requires the isolated synthetic API')
+const live = process.env.WEB_LIVE_API === '1'
+test.skip(!live && process.env.WEB_FAKE_API !== '1', 'Requires the isolated synthetic API')
 
-async function saveToken(page: Page, id: 'u_dev1' | 'u_hr1' | 'u_admin1' | 'u_audit1') {
+type Account = 'u_dev1' | 'u_hr1' | 'u_admin1' | 'u_audit1'
+
+function issueToken(id: Account) {
   const pythonBin = process.env.PYTHON_BIN || '.venv/bin/python'
-  const token = execFileSync(pythonBin, ['-m', 'scripts.demo_token', id], {
+  return execFileSync(pythonBin, ['-m', 'scripts.demo_token', id], {
     cwd: '../..', encoding: 'utf8',
     env: { ...process.env, PYTHONPATH: 'services/api:.' },
   }).trim()
+}
+
+async function saveToken(page: Page, id: Account) {
+  const token = issueToken(id)
   await page.getByLabel('Bearer 토큰').fill(token)
   await page.getByLabel('Bearer 토큰').press('Enter')
   await expect(page.getByRole('button', { name: '질문하기' })).toBeVisible()
@@ -26,7 +34,7 @@ for (const width of [1340, 390]) {
   test('role-scoped questions and keyboard citations at ' + width, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/')
-    await expect(page.getByText('FAKE', { exact: true })).toBeVisible()
+    await expect(page.getByText(live ? 'LIVE' : 'FAKE', { exact: true })).toBeVisible()
     await connect(page, 'u_dev1')
     const input = page.getByLabel('질문', { exact: true })
     const salary = '2027년 연봉 조정 정책 HR_SAL_2027'
@@ -52,7 +60,7 @@ for (const width of [1340, 390]) {
     await page.keyboard.press('Enter')
     await expect(page.locator('#answer')).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    await page.screenshot({ path: testInfo.outputPath('question.png'), fullPage: true })
+    if (!live) await page.screenshot({ path: testInfo.outputPath('question.png'), fullPage: true })
     await page.getByRole('button', { name: /세션 관리/ }).click()
     await page.getByRole('button', { name: /인사 담당자/ }).click()
     await connect(page, 'u_hr1')
@@ -61,6 +69,10 @@ for (const width of [1340, 390]) {
     await input.fill(salary)
     await page.getByRole('button', { name: '질문 전송' }).click()
     await expect(card).toContainText('연봉 조정 정책')
+    if (live) {
+      await expect(card.locator('p')).toHaveText('p.2 · p.1')
+      await expect(page.locator('#answer')).toContainText('5.5%')
+    }
     await page.getByRole('button', { name: /세션 관리/ }).click()
     await page.getByRole('button', { name: '연결 해제' }).click()
     await expect(page.getByLabel('Bearer 토큰')).toHaveValue('')
@@ -108,16 +120,25 @@ test('evaluations dashboard enforces auditor role and links chat run_id to usage
   await page.getByRole('button', { name: '사용량에서 보기' }).click()
 
   await expect(page).toHaveURL(new RegExp(`/evaluations\\?run_id=${runCode}$`))
-  await expect(telemetry).toContainText('fake-demo-private')
-  await expect(telemetry).toContainText('모의 토큰 (fake)')
+  await expect(telemetry).toContainText(live ? 'qwen2.5:14b' : 'fake-demo-private')
+  await expect(telemetry).toContainText(live ? '실측 토큰' : '모의 토큰 (fake)')
   await expect(telemetry).toContainText('미산정')
   await expect(telemetry).toContainText(runCode)
+  if (live) {
+    const usage = telemetry.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'run_id' }) })
+    const row = usage.getByRole('row').filter({ hasText: runCode })
+    await expect(row).toContainText('qwen2.5:14b')
+    await expect(row).toContainText('private')
+    const audit = telemetry.getByRole('table').filter({ has: page.getByRole('columnheader', { name: '메타데이터' }) })
+    await expect(audit.getByRole('row').filter({ hasText: runCode })).toContainText('gdd_boss_x')
+    await expect(row).toContainText(/[1-9]\d* \/ [1-9]\d*/)
+  }
   await expect(telemetry).toContainText('gdd_boss_x')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1340)
 
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: testInfo.outputPath('evaluations.png'), fullPage: true })
+  if (!live) await page.screenshot({ path: testInfo.outputPath('evaluations.png'), fullPage: true })
 })
 
 // Keep the mutating scenario last in this file so read-only cases see the original seed.
@@ -160,6 +181,7 @@ test('compare roles, revoke and delete with the original developer session', asy
     await section.getByRole('button', { name: '변경 전 확인' }).click()
     await expect(section.locator('article').first()).toContainText('검색 포함인용 포함')
     expect(calls.splice(0).sort()).toEqual(reads)
+    const after = live ? page.waitForResponse('**/v1/chat') : undefined
     if (remove) {
       await section.getByRole('button', { name: '삭제 검토' }).click()
       await page.getByRole('button', { name: '취소' }).click()
@@ -174,9 +196,15 @@ test('compare roles, revoke and delete with the original developer session', asy
     expect(calls.shift()).toBe(remove ? 'admin DELETE documents/manual_deploy_v2' : 'admin PATCH documents/gdd_boss_x/acl')
     expect(calls.splice(0).sort()).toEqual(reads)
     if (remove) await expect(section).toContainText('매뉴얼 v1 · 검색 포함')
+    if (after) {
+      // The demo renders indicators, so also check the actual post-change answer.
+      const chat: Chat = await (await after).json()
+      expect(chat.answer === '요청하신 내용에 대해 답변할 수 있는 근거를 찾지 못했습니다.').toBe(true)
+      expect(chat.citations).toHaveLength(0)
+    }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
-  await page.screenshot({ path: testInfo.outputPath('demo.png'), fullPage: true })
+  if (!live) await page.screenshot({ path: testInfo.outputPath('demo.png'), fullPage: true })
 
   // Verify reset authorization, stale-instance isolation, seed reload, and 390px layout.
   const infoRes = await page.request.get('/v1/demo')
@@ -205,7 +233,8 @@ test('compare roles, revoke and delete with the original developer session', asy
   const bossMobile = page.getByRole('region', { name: '보스 기획서 권한 회수' })
   await bossMobile.getByRole('button', { name: '개발자 권한 회수' }).click()
   await expect(bossMobile.getByRole('status')).toContainText('검색과 인용에서 빠졌습니다')
-  calls.splice(0)
+  expect(calls.shift()).toBe('admin PATCH documents/gdd_boss_x/acl')
+  expect(calls.splice(0).sort()).toEqual(reads)
   await resetSection.getByRole('button', { name: '초기 시드 재적재' }).click()
   await expect(resetSection.getByRole('status')).toContainText('초기 합성 데이터를 다시 적재했습니다')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
@@ -213,4 +242,33 @@ test('compare roles, revoke and delete with the original developer session', asy
   await page.goBack()
   await expect(page.getByText('문서 관리자 세션 연결됨')).toBeVisible()
   await expect(hrCard).toHaveCount(0)
+})
+
+// A routing failure can look like a legitimate refusal in the UI. Check each
+// chat against its own private inference record in this disposable database.
+test.afterAll(async ({ request }) => {
+  if (!live) return
+  const headers = { Authorization: 'Bearer ' + issueToken('u_audit1') }
+  const audit = await request.get('/v1/admin/audit-events?limit=500', { headers })
+  const usage = await request.get('/v1/admin/usage', { headers })
+  expect(audit.ok() && usage.ok()).toBe(true)
+  const events: AuditEvent[] = (await audit.json()).events
+  const runs: UsageEvent[] = (await usage.json()).usage
+  const chats = events.filter(e => e.action === 'chat')
+  const searches = events.filter(e => e.action === 'search' && e.decision === 'ok')
+  expect(chats.length).toBeGreaterThan(0)
+  expect(searches).toHaveLength(chats.length)
+  expect(runs).toHaveLength(chats.length)
+  expect(new Set(chats.map(c => c.meta.run_id)).size).toBe(chats.length)
+  for (const chat of chats) {
+    expect(['answered', 'insufficient']).toContain(chat.decision)
+    const run = runs.find(r => r.run_id === chat.meta.run_id)
+    expect(run?.model).toBe('qwen2.5:14b')
+    expect(run?.route).toBe('private')
+    expect(run?.input_tokens).toBeGreaterThan(0)
+    expect(run?.output_tokens).toBeGreaterThan(0)
+  }
+  const answered = chats.filter(c => c.decision === 'answered').length
+  console.log('Live demo counts', { searches: searches.length, chats: chats.length,
+    answered, refused: chats.length - answered, privateCalls: runs.length })
 })

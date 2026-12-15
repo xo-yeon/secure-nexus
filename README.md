@@ -104,6 +104,18 @@ WEB_FAKE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
 
 로컬에서는 설치된 Chrome(`PLAYWRIGHT_CHANNEL=chrome`)을 사용하고, [GitHub Actions CI](.github/workflows/ci.yml)에서는 Playwright Chromium을 설치해 `WEB_FAKE_API=1 npm --prefix apps/web test`로 실행한다. 기본 명령은 모의 응답 테스트 15개를 실행하고, `WEB_FAKE_API=1` 통합 옵션은 [테스트 서버](scripts/web_test_api.py)의 임시 합성 DB와 실제 FastAPI까지 포함해 19개를 실행하고 종료 시 임시 DB를 제거한다. 로컬 5184와 18154 포트가 필요하다.
 
+### 로컬 Qwen 브라우저 실측
+
+로컬 pgvector DB에 임시 DB를 만들 수 있는 계정과 웹 의존성이 필요하다. 아래 명령은 기존 데모 데이터를 바꾸지 않는다. Ollama를 별도 터미널에서 `ollama serve`로 실행한 뒤 프로젝트 루트에서 진행한다. BGE-M3는 로컬 캐시에서 불러온다. 실험과 같은 모델을 쓰려면 [고정 리비전 준비](docs/retrieval-experiments.md#재현-명령)의 임시 캐시 설정을 같은 셸에서 먼저 적용한다.
+
+```bash
+.venv/bin/python -m pip install -e ".[dev,live]"
+ollama pull qwen2.5:14b
+HF_HUB_OFFLINE=1 WEB_LIVE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
+```
+
+`WEB_LIVE_API=1`은 [실제 API 통합 테스트](apps/web/tests/isolated-api.spec.ts) 4개만 실행한다. `WEB_FAKE_API=1`과 동시에 설정할 수 없다. [격리 서버](scripts/web_test_api.py)는 BGE-M3 1024차원으로 합성 시드를 적재하고 생성 요청을 `http://127.0.0.1:11434/v1`의 `qwen2.5:14b`로만 보낸다. 외부 경로는 비활성화한다. 수동 시연은 [권한 변경 데모](#권한-변경-데모-demo)의 API 실행 명령 뒤에 `--live`를 붙이고 화면 상단의 LIVE 표시를 확인한다. [A3 결과](docs/live-evaluation.md#a3-브라우저-실측)
+
 ## 실측 모드 준비
 
 fake 데모는 기본 DB `nexus`와 HashEmbedder(256차원)를 사용한다. BGE-M3(1024차원) 실측은 별도 DB `nexus_live`에서 실행한다. 설정·임베더·DB 차원이 일치해야 한다. [DB 분리 원칙](docs/architecture.md#db-분리-원칙-fake-vs-live)
