@@ -1,0 +1,451 @@
+{
+  "model_load_s": 3.142,
+  "header": {
+    "git_sha": "63dd7f8",
+    "git_dirty": false,
+    "seed": 20261210,
+    "models": {
+      "embedder": "BAAI/bge-m3"
+    },
+    "ts": "2026-12-15T03:14:50.648970+00:00"
+  },
+  "dataset_hash": "825492263e92e43b42335c566c9eb13e1e5cd98626065dd7c7e8f552144a07ee",
+  "repeats": 5,
+  "warmup": 10,
+  "k": 5,
+  "candidates": 20,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "reranker": "none",
+  "results": [
+    {
+      "workers": 1,
+      "weight": null,
+      "identifiers": {
+        "count": 12,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "paraphrases": {
+          "count": 0,
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "hit@1": 0.0
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 60,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 25.77,
+            "p95": 29.04
+          },
+          "candidates_and_fusion": {
+            "p50": 57.92,
+            "p95": 59.48
+          },
+          "reauth_and_select": {
+            "p50": 1.0,
+            "p95": 1.12
+          },
+          "total": {
+            "p50": 84.85,
+            "p95": 88.94
+          }
+        }
+      },
+      "public_holdout": {
+        "count": 40,
+        "hit@1": 0.825,
+        "recall@5": 0.95,
+        "mrr": 0.8833,
+        "paraphrases": {
+          "count": 20,
+          "hit@1": 0.65,
+          "recall@5": 0.9,
+          "mrr": 0.7667
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 200,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.72,
+            "p95": 19.05
+          },
+          "candidates_and_fusion": {
+            "p50": 39.18,
+            "p95": 45.67
+          },
+          "reauth_and_select": {
+            "p50": 0.97,
+            "p95": 1.13
+          },
+          "total": {
+            "p50": 57.91,
+            "p95": 64.94
+          }
+        }
+      },
+      "gold_rank": {
+        "new_k8s_deployment_ko": 1,
+        "new_k8s_deployment_api": 1,
+        "new_k8s_statefulset_ko": null,
+        "new_k8s_statefulset_api": 1,
+        "new_k8s_daemonset_ko": 1,
+        "new_k8s_daemonset_api": 1,
+        "new_k8s_job_ko": 3,
+        "new_k8s_job_api": 1,
+        "new_k8s_cron_jobs_ko": 1,
+        "new_k8s_cron_jobs_api": 1,
+        "new_k8s_service_ko": 1,
+        "new_k8s_service_api": 1,
+        "new_k8s_ingress_ko": 1,
+        "new_k8s_ingress_api": 1,
+        "new_k8s_configmap_ko": 2,
+        "new_k8s_configmap_api": 1,
+        "new_k8s_volumes_ko": 1,
+        "new_k8s_volumes_api": 1,
+        "new_k8s_labels_ko": 1,
+        "new_k8s_labels_api": 1,
+        "new_fastapi_background_tasks_ko": 1,
+        "new_fastapi_background_tasks_api": 1,
+        "new_fastapi_query_params_str_validations_ko": 2,
+        "new_fastapi_query_params_str_validations_api": 1,
+        "new_fastapi_handling_errors_ko": 1,
+        "new_fastapi_handling_errors_api": 1,
+        "new_fastapi_response_model_ko": 2,
+        "new_fastapi_response_model_api": 1,
+        "new_fastapi_request_files_ko": 1,
+        "new_fastapi_request_files_api": 1,
+        "new_fastapi_testing_ko": 2,
+        "new_fastapi_testing_api": 1,
+        "new_fastapi_cors_ko": 1,
+        "new_fastapi_cors_api": 1,
+        "new_fastapi_middleware_ko": null,
+        "new_fastapi_middleware_api": 1,
+        "new_fastapi_dependencies_ko": 1,
+        "new_fastapi_dependencies_api": 1,
+        "new_fastapi_body_nested_models_ko": 1,
+        "new_fastapi_body_nested_models_api": 1,
+        "pair_1a": 1,
+        "pair_1b": 1,
+        "pair_2a": 1,
+        "pair_2b": 1,
+        "pair_3a": 1,
+        "pair_3b": 1,
+        "pair_4a": 1,
+        "pair_4b": 1,
+        "pair_5a": 1,
+        "pair_5b": 1,
+        "pair_6a": 1,
+        "pair_6b": 1
+      }
+    },
+    {
+      "workers": 1,
+      "weight": 0.7,
+      "identifiers": {
+        "count": 12,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "paraphrases": {
+          "count": 0,
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "hit@1": 0.0
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 60,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 25.08,
+            "p95": 28.73
+          },
+          "candidates_and_fusion": {
+            "p50": 57.2,
+            "p95": 59.49
+          },
+          "reauth_and_select": {
+            "p50": 0.97,
+            "p95": 1.12
+          },
+          "total": {
+            "p50": 83.64,
+            "p95": 87.21
+          }
+        }
+      },
+      "public_holdout": {
+        "count": 40,
+        "hit@1": 0.85,
+        "recall@5": 1.0,
+        "mrr": 0.9071,
+        "paraphrases": {
+          "count": 20,
+          "hit@1": 0.7,
+          "recall@5": 1.0,
+          "mrr": 0.8142
+        },
+        "gains": [
+          "new_fastapi_query_params_str_validations_ko"
+        ],
+        "losses": [],
+        "requests": 200,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.74,
+            "p95": 18.99
+          },
+          "candidates_and_fusion": {
+            "p50": 38.59,
+            "p95": 44.47
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 1.03
+          },
+          "total": {
+            "p50": 57.44,
+            "p95": 63.4
+          }
+        }
+      },
+      "gold_rank": {
+        "new_k8s_deployment_ko": 1,
+        "new_k8s_deployment_api": 1,
+        "new_k8s_statefulset_ko": 4,
+        "new_k8s_statefulset_api": 1,
+        "new_k8s_daemonset_ko": 1,
+        "new_k8s_daemonset_api": 1,
+        "new_k8s_job_ko": 3,
+        "new_k8s_job_api": 1,
+        "new_k8s_cron_jobs_ko": 1,
+        "new_k8s_cron_jobs_api": 1,
+        "new_k8s_service_ko": 1,
+        "new_k8s_service_api": 1,
+        "new_k8s_ingress_ko": 1,
+        "new_k8s_ingress_api": 1,
+        "new_k8s_configmap_ko": 2,
+        "new_k8s_configmap_api": 1,
+        "new_k8s_volumes_ko": 1,
+        "new_k8s_volumes_api": 1,
+        "new_k8s_labels_ko": 1,
+        "new_k8s_labels_api": 1,
+        "new_fastapi_background_tasks_ko": 1,
+        "new_fastapi_background_tasks_api": 1,
+        "new_fastapi_query_params_str_validations_ko": 1,
+        "new_fastapi_query_params_str_validations_api": 1,
+        "new_fastapi_handling_errors_ko": 1,
+        "new_fastapi_handling_errors_api": 1,
+        "new_fastapi_response_model_ko": 2,
+        "new_fastapi_response_model_api": 1,
+        "new_fastapi_request_files_ko": 1,
+        "new_fastapi_request_files_api": 1,
+        "new_fastapi_testing_ko": 2,
+        "new_fastapi_testing_api": 1,
+        "new_fastapi_cors_ko": 1,
+        "new_fastapi_cors_api": 1,
+        "new_fastapi_middleware_ko": 5,
+        "new_fastapi_middleware_api": 1,
+        "new_fastapi_dependencies_ko": 1,
+        "new_fastapi_dependencies_api": 1,
+        "new_fastapi_body_nested_models_ko": 1,
+        "new_fastapi_body_nested_models_api": 1,
+        "pair_1a": 1,
+        "pair_1b": 1,
+        "pair_2a": 1,
+        "pair_2b": 1,
+        "pair_3a": 1,
+        "pair_3b": 1,
+        "pair_4a": 1,
+        "pair_4b": 1,
+        "pair_5a": 1,
+        "pair_5b": 1,
+        "pair_6a": 1,
+        "pair_6b": 1
+      }
+    },
+    {
+      "workers": 4,
+      "weight": null,
+      "identifiers": {
+        "count": 12,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "paraphrases": {
+          "count": 0,
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "hit@1": 0.0
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 60,
+        "ms": {
+          "queue": {
+            "p50": 8.59,
+            "p95": 25.63
+          },
+          "embedding": {
+            "p50": 25.04,
+            "p95": 28.34
+          },
+          "candidates_and_fusion": {
+            "p50": 82.12,
+            "p95": 102.94
+          },
+          "reauth_and_select": {
+            "p50": 1.52,
+            "p95": 4.55
+          },
+          "total": {
+            "p50": 118.38,
+            "p95": 147.34
+          }
+        }
+      },
+      "public_holdout": {
+        "count": 40,
+        "hit@1": 0.825,
+        "recall@5": 0.95,
+        "mrr": 0.8833,
+        "paraphrases": {
+          "count": 20,
+          "hit@1": 0.65,
+          "recall@5": 0.9,
+          "mrr": 0.7667
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 200,
+        "ms": {
+          "queue": {
+            "p50": 6.9,
+            "p95": 30.06
+          },
+          "embedding": {
+            "p50": 17.57,
+            "p95": 18.88
+          },
+          "candidates_and_fusion": {
+            "p50": 56.06,
+            "p95": 78.06
+          },
+          "reauth_and_select": {
+            "p50": 0.91,
+            "p95": 4.39
+          },
+          "total": {
+            "p50": 82.77,
+            "p95": 116.5
+          }
+        }
+      }
+    },
+    {
+      "workers": 4,
+      "weight": 0.7,
+      "identifiers": {
+        "count": 12,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "paraphrases": {
+          "count": 0,
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "hit@1": 0.0
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 60,
+        "ms": {
+          "queue": {
+            "p50": 5.83,
+            "p95": 23.0
+          },
+          "embedding": {
+            "p50": 25.11,
+            "p95": 28.81
+          },
+          "candidates_and_fusion": {
+            "p50": 78.28,
+            "p95": 112.29
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 3.29
+          },
+          "total": {
+            "p50": 113.04,
+            "p95": 149.44
+          }
+        }
+      },
+      "public_holdout": {
+        "count": 40,
+        "hit@1": 0.85,
+        "recall@5": 1.0,
+        "mrr": 0.9071,
+        "paraphrases": {
+          "count": 20,
+          "hit@1": 0.7,
+          "recall@5": 1.0,
+          "mrr": 0.8142
+        },
+        "gains": [
+          "new_fastapi_query_params_str_validations_ko"
+        ],
+        "losses": [],
+        "requests": 200,
+        "ms": {
+          "queue": {
+            "p50": 7.01,
+            "p95": 26.79
+          },
+          "embedding": {
+            "p50": 17.66,
+            "p95": 18.66
+          },
+          "candidates_and_fusion": {
+            "p50": 56.01,
+            "p95": 77.38
+          },
+          "reauth_and_select": {
+            "p50": 0.94,
+            "p95": 4.05
+          },
+          "total": {
+            "p50": 85.07,
+            "p95": 108.64
+          }
+        }
+      }
+    }
+  ],
+  "dataset": {
+    "documents": 82,
+    "chunks_written": 678
+  },
+  "holdout_hash": "53365729d69be22214a44bb04f3ce7083383b28069cd32dd3819c3d209ea15f2"
+}
