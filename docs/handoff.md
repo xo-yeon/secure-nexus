@@ -8,13 +8,13 @@
 
 ## 현재 상태
 
-[남은 작업과 예상 시간](remaining-work.md)을 A1 완료 후 갱신했다. 현재 데모 추가 검증 4~8시간, 2단계 로컬 평가까지 누적 34~62시간, 별도 준비가 필요한 검증까지 총 37~69시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+[남은 작업과 예상 시간](remaining-work.md)을 A2 완료 후 갱신했다. 현재 데모 추가 검증 2~4시간, 2단계 로컬 평가까지 누적 32~58시간, 별도 준비가 필요한 검증까지 총 35~65시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
 
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
 | 범위 | 확인한 내용 | 남은 일 |
 |---|---|---|
-| [핵심 기능 1–13](superpowers/plans/2026-12-10-secure-nexus-core.md) | 권한 필터, 검색, 답변·인용, 감사와 [로컬 Qwen 실측](live-evaluation.md) 완료. 정답 문서 인용 20/20, 답변 불가 거부 6/6 | Claude 경로, 사람의 독립 근거 검토와 모델 후보 비교 |
+| [핵심 기능 1–13](superpowers/plans/2026-12-10-secure-nexus-core.md) | 권한 필터, 검색, 답변·인용, 감사와 [로컬 Qwen 실측](live-evaluation.md) 완료. 정답 문서 인용 20/20, 답변 불가 거부 6/6. [A2 전 문항 대조](live-evaluation.md#a2-답변-완전성-검증) 완료 | Claude 경로, 사람의 독립 근거 검토와 모델 후보 비교 |
 | [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결 및 새 체크아웃 시연 절차 검증 | 실기기·브라우저에서 실제 모델과의 대화 확인 |
 | [데이터](../datasets/public/README.md) | 데모 합성 50개, 공개 문서 포함 혼합 70개, 독립 평가에서만 식별자 문서 12개를 더한 82개 | 장문 PDF·Word와 비개발 업무 표본 보강 |
 | [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지 | 400/150은 상위 5개에 40/40 포함. 후속 답변 근거 비교 후보 |
@@ -27,15 +27,17 @@
 
 [작업 규칙](../AGENTS.md)에 따라 각 작업을 마칠 때 검증과 문서 갱신 후 해당 변경분을 커밋하고 푸시한다. [새 질문 52개 실측](retrieval-experiments.md#독립-질문-비교) 후 서비스 기본 RRF를 유지했다. [검색 API 지연](retrieval-experiments.md#검색-api-지연-측정)은 재정렬 전 두 설정 모두 목표를 충족했다. 재정렬은 [회귀 52문항](retrieval-experiments.md#회귀-52문항)에서 1위 정답을 늘리지 못했다.
 
-**답변 품질**은 [고정 표본 검토](live-evaluation.md)에서 보상 종류를 빠뜨린 `ans_09`를 포함해 내용 완전성을 따로 평가한다. [합성 생성기](../datasets/synthetic/generate.py)의 기존 24문항을 유지하고 2개를 추가해 답변 가능 20건·불가 6건으로 [설계 목표](superpowers/specs/2026-12-10-secure-nexus-design.md)를 충족했다. 정답 문서를 인용한 비율만으로 내용의 정확성·완전성을 판단하지 않는다.
+**답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과이며 독립 채점과 새 질문 검증은 남아 있다.
 
 [2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)와 [추가 청킹 전략](../services/api/securenexus/ingestion/chunker.py)은 코드에서 미구현으로 확인했다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
 
-[일정표](remaining-work.md)의 **다음 작업은 A2 답변 완전성 확인**이다. 기본 800/150에서 `ans_09`의 검색 조각·모델 입력·답변을 대조하고 답변 가능 20건의 필수 내용과 실제 인용 근거를 평가한다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
+[일정표](remaining-work.md)의 **다음 작업은 A3 브라우저 실측**이다. 격리된 합성 DB에서 기본 800/150과 로컬 Qwen으로 [웹 시연](../README.md#demo)을 실행해 역할별 질문과 인용 위치, 같은 세션에서 권한 회수·삭제 후 재조회를 확인한다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-15 A2 수정 후 격리 DB에서 비실측 pytest 196개와 Chrome 웹 통합 19개 통과. 모의 답변 17/20, Qwen 20/20 정답 문서 인용, 둘 다 답변 불가 6/6 거부. [문항별 대조](live-evaluation.md#a2-답변-완전성-검증)와 별도로 보안 42+정상 22건을 각 조건에서 재실행해 위반·오류·정상 거부 0건을 확인했다. 기존 자동 집계와 구분해 임시 경로에서 실행했다.
 
 - 2026-12-15 [측정기 `77abde8` CI 통과](https://github.com/xo-yeon/secure-nexus/actions/runs/49523751861). [A1 실측 원본](chunking-benchmark.json)에서 조건별 156문항 순위로 Hit@1·Recall@5·MRR@5와 라운드별 p95 중앙값을 다시 계산해 일치 확인. 권한 회수 6건 포함 보안 평가에는 모의 생성 모델을 사용했다.
 
@@ -85,3 +87,4 @@
 | 2026-12-15 | 잔여 작업·일정 산정 완료 | `dd0befd` [CI 성공](https://github.com/xo-yeon/secure-nexus/actions/runs/49517734244)과 열린 GitHub 이슈·PR 각 0건 확인. 핵심·웹 계획과 청커·수집·검색·답변·평가 코드 대조, [잔여 16항목](remaining-work.md)의 범위별 합산과 문서 링크 검사 | 일정 추정용 조사로 테스트·모델 실측은 재실행하지 않음. 다음은 A1 새 질문 고정과 청킹 3조건 비교 후 예상 시간 갱신 |
 | 2026-12-15 | A1 질문·측정기 완료 | [40문항](../datasets/chunking/public.jsonl)과 [판정 기준](retrieval-experiments.md#a1-청킹-독립-비교) 고정. 혼합본에서 136개 기존 질문 대조·근거·권한 검사 통과. [측정기](../evals/benchmark_chunking.py) Hash 예행 3조건별 감사 236건 일치, 보안 42+정상 22건 오류·노출·유출·정상 거부 0건. 격리 DB 비실측 pytest 194개 통과 | Hash는 절차 점검용. 고정 BGE-M3로 3라운드 측정 후 일정 갱신 |
 | 2026-12-15 | A1 독립 실측·판정 완료 | [BGE-M3 3조건](retrieval-experiments.md#a1-청킹-독립-비교) 표현 변형 1위 15·14·14/20으로 기본 800/150 유지. 새 질문 3,600건 재검증 500ms 초과 0건, 회귀·준비 포함 감사 4,188건 일치. 조건별 42+22건 오류·노출·유출·정상 거부 0건. 자료 해시·순위·지연·근거 경계·문서 링크·일정 합계 확인 | 단일 장비, 기존 문서, 생성 모델 답변 미검증. 다음은 [A2](remaining-work.md) |
+| 2026-12-15 | A2 답변 완전성 완료 | [생성 지시문](../services/api/securenexus/agent/prompts.py)·[인용 위치](../services/api/securenexus/agent/graph.py) 수정. [20문항 대조](live-evaluation.md#a2-답변-완전성-검증)에서 보상 종류 포함 확인. Qwen 인용 20/20·거부 6/6, 모의·로컬 보안 각각 42+22건 이상 없음. pytest 196개·Chrome 19개 통과. 문서 링크·일정·문항 ID와 지표 확인 | 같은 질문 반복, 평균 토큰 약 21% 증가. 사람 검토와 실제 외부 경로 미실행. 다음은 [A3](remaining-work.md) 웹과 로컬 Qwen 연결 |

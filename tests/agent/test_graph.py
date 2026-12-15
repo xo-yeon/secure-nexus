@@ -130,3 +130,28 @@ def test_every_run_is_audited_without_raw_text(db, seeded_corpus, graph_with) ->
     assert statuses["r-audit-deny"] == "routing_denied"
     assert "비밀질문" not in repr(rows)
     assert isinstance(AgentDeps, type) and callable(build_graph)
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("same_location", [False, True])
+def test_document_citation_preserves_distinct_authorized_locations_in_order(
+    db, seeded_org, settings, graph_with, same_location,
+):
+    body = (
+        "# 행사\n| 코드 | 정보 |\n| --- | --- |\n| EVENT_42 | 기간 |\n| EVENT_42 | 대상 |\n"
+        if same_location else "# 행사\n## 기간\nEVENT_42 일정\n## 대상\nEVENT_42 참여자"
+    )
+    ingest_document(
+        db, doc_id="event", tenant_id="acme_games", title="행사",
+        classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+        source_type="md", data=body.encode(), embedder=EMB, settings=settings,
+        meta=DocMeta("u_dev1", datetime(2026, 6, 1, tzinfo=timezone.utc), "event", 1),
+    )
+    llm = FakeLLM(scripted=["기간 [doc:event] 대상 [doc:event]"])
+    out = graph_with(llm).invoke({"principal": DEV1, "question": "EVENT_42", "run_id": "locations"})
+    locations = [hit.location for hit in out["hits"]]
+    assert len(locations) == 2
+    assert (locations[0] == locations[1]) is same_location
+    assert len(out["citations"]) == 1
+    assert out["citations"][0]["location"] == (locations[0] if same_location else " · ".join(locations))
+    assert all(f'location="{loc}"' in llm.calls[0][1] for loc in locations)

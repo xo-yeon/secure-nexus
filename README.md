@@ -75,7 +75,7 @@ npm --prefix apps/web run dev
 
 계정은 개발자 `u_dev1`, 인사 담당자 `u_hr1`, 문서 관리자 `u_admin1`, 감사 담당자 `u_audit1` 중에서 선택한다. 각 역할의 **토큰 발급 방법**을 열면 해당 명령어를 복사할 수 있다. 연결 시 `GET /v1/me`가 확인한 계정과 테넌트를 대조한다. 연결한 토큰은 탭 메모리에 보관하며 연결 해제 시 해당 토큰을 지우고 새로고침하면 모두 지운다.
 
-**질문하기**에서 `보스 X 전투 기획서 QUEST_BOSS_7701`을 입력하고 Enter로 전송한다. Shift+Enter로 줄을 바꾼다. 인용 번호를 누르면 문서 위치·버전·수정일로 이동하며, 검색 발췌는 별도 패널에서 확인한다. **세션 관리**로 돌아가면 진행 중인 질문을 취소하고 결과를 지운다.
+**질문하기**에서 `보스 X 전투 기획서 QUEST_BOSS_7701`을 입력하고 Enter로 전송한다. Shift+Enter로 줄을 바꾼다. 인용 번호를 누르면 문서 위치·버전·수정일로 이동하며, 검색 발췌는 별도 패널에서 확인한다. 같은 문서에서 모델에 전달된 위치가 두 곳이면 인용 카드에 함께 표시한다. **세션 관리**로 돌아가면 진행 중인 질문을 취소하고 결과를 지운다.
 
 ### 권한 변경 데모 (`/demo`)
 
@@ -133,7 +133,7 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 ## 평가 결과
 
-[평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. [로컬 생성 모델 평가와 재현 방법](docs/live-evaluation.md)에는 BGE-M3와 Ollama Qwen 2.5 14B로 측정한 인용·거부 결과와 고정 표본 5건의 근거 대조를 정리했다. 합성 질문에서 정답 문서 인용은 20/20, 답변 불가 거부는 6/6이었다. 보안 평가의 외부 경로도 로컬에 연결했다. Claude 호출과 사람의 독립 검토는 아직 진행하지 않았다.
+[평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. [로컬 생성 모델 평가와 재현 방법](docs/live-evaluation.md)에는 BGE-M3와 Ollama Qwen 2.5 14B로 측정한 인용·거부 결과와 [답변 가능 20건의 필수 내용과 근거 대조](docs/live-evaluation.md#a2-답변-완전성-검증)를 정리했다. 합성 질문에서 정답 문서 인용은 20/20, 답변 불가 거부는 6/6이었다. 보안 평가의 외부 경로도 로컬에 연결했다. Claude 호출과 사람의 독립 검토는 아직 진행하지 않았다.
 
 ## 문서 안내
 

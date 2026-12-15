@@ -122,10 +122,11 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
         if not cited_ids:
             return {"status": "insufficient"}
 
-        hits_by_doc: dict[str, Hit] = {}
+        # The model cites a document, not a specific chunk. Keep all distinct
+        # locations sent for that document, in authorized retrieval order.
+        hits_by_doc: dict[str, list[Hit]] = {}
         for hit in hits:
-            if hit.document_id not in hits_by_doc:
-                hits_by_doc[hit.document_id] = hit
+            hits_by_doc.setdefault(hit.document_id, []).append(hit)
 
         for doc_id in cited_ids:
             if doc_id not in hits_by_doc:
@@ -137,12 +138,13 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             if doc_id in seen:
                 continue
             seen.add(doc_id)
-            h = hits_by_doc[doc_id]
+            sources = hits_by_doc[doc_id]
+            h = sources[0]
             citations.append(
                 {
                     "document_id": h.document_id,
                     "title": h.title,
-                    "location": h.location,
+                    "location": " · ".join(dict.fromkeys(source.location for source in sources)),
                     "version": h.version,
                     "updated_at": h.updated_at.date().isoformat(),
                 }
