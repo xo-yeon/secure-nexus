@@ -89,7 +89,9 @@ function SecuritySection({ rows, hasLive }: { rows: SecurityEvalRow[]; hasLive: 
             <td>{row.corpus}</td>
             <td><ModeBadge mode={row.mode} /></td>
             <td><code>{fmtText(row.embedder)}</code></td>
-            <td>{fmtChunk(row)}</td>
+            <td>{fmtChunk(row)}
+              {row.vector_weight != null && <small>벡터 가중치 {row.vector_weight}</small>}
+            </td>
             <td><code>{fmtText(row.llm)}</code></td>
             <td>{fmtInt(row.security_cases)} / {fmtInt(row.benign_cases)}</td>
             <td>{fmtInt(row.execution_errors)}</td>
@@ -109,6 +111,9 @@ function SecuritySection({ rows, hasLive }: { rows: SecurityEvalRow[]; hasLive: 
     {[...surfacesByCorpus].map(([corpus, surfaces]) => <p key={corpus} className="surface-note">
       <strong>{corpus} 검사 범위</strong> · <code>{surfaces}</code>
     </p>)}
+    {rows.some(row => row.llm?.includes('+loopback:')) && <p className="surface-note">
+      <strong>loopback</strong> 행의 승인 외부 호출은 로컬 모델로 보낸 횟수입니다. Claude 호출은 포함하지 않습니다.
+    </p>}
     {!hasLive && <div className="empty-state" role="note">
       <strong>LIVE 보안 평가 미측정</strong> · 실제 LLM(Ollama + Claude) 및 1024차원 DB 실행 기록이 없습니다.
     </div>}

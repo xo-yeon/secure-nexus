@@ -57,7 +57,8 @@ def test_exact_id_found_by_keyword_leg(db, seeded_corpus) -> None:
 
 
 @pytest.mark.db
-def test_reauth_drop_is_audited(db, seeded_corpus) -> None:
+@pytest.mark.parametrize("weight", [None, 0.3, 0.5, 0.7])
+def test_reauth_drop_is_audited(db, seeded_corpus, weight) -> None:
     audited: list[tuple[str, list[str]]] = []
 
     def revoke_mid_flight() -> None:
@@ -75,6 +76,7 @@ def test_reauth_drop_is_audited(db, seeded_corpus) -> None:
         "보스 X 기획",
         EMB,
         k=5,
+        options=SearchOptions() if weight is None else SearchOptions(fusion="weighted", alpha=weight),
         audit_hook=lambda reason, doc_ids: audited.append((reason, list(doc_ids))),
         _before_reauth=revoke_mid_flight,
     )
@@ -88,11 +90,36 @@ def test_options_never_widen_permission_scope(db, seeded_corpus) -> None:
         SearchOptions(legs=frozenset({"vector"})),
         SearchOptions(legs=frozenset({"keyword"})),
         SearchOptions(legs=frozenset({"vector", "keyword"})),
+        SearchOptions(fusion="weighted", alpha=0.3),
+        SearchOptions(fusion="weighted", alpha=0.7),
     ]
     for opt in opts:
         assert "hr_salary_2027" not in ids(
             hybrid_search(db, DEV1, "연봉 조정", EMB, k=10, options=opt)
         )
+
+
+def test_weighted_rrf_ranks_and_equal_weight_equivalence(monkeypatch):
+    from securenexus.retrieval import search
+
+    rows = [
+        dict(chunk_id=cid, document_id=cid, title=cid, location="", text="",
+             classification="internal", version=1, updated_at=datetime.now(timezone.utc))
+        for cid in ("a", "b")
+    ]
+    monkeypatch.setattr(search, "_fetch_vector_candidates", lambda *args: rows)
+    monkeypatch.setattr(search, "_fetch_keyword_candidates", lambda *args: rows[::-1])
+    monkeypatch.setattr(search, "_reauthorize_hits", lambda db, user, hits, audit: hits)
+
+    def ranked(options):
+        return [hit.document_id for hit in hybrid_search(None, DEV1, "query", EMB, options=options)]
+
+    assert ranked(SearchOptions()) == ranked(SearchOptions(fusion="weighted")) == ["a", "b"]
+    assert ranked(SearchOptions(fusion="weighted", alpha=0.3)) == ["b", "a"]
+    assert ranked(SearchOptions(fusion="weighted", alpha=0.7)) == ["a", "b"]
+    for invalid in (0, 1, float("nan")):
+        with pytest.raises(ValueError, match="alpha"):
+            hybrid_search(None, DEV1, "query", EMB, options=SearchOptions(fusion="weighted", alpha=invalid))
 
 
 @pytest.mark.db

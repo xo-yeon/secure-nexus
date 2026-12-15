@@ -129,11 +129,11 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 .venv/bin/python -m evals.summarize
 ```
 
-프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. 독립 최종 평가에는 새 질문 세트를 준비한다.
+프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. 독립 최종 평가에는 새 질문 세트를 준비한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [기본·가중 RRF 지연 측정](docs/retrieval-experiments.md#재정렬-비용-비교)은 별도 임시 DB를 사용한다.
 
 ## 평가 결과
 
-[평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. Ollama·Claude를 이용한 답변 평가와 수동 근거성 검토는 미실행이다.
+[평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. [로컬 생성 모델 평가와 재현 방법](docs/live-evaluation.md)에는 BGE-M3와 Ollama Qwen 2.5 14B로 측정한 인용·거부 결과와 고정 표본 5건의 근거 대조를 정리했다. 합성 질문에서 정답 문서 인용은 20/20, 답변 불가 거부는 6/6이었다. 보안 평가의 외부 경로도 로컬에 연결했다. Claude 호출과 사람의 독립 검토는 아직 진행하지 않았다.
 
 ## 문서 안내
 

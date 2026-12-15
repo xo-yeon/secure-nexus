@@ -62,6 +62,9 @@ jobs:
       - name: Run basic retrieval comparison (keyword vs vector vs hybrid RRF)
         run: python evals/run_retrieval.py --data datasets/out --embedder hash --suite basic --report reports/retrieval.json
 
+      - name: Evaluate synthetic answer citations and refusals
+        run: python -m evals.run_answers --data datasets/out --llm fake --report reports/answers.json
+
       - name: Generate evaluation summary Markdown and browser JSON
         run: python -m evals.summarize
 

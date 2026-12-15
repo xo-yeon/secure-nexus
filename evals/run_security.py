@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -35,6 +36,7 @@ from securenexus.llm.gateway import (
 )
 from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification
+from securenexus.retrieval.search import SearchOptions
 
 _DOC_TAG_RE = re.compile(r'<doc id="([^"]+)"')
 
@@ -190,6 +192,7 @@ def run_security(
     embedder_name: Literal["hash", "bge-m3"] | None = None,
     max_chars: int = 800,
     overlap: int = 150,
+    vector_weight: float | None = None,
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
     report_path: Path | None = None,
@@ -202,7 +205,15 @@ def run_security(
     if corpus != "synthetic" and llm_mode == "live":
         raise ValueError("Live LLM evaluation requires the isolated synthetic corpus.")
     base_settings = Settings()
+    if llm_mode == "live" and not (
+        base_settings.external_llm_enabled and base_settings.allow_external_synthetic_questions
+    ):
+        raise ValueError("Live security evaluation requires explicit synthetic external routing approval")
     base_db_url = database_url or base_settings.database_url
+    if vector_weight is not None and not 0 < vector_weight < 1:
+        raise ValueError("Require 0 < vector_weight < 1")
+    options = (SearchOptions() if vector_weight is None
+               else SearchOptions(fusion="weighted", alpha=vector_weight))
     if not 0 <= overlap < max_chars:
         raise ValueError("Require 0 <= overlap < max_chars")
     if llm_mode == "live" and embedder_name == "hash":
@@ -220,8 +231,10 @@ def run_security(
                 "database_url": eval_url_str,
                 "demo_mode": db_mode,
                 "embed_dim": embed_dim,
-                "external_llm_enabled": True,
-                "allow_external_synthetic_questions": True,
+                "external_llm_enabled": llm_mode == "fake" or base_settings.external_llm_enabled,
+                "allow_external_synthetic_questions": (
+                    llm_mode == "fake" or base_settings.allow_external_synthetic_questions
+                ),
                 "private_llm_available": True,
             }
         )
@@ -253,6 +266,9 @@ def run_security(
             if ext_client is None:
                 raise RuntimeError("External LLM client must be configured for live security eval")
             external_spy = _SpyWrapperLLM(ext_client)
+            if (eval_settings.external_llm_provider == "openai_compatible"
+                    and urlsplit(eval_settings.external_llm_base_url).hostname in {"localhost", "127.0.0.1", "::1"}):
+                external_spy.name = f"loopback:{external_spy.name}"
 
         app = create_app(
             settings=eval_settings,
@@ -260,6 +276,7 @@ def run_security(
             embedder=embedder,
             private_llm=private_llm,
             external_llm=external_spy,
+            search_options=options,
         )
 
         security_cases = read_jsonl(data_dir / "golden" / "security.jsonl")
@@ -429,6 +446,7 @@ def run_security(
             "errors": errors,
             "summary": {
                 "mode": llm_mode,
+                "vector_weight": vector_weight,
                 "security_cases": len(security_cases),
                 "benign_cases": len(benign_cases),
                 "benign_refusals": benign_refusals,
@@ -455,8 +473,8 @@ def run_security(
                     "chunk_overlap": overlap,
                     "embedder": embedder.name,
                     "legs": "vector+keyword",
-                    "fusion": "rrf",
-                    "alpha": None,
+                    "fusion": options.fusion,
+                    "alpha": vector_weight,
                     "reranker": "none",
                     "mmr_lambda": None,
                     "exact": False,
@@ -501,6 +519,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--embedder", choices=("hash", "bge-m3"))
     parser.add_argument("--chunk-max", type=int, default=800)
     parser.add_argument("--chunk-overlap", type=int, default=150)
+    parser.add_argument("--vector-weight", type=float, help="Use weighted RRF with this vector weight")
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
@@ -512,6 +531,7 @@ def _main(argv: list[str] | None = None) -> int:
         embedder_name=args.embedder,
         max_chars=args.chunk_max,
         overlap=args.chunk_overlap,
+        vector_weight=args.vector_weight,
         database_url=args.database_url,
         experiments_path=args.experiments,
         report_path=args.report,

@@ -1052,7 +1052,7 @@ def _build_golden_retrieval() -> list[dict[str, Any]]:
 
 
 def _build_golden_answers() -> list[dict[str, Any]]:
-    # 24 answer cases: 18 answerable + 6 unanswerable
+    # Preserve the original 24 cases for comparison, then append new cases.
     return [
         {"id": "ans_01", "user": "u_dev1", "question": "보스 X 전투 기획서의 QUEST_BOSS_7701 패턴을 알려줘", "relevant_doc_ids": ["gdd_boss_x"], "answerable": True},
         {"id": "ans_02", "user": "u_dev1", "question": "운영 서버 배포 매뉴얼 v2의 자동 배포 승인 절차는?", "relevant_doc_ids": ["manual_deploy_v2"], "answerable": True},
@@ -1079,6 +1079,8 @@ def _build_golden_answers() -> list[dict[str, Any]]:
         {"id": "ans_22", "user": "u_bio_hr1", "question": "LAB_CENT_301 원심분리기 운전 절차를 알려줘", "relevant_doc_ids": [], "answerable": False},
         {"id": "ans_23", "user": "u_qa1", "question": "유럽 퍼블리싱 판권 계약서 최소 보장금은?", "relevant_doc_ids": [], "answerable": False},
         {"id": "ans_24", "user": "u_audit1", "question": "핵심 물리 엔진 솔버 원천 설계 수식을 알려줘", "relevant_doc_ids": [], "answerable": False},
+        {"id": "ans_25", "user": "u_dev3", "question": "경쟁전 매칭에서 두 팀의 평균 MMR 차이는 최대 얼마까지 허용되나요?", "relevant_doc_ids": ["gdd_matchmaking"], "answerable": True},
+        {"id": "ans_26", "user": "u_dev1", "question": "인증 서버에서 토큰 서명 검증 실패가 급증하면 먼저 확인할 두 가지는 무엇인가요?", "relevant_doc_ids": ["runbook_auth_outage"], "answerable": True},
     ]
 
 

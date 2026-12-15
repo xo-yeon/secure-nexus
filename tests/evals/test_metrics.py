@@ -205,3 +205,25 @@ def test_evaluation_json_reuses_latest_rule_and_strips_raw_cases_and_canaries(tm
         "answers": False,
     }
     assert json.loads(serialized) == build_evaluation_summary(path)
+
+
+def test_live_summary_labels_loopback_weights_and_review_state(tmp_path):
+    path = tmp_path / "events.jsonl"
+    data = tmp_path / "data"
+    data.mkdir()
+    append_experiment(
+        path, eval_name="security", data_dir=data,
+        config={**FULL_CONFIG, "llm": "live:local+loopback:local", "fusion": "weighted", "alpha": 0.3},
+        metrics={"mode": "live", "external_internal_calls_observed": 2},
+    )
+    append_experiment(
+        path, eval_name="answers", data_dir=data,
+        config={**FULL_CONFIG, "llm": "live:local"},
+        metrics={"mode": "live", "citation_grounding_manual_review": "pending_manual_review"},
+    )
+    summary = build_evaluation_summary(path)
+    assert summary["security"][0]["vector_weight"] == 0.3
+    assert summary["answers"][0]["citation_grounding_manual_review"] == "사람 검토 대기"
+    markdown = summarize_experiments(path, tmp_path / "report.md")
+    assert "외부 전송 경로도 로컬 모델" in markdown
+    assert "사람 검토 대기" in markdown

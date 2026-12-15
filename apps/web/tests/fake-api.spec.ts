@@ -79,9 +79,18 @@ test('evaluations dashboard enforces auditor role and links chat run_id to usage
 
   await page.getByRole('button', { name: '평가·감사 대시보드' }).click()
   await expect(page).toHaveURL(/\/evaluations$/)
-  await expect(page.getByRole('region', { name: '보안 유출 평가' })).toContainText('LIVE 보안 평가 미측정')
+  const summary = await (await page.request.get('/evaluations.json')).json()
+  for (const [name, rows] of [
+    ['보안 유출 평가', summary.security],
+    ['답변 인용 평가', summary.answers],
+  ] as const) {
+    const section = page.getByRole('region', { name })
+    await expect(section.locator('tbody tr')).toHaveCount(rows.length)
+    for (const row of rows) await expect(section).toContainText(row.llm)
+    const hasLive = rows.some((row: { mode: string }) => row.mode === 'live')
+    await expect(section.getByText(/LIVE .*미측정/)).toHaveCount(hasLive ? 0 : 1)
+  }
   await expect(page.getByRole('region', { name: '검색 품질 평가' })).toContainText('vector+keyword')
-  await expect(page.getByRole('region', { name: '답변 인용 평가' })).toContainText('LIVE 답변·인용 평가 미측정')
   const telemetry = page.getByRole('region', { name: '감사 및 모델 사용량' })
   await expect(telemetry.locator('table')).toHaveCount(0)
 

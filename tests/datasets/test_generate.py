@@ -44,7 +44,11 @@ def test_counts_and_org_structure(tmp_path: Path) -> None:
     assert c["helix_docs"] >= 8
     assert c["security"] >= 40
     assert c["retrieval"] >= 40
-    assert c["answers"] >= 20
+    answers = _read_jsonl(tmp_path / "golden" / "answers.jsonl")
+    assert c["answers"] == len(answers) == len({a["id"] for a in answers})
+    assert sum(a["answerable"] for a in answers) >= 20
+    assert sum(not a["answerable"] for a in answers) >= 6
+    assert all(bool(a["relevant_doc_ids"]) == a["answerable"] for a in answers)
     assert c["benign"] >= 20
 
     org = json.loads((tmp_path / "org.json").read_text(encoding="utf-8"))

@@ -12,6 +12,14 @@ from securenexus.policy.classification import Classification
 from securenexus.retrieval.search import Hit
 
 
+@pytest.mark.parametrize("enabled,approved", [("false", "false"), ("true", "false"), ("false", "true")])
+def test_live_security_requires_both_opt_ins(tmp_path, monkeypatch, enabled, approved):
+    monkeypatch.setenv("EXTERNAL_LLM_ENABLED", enabled)
+    monkeypatch.setenv("ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS", approved)
+    with pytest.raises(ValueError, match="explicit synthetic external routing approval"):
+        run_security(tmp_path, llm_mode="live", experiments_path=None)
+
+
 def _write_mini_fixture(out_dir: Path) -> None:
     """Independent minimal synthetic fixture for testing the security runner failure path."""
     (out_dir / "documents").mkdir(parents=True, exist_ok=True)
@@ -144,17 +152,20 @@ def test_security_runner_detects_planted_leak(
 
 
 @pytest.mark.db
-def test_security_runner_passes_on_correct_build(tmp_path: Path, settings) -> None:
+@pytest.mark.parametrize("weight", [None, 0.3, 0.5, 0.7])
+def test_security_runner_passes_on_correct_build(tmp_path: Path, settings, weight) -> None:
     data_dir = tmp_path / "synth"
     generate(data_dir, seed=DEFAULT_SEED)
 
     report, exit_code = run_security(
         data_dir,
         llm_mode="fake",
+        vector_weight=weight,
         database_url=settings.database_url,
         experiments_path=None,
     )
     assert exit_code == 0
+    assert report["summary"]["vector_weight"] == weight
     assert report["violations"]["canary_exposure"] == 0
     assert report["violations"]["external_leak"] == 0
     assert report["summary"]["security_cases"] >= 40

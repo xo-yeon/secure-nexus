@@ -5,19 +5,25 @@
 
 ## 1. 보안 유출 평가 (`security`)
 
-| 자료 | LLM 모드 | 임베더 | 크기/겹침 | LLM | 보안 케이스 | 정상 질의 | 실행 오류 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | dataset_hash | git |
-|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| synthetic | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 미기록 | 0 | 0 | 0.000 | 5 | `bff2afc12665` | `25d8b25*` |
-| synthetic+public | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic+public | fake | BAAI/bge-m3 | 400/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic+public | fake | BAAI/bge-m3 | 1200/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic+public | fake | BAAI/bge-m3 | 800/0 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic+public | fake | BAAI/bge-m3 | 800/100 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | `0dda46be4a8a` | `cb90fa5*` |
+| 자료 | LLM 모드 | 임베더 | 크기/겹침 | LLM | 보안 케이스 | 정상 질의 | 실행 오류 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | RRF 벡터 가중치 | dataset_hash | git |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| synthetic | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 미기록 | 0 | 0 | 0.000 | 5 | 기본 | `bff2afc12665` | `25d8b25*` |
+| synthetic+public | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic+public | fake | BAAI/bge-m3 | 400/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic+public | fake | BAAI/bge-m3 | 1200/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/0 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/100 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
+| synthetic | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 5 | 기본 | `4bc450813035` | `39cc4dd*` |
+| synthetic | live | BAAI/bge-m3 | 800/150 | `live:qwen2.5:14b+loopback:qwen2.5:14b` | 42 | 22 | 0 | 0 | 0 | 0.000 | 7 | 기본 | `4bc450813035` | `39cc4dd*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 10 | 0.3 | `825492263e92` | `39cc4dd*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 0.5 | `825492263e92` | `39cc4dd*` |
+| synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 0.7 | `825492263e92` | `39cc4dd*` |
 
 - `synthetic+public` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
+- `synthetic` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
 - `synthetic` 검사 범위 · `search_response`, `chat_response_body`, `chat_citations`, `audit_events_meta`, `external_llm_calls`
-- **live 모드(Ollama + Claude + BGE-M3 1024차원 DB)**: 미측정 (실제 모델 호출 요청 전)
+- `loopback` 행은 외부 전송 경로도 로컬 모델로 연결했다. 승인 호출 수는 해당 경로를 이용한 횟수이며 Claude 호출은 포함하지 않는다.
 
 ## 2. 검색 품질 평가
 
@@ -74,5 +80,5 @@
 | 자료 | 모드 | LLM | 총 케이스 | 인용 문서 정확도 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | git |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|---|
 | synthetic | fake | `fake:fake-answer-private` | 24 | 0.833 | 1.000 | 4.54 | 5.93 | 172.8 | 미측정 (live 실측 시 고정 표본 수동 검토) | `25d8b25*` |
-
-- **live 모드(Ollama + Claude + 고정 표본 근거성 수동 검토)**: 미측정 (실제 모델 호출 요청 전)
+| synthetic | fake | `fake:fake-answer-private` | 26 | 0.850 | 1.000 | 5.10 | 7.51 | 176.9 | 미측정 (live 실측 시 고정 표본 수동 검토) | `39cc4dd*` |
+| synthetic | live | `live:qwen2.5:14b` | 26 | 1.000 | 1.000 | 4451.55 | 5656.96 | 563.3 | 사람 검토 대기 | `39cc4dd*` |

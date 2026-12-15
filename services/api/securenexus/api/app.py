@@ -26,7 +26,7 @@ from securenexus.llm.gateway import (
     OpenAICompatibleClient,
     make_external_client,
 )
-from securenexus.retrieval.search import hybrid_search
+from securenexus.retrieval.search import SearchOptions, hybrid_search
 
 _DOC_BLOCK_RE = re.compile(r'<doc id="([^"]+)" location="([^"]*)">\n(.*?)\n</doc>', re.DOTALL)
 
@@ -133,6 +133,7 @@ def create_app(
     embedder: Embedder | None = None,
     private_llm: LLMClient | None = _UNSET,
     external_llm: LLMClient | None = _UNSET,
+    search_options: SearchOptions = SearchOptions(),
     validate_db: bool = True,
 ) -> FastAPI:
     cfg = settings or get_settings()
@@ -184,6 +185,7 @@ def create_app(
                 body.query,
                 resolved_embedder,
                 k=body.k,
+                options=search_options,
                 audit_hook=lambda reason, doc_ids: record_audit(
                     session,
                     tenant_id=principal.tenant_id,
@@ -241,6 +243,7 @@ def create_app(
                     session=session,
                     embedder=resolved_embedder,
                     gateway=gateway,
+                    search_options=search_options,
                 )
             )
             out = graph.invoke(

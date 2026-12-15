@@ -1,0 +1,658 @@
+{
+  "model_load_s": 5.072,
+  "header": {
+    "git_sha": "39cc4dd",
+    "git_dirty": true,
+    "seed": 20261210,
+    "models": {
+      "embedder": "BAAI/bge-m3"
+    },
+    "ts": "2026-12-15T02:25:07.386314+00:00"
+  },
+  "dataset_hash": "825492263e92e43b42335c566c9eb13e1e5cd98626065dd7c7e8f552144a07ee",
+  "repeats": 5,
+  "warmup": 10,
+  "k": 5,
+  "candidates": 20,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "reranker": "none",
+  "results": [
+    {
+      "workers": 1,
+      "weight": null,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 21.69,
+            "p95": 27.28
+          },
+          "candidates_and_fusion": {
+            "p50": 35.3,
+            "p95": 58.73
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 1.05
+          },
+          "total": {
+            "p50": 52.57,
+            "p95": 86.97
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8792,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7583
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.46,
+            "p95": 18.27
+          },
+          "candidates_and_fusion": {
+            "p50": 38.31,
+            "p95": 43.23
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 1.06
+          },
+          "total": {
+            "p50": 56.9,
+            "p95": 61.55
+          }
+        }
+      }
+    },
+    {
+      "workers": 1,
+      "weight": 0.3,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 22.9,
+            "p95": 27.87
+          },
+          "candidates_and_fusion": {
+            "p50": 35.04,
+            "p95": 59.77
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 1.12
+          },
+          "total": {
+            "p50": 55.81,
+            "p95": 91.02
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8833,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7667
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.61,
+            "p95": 18.84
+          },
+          "candidates_and_fusion": {
+            "p50": 38.31,
+            "p95": 42.75
+          },
+          "reauth_and_select": {
+            "p50": 0.92,
+            "p95": 1.12
+          },
+          "total": {
+            "p50": 57.22,
+            "p95": 62.46
+          }
+        }
+      }
+    },
+    {
+      "workers": 1,
+      "weight": 0.5,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 22.59,
+            "p95": 28.01
+          },
+          "candidates_and_fusion": {
+            "p50": 34.73,
+            "p95": 57.93
+          },
+          "reauth_and_select": {
+            "p50": 0.94,
+            "p95": 1.07
+          },
+          "total": {
+            "p50": 57.54,
+            "p95": 91.74
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8792,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7583
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.87,
+            "p95": 26.02
+          },
+          "candidates_and_fusion": {
+            "p50": 37.83,
+            "p95": 42.79
+          },
+          "reauth_and_select": {
+            "p50": 0.91,
+            "p95": 1.09
+          },
+          "total": {
+            "p50": 56.9,
+            "p95": 65.86
+          }
+        }
+      }
+    },
+    {
+      "workers": 1,
+      "weight": 0.7,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9773,
+        "recall@5": 1.0,
+        "mrr": 0.9886,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.9286,
+          "recall@5": 1.0,
+          "mrr": 0.9643
+        },
+        "gains": [
+          "ret_21"
+        ],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 21.55,
+            "p95": 26.89
+          },
+          "candidates_and_fusion": {
+            "p50": 34.8,
+            "p95": 56.93
+          },
+          "reauth_and_select": {
+            "p50": 0.94,
+            "p95": 1.05
+          },
+          "total": {
+            "p50": 56.97,
+            "p95": 83.81
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.85,
+        "recall@5": 1.0,
+        "mrr": 0.9042,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.7,
+          "recall@5": 1.0,
+          "mrr": 0.8083
+        },
+        "gains": [
+          "k8s_labels_korean_paraphrase"
+        ],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "embedding": {
+            "p50": 17.42,
+            "p95": 18.4
+          },
+          "candidates_and_fusion": {
+            "p50": 37.96,
+            "p95": 43.03
+          },
+          "reauth_and_select": {
+            "p50": 0.92,
+            "p95": 1.01
+          },
+          "total": {
+            "p50": 56.48,
+            "p95": 61.71
+          }
+        }
+      }
+    },
+    {
+      "workers": 4,
+      "weight": null,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 18.97,
+            "p95": 47.73
+          },
+          "embedding": {
+            "p50": 21.69,
+            "p95": 27.68
+          },
+          "candidates_and_fusion": {
+            "p50": 40.96,
+            "p95": 82.55
+          },
+          "reauth_and_select": {
+            "p50": 0.91,
+            "p95": 3.02
+          },
+          "total": {
+            "p50": 83.73,
+            "p95": 135.9
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8792,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7583
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 16.83,
+            "p95": 45.19
+          },
+          "embedding": {
+            "p50": 17.46,
+            "p95": 18.95
+          },
+          "candidates_and_fusion": {
+            "p50": 46.84,
+            "p95": 67.13
+          },
+          "reauth_and_select": {
+            "p50": 0.92,
+            "p95": 3.83
+          },
+          "total": {
+            "p50": 84.84,
+            "p95": 111.63
+          }
+        }
+      }
+    },
+    {
+      "workers": 4,
+      "weight": 0.3,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 19.59,
+            "p95": 48.94
+          },
+          "embedding": {
+            "p50": 21.39,
+            "p95": 27.7
+          },
+          "candidates_and_fusion": {
+            "p50": 39.48,
+            "p95": 77.49
+          },
+          "reauth_and_select": {
+            "p50": 0.94,
+            "p95": 2.9
+          },
+          "total": {
+            "p50": 85.83,
+            "p95": 129.33
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8833,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7667
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 19.91,
+            "p95": 45.27
+          },
+          "embedding": {
+            "p50": 17.47,
+            "p95": 18.94
+          },
+          "candidates_and_fusion": {
+            "p50": 46.46,
+            "p95": 69.2
+          },
+          "reauth_and_select": {
+            "p50": 0.93,
+            "p95": 2.58
+          },
+          "total": {
+            "p50": 85.63,
+            "p95": 116.17
+          }
+        }
+      }
+    },
+    {
+      "workers": 4,
+      "weight": 0.5,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9545,
+        "recall@5": 1.0,
+        "mrr": 0.9773,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.8571,
+          "recall@5": 1.0,
+          "mrr": 0.9286
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 20.57,
+            "p95": 48.65
+          },
+          "embedding": {
+            "p50": 21.39,
+            "p95": 27.74
+          },
+          "candidates_and_fusion": {
+            "p50": 40.2,
+            "p95": 80.37
+          },
+          "reauth_and_select": {
+            "p50": 0.96,
+            "p95": 4.71
+          },
+          "total": {
+            "p50": 84.24,
+            "p95": 133.73
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.8,
+        "recall@5": 1.0,
+        "mrr": 0.8792,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.6,
+          "recall@5": 1.0,
+          "mrr": 0.7583
+        },
+        "gains": [],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 16.47,
+            "p95": 48.86
+          },
+          "embedding": {
+            "p50": 17.69,
+            "p95": 19.16
+          },
+          "candidates_and_fusion": {
+            "p50": 46.89,
+            "p95": 69.23
+          },
+          "reauth_and_select": {
+            "p50": 0.99,
+            "p95": 2.8
+          },
+          "total": {
+            "p50": 85.01,
+            "p95": 114.7
+          }
+        }
+      }
+    },
+    {
+      "workers": 4,
+      "weight": 0.7,
+      "synthetic": {
+        "count": 44,
+        "hit@1": 0.9773,
+        "recall@5": 1.0,
+        "mrr": 0.9886,
+        "paraphrases": {
+          "count": 14,
+          "hit@1": 0.9286,
+          "recall@5": 1.0,
+          "mrr": 0.9643
+        },
+        "gains": [
+          "ret_21"
+        ],
+        "losses": [],
+        "requests": 220,
+        "ms": {
+          "queue": {
+            "p50": 20.39,
+            "p95": 48.69
+          },
+          "embedding": {
+            "p50": 21.37,
+            "p95": 27.51
+          },
+          "candidates_and_fusion": {
+            "p50": 39.08,
+            "p95": 83.03
+          },
+          "reauth_and_select": {
+            "p50": 0.89,
+            "p95": 3.32
+          },
+          "total": {
+            "p50": 83.6,
+            "p95": 130.43
+          }
+        }
+      },
+      "public_dev": {
+        "count": 20,
+        "hit@1": 0.85,
+        "recall@5": 1.0,
+        "mrr": 0.9042,
+        "paraphrases": {
+          "count": 10,
+          "hit@1": 0.7,
+          "recall@5": 1.0,
+          "mrr": 0.8083
+        },
+        "gains": [
+          "k8s_labels_korean_paraphrase"
+        ],
+        "losses": [],
+        "requests": 100,
+        "ms": {
+          "queue": {
+            "p50": 17.33,
+            "p95": 44.84
+          },
+          "embedding": {
+            "p50": 17.5,
+            "p95": 18.82
+          },
+          "candidates_and_fusion": {
+            "p50": 46.12,
+            "p95": 64.88
+          },
+          "reauth_and_select": {
+            "p50": 0.9,
+            "p95": 3.64
+          },
+          "total": {
+            "p50": 83.48,
+            "p95": 109.76
+          }
+        }
+      }
+    }
+  ],
+  "dataset": {
+    "documents": 70,
+    "chunks_written": 666
+  }
+}

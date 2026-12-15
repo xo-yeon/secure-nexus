@@ -32,6 +32,10 @@ def test_settings_defaults_and_mode_dimensions(monkeypatch: pytest.MonkeyPatch) 
         "EXTERNAL_LLM_ENABLED",
         "ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS",
         "PRIVATE_LLM_AVAILABLE",
+        "PRIVATE_LLM_BASE_URL",
+        "EXTERNAL_LLM_PROVIDER",
+        "EXTERNAL_LLM_MODEL",
+        "ANTHROPIC_API_KEY_ENV",
         "EXTERNAL_EMBEDDING_ENABLED",
     ):
         monkeypatch.delenv(key, raising=False)

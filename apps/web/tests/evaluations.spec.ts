@@ -110,7 +110,13 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
   // Swap the underlying summary JSON record and reload without touching UI code.
   current = {
     ...baseSummary,
-    live_status: { ...baseSummary.live_status, answers: true },
+    live_status: { ...baseSummary.live_status, security: true, answers: true },
+    security: [{
+      ...baseSummary.security[0],
+      mode: 'live',
+      llm: 'live:local+loopback:local',
+      vector_weight: 0.3,
+    }],
     answers: [{
       ...baseSummary.answers[0],
       mode: 'live',
@@ -120,6 +126,9 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
     }],
   }
   await page.reload()
+  await expect(sec).toContainText('벡터 가중치 0.3')
+  await expect(sec).toContainText('로컬 모델로 보낸 횟수')
+  await expect(sec).not.toContainText('LIVE 보안 평가 미측정')
   await expect(ans).toContainText('0.944')
   await expect(ans).toContainText('20269999')
   await expect(ans).toContainText('live:ollama-qwen')

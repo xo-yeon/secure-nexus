@@ -335,8 +335,13 @@ def hybrid_search(
     per_document: int = 1,
     _before_reauth: Callable[[], None] | None = None,
 ) -> list[Hit]:
-    if options.fusion != "rrf":
-        raise NotImplementedError("fusion='weighted' is deferred to Phase 2")
+    vector_weight = keyword_weight = 1.0
+    if options.fusion == "weighted":
+        if options.legs != {"vector", "keyword"} or not 0 < options.alpha < 1:
+            raise ValueError("Weighted RRF requires both legs and 0 < alpha < 1")
+        vector_weight, keyword_weight = options.alpha, 1 - options.alpha
+    elif options.fusion != "rrf":
+        raise ValueError("Unknown fusion method")
     if options.mmr_lambda is not None:
         raise NotImplementedError("mmr_lambda is deferred to Phase 2")
     if options.exact:
@@ -361,12 +366,12 @@ def hybrid_search(
     for rank, row in enumerate(vec_rows, start=1):
         cid = row["chunk_id"]
         rows_by_chunk[cid] = row
-        scores[cid] = scores.get(cid, 0.0) + 1.0 / (RRF_K + rank)
+        scores[cid] = scores.get(cid, 0.0) + vector_weight / (RRF_K + rank)
 
     for rank, row in enumerate(kw_rows, start=1):
         cid = row["chunk_id"]
         rows_by_chunk[cid] = row
-        scores[cid] = scores.get(cid, 0.0) + 1.0 / (RRF_K + rank)
+        scores[cid] = scores.get(cid, 0.0) + keyword_weight / (RRF_K + rank)
 
     identifiers = _identifiers(query) if options.legs == {"vector", "keyword"} else set()
     if identifiers:

@@ -125,6 +125,7 @@ export type EvalBase = {
 }
 
 export type SecurityEvalRow = EvalBase & {
+  vector_weight?: number | null
   llm: string | null
   security_cases: number | null
   benign_cases: number | null

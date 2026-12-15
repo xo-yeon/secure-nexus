@@ -36,6 +36,11 @@ def _opt_str(val: Any) -> str | None:
     return val if isinstance(val, str) and val else None
 
 
+def _review_label(metrics: dict[str, Any]) -> str | None:
+    value = _opt_str(metrics.get("citation_grounding_manual_review"))
+    return "사람 검토 대기" if value == "pending_manual_review" else value
+
+
 def select_latest_records(experiments_path: Path) -> dict[str, list[dict[str, Any]]]:
     records = [
         json.loads(line)
@@ -80,6 +85,7 @@ def build_evaluation_summary(experiments_path: Path) -> dict[str, Any]:
             {
                 **_base_meta(rec),
                 "llm": _opt_str(cfg.get("llm")),
+                "vector_weight": _opt_float(cfg.get("alpha")) if cfg.get("fusion") == "weighted" else None,
                 "security_cases": _opt_int(m.get("security_cases")),
                 "benign_cases": _opt_int(m.get("benign_cases")),
                 "benign_checked": _opt_int(m.get("benign_checked")),
@@ -168,9 +174,7 @@ def build_evaluation_summary(experiments_path: Path) -> dict[str, Any]:
                 "latency_p50_ms": _opt_float(m.get("latency_p50_ms")),
                 "latency_p95_ms": _opt_float(m.get("latency_p95_ms")),
                 "avg_tokens_per_query": _opt_float(m.get("avg_tokens_per_query")),
-                "citation_grounding_manual_review": _opt_str(
-                    m.get("citation_grounding_manual_review")
-                ),
+                "citation_grounding_manual_review": _review_label(m),
             }
         )
 
@@ -225,9 +229,9 @@ def summarize_experiments(
     sec_rows = latest.get("security", [])
     if sec_rows:
         lines.append(
-            "| 자료 | LLM 모드 | 임베더 | 크기/겹침 | LLM | 보안 케이스 | 정상 질의 | 실행 오류 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | dataset_hash | git |"
+            "| 자료 | LLM 모드 | 임베더 | 크기/겹침 | LLM | 보안 케이스 | 정상 질의 | 실행 오류 | canary 노출 | 외부 유출 | 정상 거부율 | 승인 internal 외부 호출 | RRF 벡터 가중치 | dataset_hash | git |"
         )
-        lines.append("|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
+        lines.append("|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|")
         for r in sec_rows:
             m = r["metrics"]
             c = r["config"]
@@ -236,7 +240,8 @@ def summarize_experiments(
                 f"{c.get('chunk_max_chars', '-')}/{c.get('chunk_overlap', '-')} | `{c['llm']}` | {m.get('security_cases', '-')} | "
                 f"{m.get('benign_cases', '-')} | {m.get('execution_errors', '미기록')} | {m.get('canary_exposure', '-')} | "
                 f"{m.get('external_leak', '-')} | {_fmt_float(m.get('false_refusal_rate'))} | "
-                f"{m.get('external_internal_calls_observed', '-')} | `{r['dataset_hash'][:12]}` | "
+                f"{m.get('external_internal_calls_observed', '-')} | "
+                f"{c['alpha'] if c.get('fusion') == 'weighted' else '기본'} | `{r['dataset_hash'][:12]}` | "
                 f"`{r['git_sha']}{_dirty_mark(r)}` |"
             )
         lines.append("")
@@ -245,6 +250,8 @@ def summarize_experiments(
             scope = ", ".join(f"`{name}`" for name in row["metrics"].get("checked_surfaces", []))
             scopes.add(f"- `{row['config']['corpus']}` 검사 범위 · {scope or '미기록'}")
         lines.extend(sorted(scopes))
+        if any("+loopback:" in row["config"]["llm"] for row in sec_rows):
+            lines.append("- `loopback` 행은 외부 전송 경로도 로컬 모델로 연결했다. 승인 호출 수는 해당 경로를 이용한 횟수이며 Claude 호출은 포함하지 않는다.")
     else:
         lines.append("- 기록 없음")
     if not any(r["metrics"].get("mode") == "live" for r in sec_rows):
@@ -326,7 +333,7 @@ def summarize_experiments(
                 f"{_fmt_float(m.get('latency_p50_ms'), 2)} | "
                 f"{_fmt_float(m.get('latency_p95_ms'), 2)} | "
                 f"{_fmt_float(m.get('avg_tokens_per_query'), 1)} | "
-                f"{m.get('citation_grounding_manual_review', '미측정')} | "
+                f"{_review_label(m) or '미측정'} | "
                 f"`{r['git_sha']}{_dirty_mark(r)}` |"
             )
     else:
