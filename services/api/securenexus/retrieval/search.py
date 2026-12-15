@@ -20,6 +20,7 @@ from securenexus.policy.classification import Classification
 from securenexus.retrieval.rerank import Reranker
 
 RRF_K = 60
+SearchObserver = Callable[[Literal["search_start", "reauth_start", "reauth_done"]], None]
 
 
 @dataclass(frozen=True)
@@ -334,6 +335,7 @@ def hybrid_search(
     *,
     per_document: int = 1,
     _before_reauth: Callable[[], None] | None = None,
+    on_stage: SearchObserver | None = None,
 ) -> list[Hit]:
     vector_weight = keyword_weight = 1.0
     if options.fusion == "weighted":
@@ -351,6 +353,8 @@ def hybrid_search(
     if k <= 0 or not query or not query.strip():
         return []
 
+    if on_stage is not None:
+        on_stage("search_start")
     candidate_budget = max(options.candidates, k)
     vec_rows: list[dict] = []
     kw_rows: list[dict] = []
@@ -393,7 +397,11 @@ def hybrid_search(
     if _before_reauth is not None:
         _before_reauth()
 
+    if on_stage is not None:
+        on_stage("reauth_start")
     verified = _reauthorize_hits(session, principal, fused, audit_hook)
+    if on_stage is not None:
+        on_stage("reauth_done")
     counts: Counter[str] = Counter()
     selected: list[Hit] = []
     for hit in verified:

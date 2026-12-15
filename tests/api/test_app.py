@@ -428,3 +428,34 @@ def test_default_demo_requires_matching_evidence(api_env, tmp_path):
         assert response.status_code == 200
         ask(dev, boss, None)
         ask(dev, "운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차", "manual_deploy_v2")
+
+
+@pytest.mark.db
+def test_search_timing_is_local_to_the_benchmark(api_env):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from evals.benchmark_http import _HEADER, _mark, _measure, _serve
+
+    headers = api_env["dev1_headers"]
+    query = {"id": "test", "query": "배포 승인 절차"}
+    regular = api_env["client"].post("/v1/search", json={**query, "search_observer": True},
+                                      headers=headers)
+    assert regular.status_code == 200 and _HEADER not in regular.headers
+    expected = [h["document_id"] for h in regular.json()["hits"]]
+    assert expected and "bio_sop" not in expected
+
+    app = create_app(api_env["settings"], engine=api_env["engine"], search_observer=_mark)
+    with _serve(app) as client, ThreadPoolExecutor(max_workers=4) as pool:
+        unauthorized = client.post("/v1/search", json=query)
+        assert unauthorized.status_code == 401 and _HEADER not in unauthorized.headers
+        assert client.get("/healthz").status_code == 404
+        calls = [pool.submit(_measure, client, query, headers, set(expected)) for _ in range(8)]
+        for call in calls:
+            ranked, t = call.result()
+            assert ranked == expected
+            assert 0 < t["to_reauth_done"] <= t["to_response_start"] <= t["client"]
+            assert t["to_reauth_done"] == pytest.approx(
+                t["dispatch_and_auth"] + t["retrieval_and_fusion"] + t["reauth"]
+            )
+        with pytest.raises(RuntimeError, match="Unauthorized result"):
+            _measure(client, query, headers, set())

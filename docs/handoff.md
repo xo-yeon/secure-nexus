@@ -17,13 +17,13 @@
 | [데이터](../datasets/public/README.md) | 데모 합성 50개, 공개 문서 포함 혼합 70개, 독립 평가에서만 식별자 문서 12개를 더한 82개 | 장문 PDF·Word와 비개발 업무 표본 보강 |
 | [임베딩·청킹](retrieval-experiments.md) | Hash와 로컬 BGE-M3 각각 5조건 × 3방식 측정. 혼합 검색 개발 후보 400/150, 기본값 800/150 유지 | 독립 질문으로 400/150과 비용이 낮은 800/0 등 재검증 |
 | [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 식별자 우선순위 → 권한 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개. [식별자 6쌍](../datasets/holdout/identifiers.jsonl) 양방향 12/12 모두 1위. | 복수 문서에 동일 코드가 등장하는 경우 추가 평가 |
-| [선택적 재정렬](search-ranking.md) | [기본·가중 RRF 비교](retrieval-experiments.md#독립-질문-비교) 완료. 벡터 0.7에서 첫 정답 개발 58/64 → 60/64, 새 질문 45/52 → 46/52 | 서버 지연 측정 후 상위 2~4개 재정렬 실험 |
+| [선택적 재정렬](search-ranking.md) | [기본·가중 RRF 비교](retrieval-experiments.md#독립-질문-비교) 완료. 벡터 0.7에서 첫 정답 개발 58/64 → 60/64, 새 질문 45/52 → 46/52 | 서버 Hash 예행 완료. BGE-M3 측정 후 상위 2~4개 재정렬 실험 |
 
 실행 안내와 권한 회수 시연은 [README](../README.md#demo), 현재 동작은 [흐름 문서](flow.md)에 정리했다. 완료된 Task 1–13의 전달 지시는 [초기 작업 프롬프트](anti-prompts.md)에 있다.
 
 ## 다음 작업을 고를 때
 
-[작업 규칙](../AGENTS.md)에 따라 각 작업을 마칠 때 검증과 문서 갱신 후 해당 변경분을 커밋하고 푸시한다. [새 질문 52개 실측](retrieval-experiments.md#독립-질문-비교) 후 서비스 기본 RRF를 유지했다. 다음은 서버 요청 수신부터 검색 권한 재검증까지 지연을 측정한다.
+[작업 규칙](../AGENTS.md)에 따라 각 작업을 마칠 때 검증과 문서 갱신 후 해당 변경분을 커밋하고 푸시한다. [새 질문 52개 실측](retrieval-experiments.md#독립-질문-비교) 후 서비스 기본 RRF를 유지했다. [검색 API 지연 측정 도구](retrieval-experiments.md#검색-api-지연-측정)의 Hash 예행을 마쳤다. 다음은 같은 경로에서 BGE-M3로 3라운드를 측정한다.
 
 **답변 품질**은 [고정 표본 검토](live-evaluation.md)에서 보상 종류를 빠뜨린 `ans_09`를 포함해 내용 완전성을 따로 평가한다. [합성 생성기](../datasets/synthetic/generate.py)의 기존 24문항을 유지하고 2개를 추가해 답변 가능 20건·불가 6건으로 [설계 목표](superpowers/specs/2026-12-10-secure-nexus-design.md)를 충족했다. 정답 문서를 인용한 비율만으로 내용의 정확성·완전성을 판단하지 않는다.
 
@@ -73,3 +73,4 @@
 | 2026-12-15 | 작업별 커밋·푸시 규칙 반영 완료 | [작업 규칙](../AGENTS.md) 갱신. 직전 평가·검색 변경을 `548b86c`로 분리했다. 집계 파일 2개 재생성 일치, 문서 링크와 스테이징 변경 검사 통과 | 이번에는 로컬 모델·전체 테스트를 다시 실행하지 않았다. 다음은 독립 질문 검증 |
 | 2026-12-15 | 독립 검색 평가 준비 완료 | [문항·측정 기준](retrieval-experiments.md#독립-질문-비교), [검사 코드](../evals/rrf_holdout.py), [비교 옵션](../evals/benchmark_rrf.py), [테스트](../tests/evals/test_rrf_holdout.py) 추가. 새 혼합본에서 52문항 중복·근거·권한 사전 검사와 격리 DB 비실측 Python 166개 통과. [README](../README.md)와 로컬 링크 확인 | 측정 전 고정 단계. 공개 문서 자체는 기존 자료다. 커밋 후 BGE-M3 기본·0.7 측정부터 재개 |
 | 2026-12-15 | 독립 질문 BGE-M3 비교 완료 | `63dd7f8`에서 [실측](rrf-holdout.json) 1,040회, 문항별 재계산 일치. [실험 문서](retrieval-experiments.md#독립-질문-비교)·[검색 설계](search-ranking.md) 갱신. 식별자 12/12 양쪽 1위, 전체 상위 5개 50/52 → 52/52, 권한 위반 0건. 혼합본 70개로 기본·0.7 보안 회귀 각각 42+22건 위반·오류·정상 거부 0건, Hash 기존 개발 경로 8조건 확인. 로컬 링크·수치와 스테이징 검사 통과 | 검색 함수만 측정. 생성 모델과 서버 전체 지연 미검증. 기본값 유지 후 서버 지연, 선택적 재정렬 순으로 진행 |
+| 2026-12-15 | 검색 API 지연 측정 도구 완료 | [서버 측정기](../evals/benchmark_http.py), [API](../services/api/securenexus/api/app.py)·[검색](../services/api/securenexus/retrieval/search.py) 관찰 옵션 및 [HTTP](../tests/api/test_app.py)·[집계](../tests/evals/test_benchmark_http.py) 테스트 추가. [실행법](retrieval-experiments.md#검색-api-지연-측정)·[README](../README.md) 갱신. 격리 DB 비실측 Python 168개 통과. Hash 예행 208회와 준비 40회, 감사 248건 일치. 로컬 링크와 스테이징 검사 통과 | BGE-M3 정식 측정 전. 다음은 52문항, 동시 1·4, 기본·0.7, 3라운드 실행 |

@@ -245,3 +245,21 @@ work=$(mktemp -d)
 .venv/bin/python -m evals.run_security --data "$work/mixed" --llm fake --embedder bge-m3 \
   --vector-weight 0.7 --experiments "$work/security.jsonl" --report "$work/security-0.7.json"
 ```
+
+## 검색 API 지연 측정
+
+[측정 도구](../evals/benchmark_http.py)는 임시 DB에 혼합 문서 70개와 식별자 문서 12개를 적재한다. 같은 프로세스에서 Uvicorn 한 개를 127.0.0.1의 임시 포트에 띄우고 HTTPX로 실제 `POST /v1/search` 요청을 보낸다. 인증에는 실행마다 만든 임시 키로 발급한 합성 사용자 JWT를 사용한다. 외부 프록시와 생성 모델은 사용하지 않는다. 측정용 서버는 검색 경로만 허용한다.
+
+- [검색 함수](../services/api/securenexus/retrieval/search.py)는 [앱 생성 시](../services/api/securenexus/api/app.py) 관찰 함수를 주입하면 검색 시작, 권한 재검증 시작·완료를 알린다. 측정용 ASGI 래퍼에서만 요청별 시간 정보를 응답 헤더에 담는다. 일반 API에는 헤더가 없고 클라이언트가 가중치나 측정을 켤 수 없다.
+- 서버 기준은 Uvicorn이 요청을 ASGI 앱에 넘긴 시점부터다. `to_reauth_done`은 요청 처리·인증과 조직 조회, 임베딩·후보 검색·결합, 권한 재검증까지다. `to_response_start`는 문서 선택, 감사 기록, 커밋, 직렬화를 거쳐 첫 응답 헤더를 보내기 직전까지다. `client`는 HTTPX 호출 직전부터 본문 수신 완료까지다. 서버 진입 전 소켓 대기와 HTTP 파싱은 클라이언트 시간에만 포함한다.
+- [앞서 고정한 52문항](#독립-질문-비교)을 회귀용으로 쓴다. 800/150, 각 20개 후보, k=5, 재정렬 없이 기본과 벡터 0.7을 비교한다. 실제 API와 같이 임베더 하나를 공유하고 평가용 직렬화 잠금은 추가하지 않는다. 로컬 HTTP/1.1 연결을 재사용하며 각 클라이언트는 응답을 받으면 다음 요청을 보낸다.
+- 동시 요청 1·4개, 3라운드에 걸쳐 설정 순서를 번갈아 실행한다. 라운드별로 52문항을 5회씩 섞은 동일 순서를 각 조건에 적용한다. 조건별 준비 10회 제외 260회씩 총 3,120회다. 모델 적재와 색인은 측정에서 제외한다. HTTP 실패, 권한 밖 문서, 반복 순위 불일치, 감사 건수 불일치 시 중단한다.
+- [시간 예산](search-ranking.md#시간-예산과-과부하-처리)은 `to_reauth_done`의 p95가 500ms 이하이고 기본 대비 증가가 100ms 이하다. 각 조건의 라운드별 p95 중앙값을 대표값으로 쓰고 매 라운드의 초과 여부도 확인한다. 개별 요청의 500ms 초과 횟수는 별도 집계한다.
+
+[DB와 고정 리비전 준비](#재현-명령) 후 같은 셸에서 실행한다. 예행 실행은 `--embedder hash --rounds 1 --repeats 1`을 추가하고 출력 파일을 분리한다.
+
+```bash
+work=$(mktemp -d)
+.venv/bin/python -m datasets.public.fetch --out "$work/mixed"
+.venv/bin/python -m evals.benchmark_http --data "$work/mixed" --report "$work/http.json"
+```
