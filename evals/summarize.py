@@ -220,6 +220,7 @@ def summarize_experiments(
         "# SecureNexus 평가 결과 (자동 생성)",
         "",
         "> `evals/experiments.jsonl`에서 평가별·설정 조합별 가장 최근 기록만 집계해 자동 생성한 표입니다.",
+        "> 실행 중인 서버의 사용량은 웹 감사 화면에서 확인합니다. 평가 행을 비교할 때는 자료 해시와 질문 수를 확인하세요.",
         "> `*` 표시는 `git_dirty=true` 상태에서 실행된 기록을 의미합니다.",
         "",
     ]
@@ -248,7 +249,7 @@ def summarize_experiments(
         scopes = set()
         for row in sec_rows:
             scope = ", ".join(f"`{name}`" for name in row["metrics"].get("checked_surfaces", []))
-            scopes.add(f"- `{row['config']['corpus']}` 검사 범위 · {scope or '미기록'}")
+            scopes.add(f"- `{row['config']['corpus']}` `{row['dataset_hash'][:12]}` 검사 범위 · {scope or '미기록'}")
         lines.extend(sorted(scopes))
         if any("+loopback:" in row["config"]["llm"] for row in sec_rows):
             lines.append("- `loopback` 행은 외부 전송 경로도 로컬 모델로 연결했다. 승인 호출 수는 해당 경로를 이용한 횟수이며 Claude 호출은 포함하지 않는다.")
@@ -266,9 +267,9 @@ def summarize_experiments(
     if synthetic:
         lines.extend(["### 합성 문서", ""])
         lines.append(
-            "| 모드 | 임베더 | 방식(`legs`) | 전체 Recall@5 | 전체 MRR | ≤10문서 사용자 R@5 | 식별자 R@5 | 한국어 변형 R@5 | 평균 지연(ms) | 청크 수 | git |"
+            "| 모드 | 임베더 | 방식(`legs`) | 전체 Recall@5 | 전체 MRR | ≤10문서 사용자 R@5 | 식별자 R@5 | 한국어 변형 R@5 | 평균 지연(ms) | 질문 수 | 청크 수 | dataset_hash | git |"
         )
-        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|")
+        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|")
         for r in synthetic:
             m = r["metrics"]
             c = r["config"]
@@ -280,11 +281,11 @@ def summarize_experiments(
                 f"{_fmt_float(m.get('recall@5'))} | {_fmt_float(m.get('mrr'))} | "
                 f"{_fmt_float(low.get('recall@5'))} | {_fmt_float(idq.get('recall@5'))} | "
                 f"{_fmt_float(para.get('recall@5'))} | {_fmt_float(m.get('avg_latency_ms'), 2)} | "
-                f"{m.get('chunk_count', '-')} | `{r['git_sha']}{_dirty_mark(r)}` |"
+                f"{m.get('count', '-')} | {m.get('chunk_count', '-')} | `{r['dataset_hash'][:12]}` | `{r['git_sha']}{_dirty_mark(r)}` |"
             )
         lines.append("")
         lines.append(
-            "- 공통 조건: 동일 사용자·질문·문서·`k=5`, 후보 예산 `candidates=20`, 문서 단위 중복 제거(첫 등장 기준), 문서 수 부족 시 반환 문서만으로 평가."
+            "- 같은 자료와 설정에서 검색 방식을 비교한다. 기본값은 `k=5`, 방식별 후보 20개다. 문서별 첫 등장만 세고 반환 문서가 부족해도 채워 넣지 않는다."
         )
     else:
         lines.append("- 기록 없음")
@@ -320,22 +321,29 @@ def summarize_experiments(
     ans_rows = latest.get("answers", [])
     if ans_rows:
         lines.append(
-            "| 자료 | 모드 | LLM | 총 케이스 | 인용 문서 정확도 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | git |"
+            "| 자료 | 모드 | LLM | 총 케이스 | 정답 인용/가능 | 인용 문서 정확도 | 거부/불가 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | dataset_hash | git |"
         )
-        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---|---|")
+        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|")
         for r in ans_rows:
             m = r["metrics"]
             c = r["config"]
             lines.append(
                 f"| {c['corpus']} | {m.get('mode', '-')} | `{c['llm']}` | {m.get('total_cases', '-')} | "
+                f"{m.get('answerable_cited_correct', '미기록')}/{m.get('answerable_cases', '-')} | "
                 f"{_fmt_float(m.get('citation_doc_accuracy'))} | "
+                f"{m.get('unanswerable_refused', '미기록')}/{m.get('unanswerable_cases', '-')} | "
                 f"{_fmt_float(m.get('unanswerable_refusal_rate'))} | "
                 f"{_fmt_float(m.get('latency_p50_ms'), 2)} | "
                 f"{_fmt_float(m.get('latency_p95_ms'), 2)} | "
                 f"{_fmt_float(m.get('avg_tokens_per_query'), 1)} | "
-                f"{_review_label(m) or '미측정'} | "
+                f"{_review_label(m) or '미측정'} | `{r['dataset_hash'][:12]}` | "
                 f"`{r['git_sha']}{_dirty_mark(r)}` |"
             )
+        lines.extend([
+            "",
+            "정답 인용은 인용이 하나 이상이고 모든 인용 문서가 정답 집합에 속한 경우다. "
+            "답변의 필수 내용과 인용 위치는 별도로 검토한다. 과거 기록에서 건수가 없으면 미기록으로 표시한다.",
+        ])
     else:
         lines.append("- 기록 없음")
     if not any(r["metrics"].get("mode") == "live" for r in ans_rows):

@@ -205,6 +205,10 @@ def test_evaluation_json_reuses_latest_rule_and_strips_raw_cases_and_canaries(tm
         "answers": False,
     }
     assert json.loads(serialized) == build_evaluation_summary(path)
+    markdown = summarize_experiments(path, tmp_path / "results.md")
+    assert "24 | 15/18 | 0.833 | 6/6 | 1.000" in markdown
+    assert f"`{dataset_hash(data)[:12]}` 검사 범위" in markdown
+    assert "정답 인용은" in markdown
 
 
 def test_live_summary_labels_loopback_weights_and_review_state(tmp_path):

@@ -104,6 +104,8 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
 
   const ans = page.getByRole('region', { name: '답변 인용 평가' })
   await expect(ans).toContainText('0.833')
+  await expect(ans).toContainText('15 / 18')
+  await expect(ans).toContainText('6 / 6')
   await expect(ans).toContainText('20261210')
   await expect(ans).toContainText('LIVE 답변·인용 평가 미측정')
 
@@ -111,8 +113,10 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
   current = {
     ...baseSummary,
     live_status: { ...baseSummary.live_status, security: true, answers: true },
-    security: [{
+    security: [...baseSummary.security, {
       ...baseSummary.security[0],
+      dataset_hash: 'abcd1234ef567890',
+      checked_surfaces: ['audit_events.meta'],
       mode: 'live',
       llm: 'live:local+loopback:local',
       vector_weight: 0.3,
@@ -123,13 +127,17 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
       llm: 'live:ollama-qwen',
       seed: 20269999,
       citation_doc_accuracy: 0.944,
+      answerable_cited_correct: 17,
     }],
   }
   await page.reload()
   await expect(sec).toContainText('벡터 가중치 0.3')
   await expect(sec).toContainText('로컬 모델로 보낸 횟수')
   await expect(sec).not.toContainText('LIVE 보안 평가 미측정')
+  await expect(sec).toContainText('bff2afc12665 검사 범위 · search_response, chat_response_body')
+  await expect(sec).toContainText('abcd1234ef56 검사 범위 · audit_events.meta')
   await expect(ans).toContainText('0.944')
+  await expect(ans).toContainText('17 / 18')
   await expect(ans).toContainText('20269999')
   await expect(ans).toContainText('live:ollama-qwen')
   await expect(ans).not.toContainText('LIVE 답변·인용 평가 미측정')

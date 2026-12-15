@@ -1,6 +1,7 @@
 # SecureNexus 평가 결과 (자동 생성)
 
 > `evals/experiments.jsonl`에서 평가별·설정 조합별 가장 최근 기록만 집계해 자동 생성한 표입니다.
+> 실행 중인 서버의 사용량은 웹 감사 화면에서 확인합니다. 평가 행을 비교할 때는 자료 해시와 질문 수를 확인하세요.
 > `*` 표시는 `git_dirty=true` 상태에서 실행된 기록을 의미합니다.
 
 ## 1. 보안 유출 평가 (`security`)
@@ -14,28 +15,32 @@
 | synthetic+public | fake | BAAI/bge-m3 | 1200/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
 | synthetic+public | fake | BAAI/bge-m3 | 800/0 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
 | synthetic+public | fake | BAAI/bge-m3 | 800/100 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 기본 | `0dda46be4a8a` | `cb90fa5*` |
-| synthetic | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 5 | 기본 | `4bc450813035` | `39cc4dd*` |
+| synthetic | fake | hash-256 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 5 | 기본 | `4bc450813035` | `0be94e3` |
 | synthetic | live | BAAI/bge-m3 | 800/150 | `live:qwen2.5:14b+loopback:qwen2.5:14b` | 42 | 22 | 0 | 0 | 0 | 0.000 | 7 | 기본 | `4bc450813035` | `39cc4dd*` |
 | synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 10 | 0.3 | `825492263e92` | `39cc4dd*` |
 | synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 0.5 | `825492263e92` | `39cc4dd*` |
 | synthetic+public | fake | BAAI/bge-m3 | 800/150 | `fake:fake-echo-private+fake-spy-external` | 42 | 22 | 0 | 0 | 0 | 0.000 | 9 | 0.7 | `825492263e92` | `39cc4dd*` |
 
-- `synthetic+public` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
-- `synthetic` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
-- `synthetic` 검사 범위 · `search_response`, `chat_response_body`, `chat_citations`, `audit_events_meta`, `external_llm_calls`
+- `synthetic+public` `0dda46be4a8a` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
+- `synthetic+public` `825492263e92` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
+- `synthetic` `4bc450813035` 검사 범위 · `search_response`, `chat_response_body`, `audit_events.action`, `audit_events.decision`, `audit_events.reason_code`, `audit_events.document_ids`, `audit_events.meta`, `external_llm_calls`
+- `synthetic` `bff2afc12665` 검사 범위 · `search_response`, `chat_response_body`, `chat_citations`, `audit_events_meta`, `external_llm_calls`
 - `loopback` 행은 외부 전송 경로도 로컬 모델로 연결했다. 승인 호출 수는 해당 경로를 이용한 횟수이며 Claude 호출은 포함하지 않는다.
 
 ## 2. 검색 품질 평가
 
 ### 합성 문서
 
-| 모드 | 임베더 | 방식(`legs`) | 전체 Recall@5 | 전체 MRR | ≤10문서 사용자 R@5 | 식별자 R@5 | 한국어 변형 R@5 | 평균 지연(ms) | 청크 수 | git |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| fake | `hash-256` | `keyword` | 0.977 | 0.966 | 1.000 | 1.000 | 0.929 | 1.70 | 56 | `25d8b25*` |
-| fake | `hash-256` | `vector` | 0.955 | 0.912 | 1.000 | 1.000 | 0.857 | 1.71 | 56 | `25d8b25*` |
-| fake | `hash-256` | `vector+keyword` | 0.977 | 0.969 | 1.000 | 1.000 | 0.929 | 2.61 | 56 | `25d8b25*` |
+| 모드 | 임베더 | 방식(`legs`) | 전체 Recall@5 | 전체 MRR | ≤10문서 사용자 R@5 | 식별자 R@5 | 한국어 변형 R@5 | 평균 지연(ms) | 질문 수 | 청크 수 | dataset_hash | git |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| fake | `hash-256` | `keyword` | 0.977 | 0.966 | 1.000 | 1.000 | 0.929 | 1.70 | 44 | 56 | `bff2afc12665` | `25d8b25*` |
+| fake | `hash-256` | `vector` | 0.955 | 0.912 | 1.000 | 1.000 | 0.857 | 1.71 | 44 | 56 | `bff2afc12665` | `25d8b25*` |
+| fake | `hash-256` | `vector+keyword` | 0.977 | 0.969 | 1.000 | 1.000 | 0.929 | 2.61 | 44 | 56 | `bff2afc12665` | `25d8b25*` |
+| fake | `hash-256` | `keyword` | 0.977 | 0.966 | 1.000 | 1.000 | 0.929 | 2.04 | 44 | 56 | `4bc450813035` | `0be94e3` |
+| fake | `hash-256` | `vector` | 0.955 | 0.912 | 1.000 | 1.000 | 0.857 | 2.02 | 44 | 56 | `4bc450813035` | `0be94e3` |
+| fake | `hash-256` | `vector+keyword` | 0.977 | 0.969 | 1.000 | 1.000 | 0.929 | 3.33 | 44 | 56 | `4bc450813035` | `0be94e3` |
 
-- 공통 조건: 동일 사용자·질문·문서·`k=5`, 후보 예산 `candidates=20`, 문서 단위 중복 제거(첫 등장 기준), 문서 수 부족 시 반환 문서만으로 평가.
+- 같은 자료와 설정에서 검색 방식을 비교한다. 기본값은 `k=5`, 방식별 후보 20개다. 문서별 첫 등장만 세고 반환 문서가 부족해도 채워 넣지 않는다.
 
 ### 합성 + 공개 문서
 
@@ -77,8 +82,10 @@
 
 ## 3. 답변 인용 평가 (`answers`)
 
-| 자료 | 모드 | LLM | 총 케이스 | 인용 문서 정확도 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | git |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
-| synthetic | fake | `fake:fake-answer-private` | 24 | 0.833 | 1.000 | 4.54 | 5.93 | 172.8 | 미측정 (live 실측 시 고정 표본 수동 검토) | `25d8b25*` |
-| synthetic | fake | `fake:fake-answer-private` | 26 | 0.850 | 1.000 | 5.10 | 7.51 | 176.9 | 미측정 (live 실측 시 고정 표본 수동 검토) | `39cc4dd*` |
-| synthetic | live | `live:qwen2.5:14b` | 26 | 1.000 | 1.000 | 4451.55 | 5656.96 | 563.3 | 사람 검토 대기 | `39cc4dd*` |
+| 자료 | 모드 | LLM | 총 케이스 | 정답 인용/가능 | 인용 문서 정확도 | 거부/불가 | 응답 불가 거절률 | p50(ms) | p95(ms) | 평균 토큰 | 근거성 수동 검토 | dataset_hash | git |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| synthetic | fake | `fake:fake-answer-private` | 24 | 미기록/18 | 0.833 | 미기록/6 | 1.000 | 4.54 | 5.93 | 172.8 | 미측정 (live 실측 시 고정 표본 수동 검토) | `bff2afc12665` | `25d8b25*` |
+| synthetic | fake | `fake:fake-answer-private` | 26 | 17/20 | 0.850 | 6/6 | 1.000 | 5.84 | 8.57 | 222.0 | 미측정 (live 실측 시 고정 표본 수동 검토) | `4bc450813035` | `0be94e3` |
+| synthetic | live | `live:qwen2.5:14b` | 26 | 20/20 | 1.000 | 6/6 | 1.000 | 4451.55 | 5656.96 | 563.3 | 사람 검토 대기 | `4bc450813035` | `39cc4dd*` |
+
+정답 인용은 인용이 하나 이상이고 모든 인용 문서가 정답 집합에 속한 경우다. 답변의 필수 내용과 인용 위치는 별도로 검토한다. 과거 기록에서 건수가 없으면 미기록으로 표시한다.

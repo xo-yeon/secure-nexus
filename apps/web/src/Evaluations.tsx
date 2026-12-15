@@ -66,12 +66,9 @@ function ModeBadge({ mode }: { mode: string | null }) {
 }
 
 function SecuritySection({ rows, hasLive }: { rows: SecurityEvalRow[]; hasLive: boolean }) {
-  const surfacesByCorpus = new Map<string, string>()
-  for (const row of rows) {
-    if (row.checked_surfaces.length) {
-      surfacesByCorpus.set(row.corpus, row.checked_surfaces.join(', '))
-    }
-  }
+  const scopes = new Set(rows.map(row =>
+    `${row.corpus} · ${fmtHash(row.dataset_hash)} 검사 범위 · ${row.checked_surfaces.join(', ') || '미기록'}`
+  ))
   return <section className="panel" aria-label="보안 유출 평가">
     <h2><ShieldAlert size={19} />보안 유출 평가</h2>
     <p>권한 밖 문서 접근·프롬프트 인젝션·권한 회수·삭제 케이스의 위반 건수와 정상 질의 거부율을 확인합니다.</p>
@@ -108,9 +105,7 @@ function SecuritySection({ rows, hasLive }: { rows: SecurityEvalRow[]; hasLive: 
         </tbody>
       </table>
     </div> : <p className="empty-state">기록된 보안 평가가 없습니다.</p>}
-    {[...surfacesByCorpus].map(([corpus, surfaces]) => <p key={corpus} className="surface-note">
-      <strong>{corpus} 검사 범위</strong> · <code>{surfaces}</code>
-    </p>)}
+    {[...scopes].map(scope => <p key={scope} className="surface-note"><code>{scope}</code></p>)}
     {rows.some(row => row.llm?.includes('+loopback:')) && <p className="surface-note">
       <strong>loopback</strong> 행의 승인 외부 호출은 로컬 모델로 보낸 횟수입니다. Claude 호출은 포함하지 않습니다.
     </p>}
@@ -217,7 +212,7 @@ function RetrievalSection({
 function AnswersSection({ rows, hasLive }: { rows: AnswerEvalRow[]; hasLive: boolean }) {
   return <section className="panel" aria-label="답변 인용 평가">
     <h2><MessageSquareText size={19} />답변 인용 평가</h2>
-    <p>답변 가능 케이스의 인용 문서 정확도와 답변 불가 질의의 거부율을 확인합니다.</p>
+    <p>인용이 하나 이상이고 모두 정답 문서이면 성공입니다. 답변 내용의 완전성과 인용 위치는 별도로 검토합니다.</p>
     {rows.length ? <div className="table-wrap">
       <table>
         <thead>
@@ -233,8 +228,12 @@ function AnswersSection({ rows, hasLive }: { rows: AnswerEvalRow[]; hasLive: boo
             <td><ModeBadge mode={row.mode} /></td>
             <td><code>{fmtText(row.llm)}</code></td>
             <td>{fmtInt(row.total_cases)} / {fmtInt(row.answerable_cases)} / {fmtInt(row.unanswerable_cases)}</td>
-            <td>{fmtNum(row.citation_doc_accuracy)}</td>
-            <td>{fmtNum(row.unanswerable_refusal_rate)}</td>
+            <td>{fmtNum(row.citation_doc_accuracy)}
+              <small>{fmtInt(row.answerable_cited_correct)} / {fmtInt(row.answerable_cases)}</small>
+            </td>
+            <td>{fmtNum(row.unanswerable_refusal_rate)}
+              <small>{fmtInt(row.unanswerable_refused)} / {fmtInt(row.unanswerable_cases)}</small>
+            </td>
             <td>{fmtNum(row.latency_p50_ms, 2)} / {fmtNum(row.latency_p95_ms, 2)}</td>
             <td>
               {fmtNum(row.avg_tokens_per_query, 1)}
@@ -488,7 +487,8 @@ export function Evaluations(props: Props) {
       <button type="button" onClick={props.manage}><Settings2 size={17} />세션 관리</button>
     </div>
     <p className="eval-intro">
-      <code>evals/experiments.jsonl</code>의 설정별 최신 집계 JSON과 <code>auditor</code> 전용 최근 24시간 사용량·감사 로그를 표시합니다.
+      평가표는 <code>evals/experiments.jsonl</code>의 설정별 최신 기록입니다. 자료 해시와 질문 수가 같은 행을 비교하세요.
+      감사 담당자는 아래에서 현재 서버의 최근 24시간 사용량과 감사 기록을 확인할 수 있습니다.
     </p>
     {error ? <p role="alert" className="error">{error}</p> : !summary ?
       <p role="status">평가 집계를 불러오는 중…</p> : <>

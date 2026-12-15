@@ -1,0 +1,11 @@
+# Only send inputs used by the API Dockerfile.
+**
+!Dockerfile
+!README.md
+!pyproject.toml
+!services/
+!services/api/
+!services/api/securenexus/
+!services/api/securenexus/**
+**/__pycache__
+**/*.pyc

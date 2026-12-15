@@ -16,11 +16,15 @@
 
 ## 5분 데모 (`DEMO_MODE=fake`, GPU·외부 키 불필요)
 
+처음 설치할 때는 이미지 빌드와 패키지 다운로드 시간이 추가로 든다. 아래 명령은 프로젝트 루트에서 같은 셸로 실행한다. **웹으로만 시연하면 1–2번 후 [세션 연결](#웹에서-세션-연결하기)로 이동한다.** 5–6번은 합성 데모 DB의 권한과 문서를 실제로 변경한다. 다른 자료가 들어 있는 DB에는 실행하지 않는다.
+
 ```bash
 # 1. PostgreSQL 16 + API 컨테이너 기동 (기본 DEMO_MODE=fake, EMBED_DIM=256)
 docker compose up -d --wait db
+docker compose build api
 docker compose run --rm api python -m securenexus.db init --mode fake
-docker compose up -d --build api
+docker compose up -d --wait api
+curl -fsS http://localhost:8000/healthz
 
 # 2. 처음 실행할 때 로컬 Python 3.12 가상환경과 데이터 생성 의존성 준비
 python3.12 -m venv .venv
@@ -35,24 +39,46 @@ DEV1_TOK=$(.venv/bin/python -m scripts.demo_token u_dev1)
 HR1_TOK=$(.venv/bin/python -m scripts.demo_token u_hr1)
 ADMIN_TOK=$(.venv/bin/python -m scripts.demo_token u_admin1)
 
-# 4. 같은 질문("2027년 연봉 조정 정책 HR_SAL_2027")에 대한 권한별 결과 비교
-curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $HR1_TOK" -H "Content-Type: application/json" -d '{"query":"2027년 연봉 조정 정책 HR_SAL_2027"}'
-curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"2027년 연봉 조정 정책 HR_SAL_2027"}'
+# 4. 같은 질문을 검색과 채팅에 보내고 문서 ID만 비교
+demo_read() {
+  DEMO_TOKEN="$1" .venv/bin/python - "$2" <<'PYTHON'
+import os, sys, httpx
+with httpx.Client(base_url="http://localhost:8000", trust_env=False) as client:
+    client.headers["Authorization"] = "Bearer " + os.environ["DEMO_TOKEN"]
+    for path, field, key in [("/v1/search", "query", "hits"), ("/v1/chat", "question", "citations")]:
+        response = client.post(path, json={field: sys.argv[1]})
+        response.raise_for_status()
+        print(key, [row["document_id"] for row in response.json()[key]])
+PYTHON
+}
+salary='2027년 연봉 조정 정책 HR_SAL_2027'
+demo_read "$HR1_TOK" "$salary"
+demo_read "$DEV1_TOK" "$salary"
 
-# 5. ACL 변경 전후에 같은 개발자 토큰으로 질문
-curl -s http://localhost:8000/v1/chat -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"question":"보스 X 전투 기획서 QUEST_BOSS_7701"}'
-# gdd_boss_x의 ACL을 HR만 허용하도록 교체
-curl -s -X PATCH http://localhost:8000/v1/documents/gdd_boss_x/acl -H "Authorization: Bearer $ADMIN_TOK" -H "Content-Type: application/json" -d '{"acl":[{"principal_type":"group","principal_id":"hr","effect":"allow"}]}'
-curl -s http://localhost:8000/v1/chat -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"question":"보스 X 전투 기획서 QUEST_BOSS_7701"}'
+# 5. 개발자 권한 회수 전후
+boss='보스 X 전투 기획서 QUEST_BOSS_7701'
+demo_read "$DEV1_TOK" "$boss"
+curl -fsS -w '\n' -X PATCH http://localhost:8000/v1/documents/gdd_boss_x/acl -H "Authorization: Bearer $ADMIN_TOK" -H "Content-Type: application/json" -d '{"acl":[{"principal_type":"group","principal_id":"hr","effect":"allow"}]}'
+demo_read "$DEV1_TOK" "$boss"
 
-# 6. 문서 삭제 전후에 같은 개발자 토큰으로 검색
-curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차"}'
-# manual_deploy_v2 삭제
-curl -s -X DELETE http://localhost:8000/v1/documents/manual_deploy_v2 -H "Authorization: Bearer $ADMIN_TOK"
-curl -s http://localhost:8000/v1/search -H "Authorization: Bearer $DEV1_TOK" -H "Content-Type: application/json" -d '{"query":"운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차"}'
+# 6. 배포 매뉴얼 v2 삭제 전후
+manual='운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차'
+demo_read "$DEV1_TOK" "$manual"
+curl -fsS -w '\n' -X DELETE http://localhost:8000/v1/documents/manual_deploy_v2 -H "Authorization: Bearer $ADMIN_TOK"
+demo_read "$DEV1_TOK" "$manual"
 ```
 
-ACL 변경 또는 삭제를 확인할 때는 대상 문서가 검색과 인용에서 빠졌는지 비교한다. 같은 사용자에게 허용된 다른 문서는 계속 반환될 수 있다.
+| 순서 | 확인할 결과 |
+|---|---|
+| 4. 역할 비교 | 인사 담당자만 `hr_salary_2027`을 검색하고 인용한다. 개발자에게도 다른 문서는 검색될 수 있다. |
+| 5. 권한 회수 | 같은 개발자 토큰에서 `gdd_boss_x`가 변경 전에는 검색과 인용에 있고 변경 직후에는 양쪽에서 빠진다. |
+| 6. 삭제 | `manual_deploy_v2`가 양쪽에서 빠진다. 여전히 읽을 수 있는 `manual_deploy_v1`이 검색되거나 인용될 수 있다. |
+
+**API 시연 뒤 웹으로 넘어가거나 다시 시연할 때** 같은 합성 시드를 재적재해 ACL과 삭제된 문서를 복원한다. 발급한 토큰이나 감사 기록을 지우는 명령은 아니다.
+
+```bash
+PYTHONPATH=services/api:. .venv/bin/python scripts/load_dataset.py --data datasets/out --embedder hash
+```
 
 ## 웹에서 세션 연결하기
 
@@ -86,6 +112,8 @@ npm --prefix apps/web run dev
 # 다른 터미널에서 데모 API(18154)를 바라보도록 웹 개발 서버 실행
 API_ORIGIN=http://127.0.0.1:18154 npm --prefix apps/web run dev
 ```
+
+일반 API에서 전환할 때는 기존 웹 개발 서버를 먼저 종료한다. 격리 서버는 별도 DB를 사용하므로 위 5–6번의 변경 내역과 감사 기록을 공유하지 않는다.
 
 세션 관리에서 `u_dev1`, `u_hr1`, `u_admin1` 토큰을 각각 연결한 뒤 **권한 변경 데모**로 이동하면 (1) 연봉 정책 역할별 결과 비교, (2) 같은 개발자 세션에서 `gdd_boss_x` ACL 회수 전후 비교, (3) 별도 확인 후 `manual_deploy_v2` 삭제 전후 및 `v1` 유지 확인을 순서대로 실행할 수 있다. **초기 시드 재적재**를 누르면 격리된 합성 데모 DB에만 고정 시드(`20261210`)를 다시 적재해 초기 상태로 되돌린다. 일반 API(`8000`)에 연결된 상태에서는 변경 조작을 차단한다.
 
@@ -144,6 +172,8 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. [새 질문 52개를 이용한 가중치 검증](docs/retrieval-experiments.md#독립-질문-비교)은 별도 옵션으로 실행한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [검색 함수](docs/retrieval-experiments.md#재정렬-비용-비교)와 [인증된 검색 API 지연](docs/retrieval-experiments.md#검색-api-지연-측정)은 각각 별도 임시 DB에서 측정한다. [선택적 재정렬 비교](docs/retrieval-experiments.md#선택적-재정렬-비교)는 고정된 로컬 모델로 상위 2~4개 문서의 순위와 응답 지연을 확인한다. 서비스 기본 설정에서는 재정렬을 생략한다.
 
 ## 평가 결과
+
+[시연 회귀 기록](docs/demo-regression.md)의 합성 자료 해시는 `4bc450813035`로 시작한다. 같은 해시의 모의 평가에서 혼합 검색 Recall@5는 0.977, 정답 문서 인용은 17/20, 근거 부족 거부는 6/6이었다. 화면 상단의 FAKE·LIVE는 연결된 API의 모드다. 평가표는 저장된 실험 기록을 보여 준다. 감사 담당자는 현재 서버의 채팅 실행 ID와 모델 사용량을 별도 표에서 확인할 수 있다.
 
 [평가 결과 표](docs/results.md)와 웹 대시보드 집계 JSON([apps/web/public/evaluations.json](apps/web/public/evaluations.json))은 [실험 기록](evals/experiments.jsonl)에서 [요약 스크립트](evals/summarize.py)로 함께 생성한다. 보안 평가의 검사 범위와 건수, 검색 방식별 지표·지연, 답변 인용 지표를 확인할 수 있다. [BGE-M3 검색 순위 전후 비교](docs/bge-m3-ranking.md)는 별도 기록이다. [로컬 생성 모델 평가와 재현 방법](docs/live-evaluation.md)에는 BGE-M3와 Ollama Qwen 2.5 14B로 측정한 인용·거부 결과와 [답변 가능 20건의 필수 내용과 근거 대조](docs/live-evaluation.md#a2-답변-완전성-검증)를 정리했다. 합성 질문에서 정답 문서 인용은 20/20, 답변 불가 거부는 6/6이었다. 보안 평가의 외부 경로도 로컬에 연결했다. Claude 호출과 사람의 독립 검토는 아직 진행하지 않았다.
 
