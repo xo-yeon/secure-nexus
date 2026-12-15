@@ -459,3 +459,29 @@ def test_search_timing_is_local_to_the_benchmark(api_env):
             )
         with pytest.raises(RuntimeError, match="Unauthorized result"):
             _measure(client, query, headers, set())
+
+
+@pytest.mark.db
+def test_server_owned_reranking_used_by_search_and_chat(api_env):
+    from securenexus.retrieval.selective import SelectiveReranker
+
+    headers = api_env["dev1_headers"]
+    query = "배포 승인 절차"
+    calls = []
+
+    def score(q, passages):
+        calls.append(passages)
+        return [0, 1]
+
+    baseline = api_env["client"].post("/v1/search", headers=headers,
+                                      json={"query": query, "reranker": True}).json()["hits"]
+    with SelectiveReranker(score, {2: 1}, always=True) as worker:
+        app = create_app(api_env["settings"], engine=api_env["engine"],
+                         private_llm=_GroundedFakeLLM(), reranker=worker)
+        with TestClient(app) as client:
+            result = client.post("/v1/search", headers=headers, json={"query": query})
+            assert result.json()["hits"] == baseline[::-1]
+            answer = client.post("/v1/chat", headers=headers, json={"question": query})
+            assert answer.json()["citations"][0]["document_id"] == baseline[-1]["document_id"]
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert [x.split("\n")[0] for x in calls[0]] == [hit["title"] for hit in baseline]

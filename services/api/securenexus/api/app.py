@@ -4,10 +4,11 @@ from datetime import datetime
 import hashlib
 import json
 import re
+from time import perf_counter
 from typing import Any, Literal
 import uuid
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
@@ -26,6 +27,7 @@ from securenexus.llm.gateway import (
     OpenAICompatibleClient,
     make_external_client,
 )
+from securenexus.retrieval.selective import SelectiveReranker
 from securenexus.retrieval.search import SearchObserver, SearchOptions, hybrid_search
 
 _DOC_BLOCK_RE = re.compile(r'<doc id="([^"]+)" location="([^"]*)">\n(.*?)\n</doc>', re.DOTALL)
@@ -135,6 +137,7 @@ def create_app(
     external_llm: LLMClient | None = _UNSET,
     search_options: SearchOptions = SearchOptions(),
     search_observer: SearchObserver | None = None,
+    reranker: SelectiveReranker | None = None,
     validate_db: bool = True,
 ) -> FastAPI:
     cfg = settings or get_settings()
@@ -152,6 +155,12 @@ def create_app(
         )
 
     app = FastAPI(title="SecureNexus API", version="0.1.0")
+
+    if reranker is not None:
+        @app.middleware("http")
+        async def mark_received(request: Request, call_next):
+            request.state.received = perf_counter()
+            return await call_next(request)
 
     def get_token(authorization: str | None = Header(default=None)) -> str:
         return _extract_bearer_token(authorization)
@@ -175,6 +184,7 @@ def create_app(
 
     @app.post("/v1/search")
     def search_endpoint(
+        request: Request,
         body: SearchRequest,
         token: str = Depends(get_token),
     ) -> dict[str, Any]:
@@ -188,6 +198,8 @@ def create_app(
                 k=body.k,
                 options=search_options,
                 on_stage=search_observer,
+                reranker=reranker,
+                received=getattr(request.state, "received", None),
                 audit_hook=lambda reason, doc_ids: record_audit(
                     session,
                     tenant_id=principal.tenant_id,
@@ -223,6 +235,7 @@ def create_app(
 
     @app.post("/v1/chat")
     def chat_endpoint(
+        request: Request,
         body: ChatRequest,
         token: str = Depends(get_token),
     ) -> dict[str, Any]:
@@ -246,6 +259,8 @@ def create_app(
                     embedder=resolved_embedder,
                     gateway=gateway,
                     search_options=search_options,
+                    reranker=reranker,
+                    received=getattr(request.state, "received", None),
                 )
             )
             out = graph.invoke(

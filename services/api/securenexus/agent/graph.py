@@ -14,6 +14,7 @@ from securenexus.embeddings.base import Embedder
 from securenexus.identity.auth import Principal
 from securenexus.llm.gateway import Gateway, RoutingDenied
 from securenexus.retrieval.rerank import Reranker
+from securenexus.retrieval.selective import SelectiveReranker
 from securenexus.retrieval.search import (
     Hit,
     SearchOptions,
@@ -41,9 +42,10 @@ class AgentDeps:
     session: Session
     embedder: Embedder
     gateway: Gateway
-    reranker: Reranker | None = None
+    reranker: Reranker | SelectiveReranker | None = None
     k: int = 5
     search_options: SearchOptions = field(default_factory=SearchOptions)
+    received: float | None = None
 
 
 def build_graph(deps: AgentDeps) -> CompiledStateGraph:
@@ -69,6 +71,7 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             k=deps.k,
             per_document=2,
             reranker=deps.reranker,
+            received=deps.received,
             options=deps.search_options,
             audit_hook=lambda reason, doc_ids: _audit_reauth(principal, reason, doc_ids),
         )

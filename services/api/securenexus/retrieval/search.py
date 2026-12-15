@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
+from time import perf_counter
 from typing import Literal
 
 from sqlalchemy import text
@@ -18,6 +19,7 @@ from securenexus.ingestion.pipeline import PolicyViolation
 from securenexus.policy.access import AclEntry, can_read
 from securenexus.policy.classification import Classification
 from securenexus.retrieval.rerank import Reranker
+from securenexus.retrieval.selective import SelectiveReranker
 
 RRF_K = 60
 SearchObserver = Callable[[Literal["search_start", "reauth_start", "reauth_done"]], None]
@@ -323,20 +325,33 @@ def _reauthorize_hits(
     return verified
 
 
+def _limit_chunks(hits: list[Hit], per_document: int) -> list[Hit]:
+    counts: Counter[str] = Counter()
+    selected: list[Hit] = []
+    for hit in hits:
+        if counts[hit.document_id] < per_document:
+            counts[hit.document_id] += 1
+            selected.append(hit)
+    return selected
+
+
 def hybrid_search(
     session: Session,
     principal: Principal,
     query: str,
     embedder: Embedder,
     k: int = 5,
-    reranker: Reranker | None = None,
+    reranker: Reranker | SelectiveReranker | None = None,
     options: SearchOptions = SearchOptions(),
     audit_hook: Callable[[str, list[str]], None] | None = None,
     *,
     per_document: int = 1,
     _before_reauth: Callable[[], None] | None = None,
     on_stage: SearchObserver | None = None,
+    received: float | None = None,
 ) -> list[Hit]:
+    if received is None:
+        received = perf_counter()
     vector_weight = keyword_weight = 1.0
     if options.fusion == "weighted":
         if options.legs != {"vector", "keyword"} or not 0 < options.alpha < 1:
@@ -387,12 +402,25 @@ def hybrid_search(
     ordered_ids = sorted(scores.keys(), key=lambda cid: (-scores[cid], cid))
     fused = [_row_to_hit(rows_by_chunk[cid], scores[cid]) for cid in ordered_ids]
 
-    if reranker is not None:
+    if reranker is not None and not isinstance(reranker, SelectiveReranker):
         fused = reranker.rerank(query, fused, len(fused))
 
     if identifiers:
         # Stable sort preserves reranker/RRF order within each match group.
         fused.sort(key=lambda hit: _priority(hit, identifiers))
+
+    if isinstance(reranker, SelectiveReranker):
+        # Freeze each document's original evidence before moving representatives.
+        # Keep every document for reauthorization and backfill, including beyond k.
+        fused = _limit_chunks(fused, per_document)
+        agreed = bool(
+            vec_rows and kw_rows and fused
+            and vec_rows[0]["document_id"] == kw_rows[0]["document_id"] == fused[0].document_id
+        )
+        fused = reranker.reorder(
+            query, fused, received=received, agreed=agreed,
+            priority=lambda h: _priority(h, identifiers) if identifiers else (1, 0),
+        )
 
     if _before_reauth is not None:
         _before_reauth()
@@ -402,16 +430,7 @@ def hybrid_search(
     verified = _reauthorize_hits(session, principal, fused, audit_hook)
     if on_stage is not None:
         on_stage("reauth_done")
-    counts: Counter[str] = Counter()
-    selected: list[Hit] = []
-    for hit in verified:
-        if counts[hit.document_id] >= per_document:
-            continue
-        counts[hit.document_id] += 1
-        selected.append(hit)
-        if len(selected) == k:
-            break
-    return selected
+    return _limit_chunks(verified, per_document)[:k]
 
 
 def vector_search(
