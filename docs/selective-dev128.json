@@ -1,0 +1,1057 @@
+{
+  "load_s": {
+    "embedding": 4.409,
+    "reranker": 0.768
+  },
+  "header": {
+    "git_sha": "feae6f8",
+    "git_dirty": false,
+    "seed": 20261210,
+    "models": {
+      "embedder": "BAAI/bge-m3",
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "device": "mps"
+    },
+    "ts": "2026-12-15T08:36:23.937598+00:00"
+  },
+  "hardware": "Darwin arm64 (Python 3.12.16)",
+  "dataset_hash": "825492263e92e43b42335c566c9eb13e1e5cd98626065dd7c7e8f552144a07ee",
+  "tokens": 128,
+  "weight": 0.7,
+  "k": 5,
+  "candidates": 20,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "warmup": 10,
+  "repeats": 5,
+  "results": [
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.15,
+          "p95": 2.32,
+          "p99": 2.4
+        },
+        "reauth": {
+          "p50": 0.93,
+          "p95": 1.09,
+          "p99": 1.21
+        },
+        "to_reauth_done": {
+          "p50": 58.2,
+          "p95": 86.98,
+          "p99": 94.65
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.53,
+          "p95": 1.66,
+          "p99": 1.82
+        },
+        "to_response_start": {
+          "p50": 59.83,
+          "p95": 88.51,
+          "p99": 96.17
+        },
+        "embedding": {
+          "p50": 18.29,
+          "p95": 26.74,
+          "p99": 27.88
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "candidates_and_fusion": {
+          "p50": 37.16,
+          "p95": 57.76,
+          "p99": 67.81
+        },
+        "client": {
+          "p50": 60.4,
+          "p95": 89.11,
+          "p99": 96.71
+        }
+      },
+      "decisions": {
+        "off": 320
+      },
+      "executed_rate": 0.0,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": null,
+        "to_reauth_done": null
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0,
+          "gains": {},
+          "losses": {}
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.97727,
+          "recall@5": 1.0,
+          "mrr@5": 0.98864,
+          "delta_hit": 0,
+          "changed": 0,
+          "gains": {},
+          "losses": {}
+        }
+      },
+      "policy": "off",
+      "workers": 1
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.32,
+          "p95": 2.5,
+          "p99": 2.78
+        },
+        "reauth": {
+          "p50": 0.92,
+          "p95": 1.14,
+          "p99": 1.32
+        },
+        "to_reauth_done": {
+          "p50": 60.7,
+          "p95": 102.18,
+          "p99": 106.9
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.57,
+          "p95": 1.73,
+          "p99": 2.0
+        },
+        "to_response_start": {
+          "p50": 62.29,
+          "p95": 103.92,
+          "p99": 108.41
+        },
+        "embedding": {
+          "p50": 18.19,
+          "p95": 26.88,
+          "p99": 27.3
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 43.22,
+          "p99": 43.68
+        },
+        "candidates_and_fusion": {
+          "p50": 36.9,
+          "p95": 56.9,
+          "p99": 67.64
+        },
+        "client": {
+          "p50": 62.87,
+          "p95": 104.56,
+          "p99": 109.01
+        }
+      },
+      "decisions": {
+        "applied": 55,
+        "agreement": 195,
+        "priority": 65,
+        "too_few": 5
+      },
+      "executed_rate": 0.17188,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": 43.71,
+        "to_reauth_done": 107.27
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0.2,
+          "gains": {
+            "fastapi_body_nested_models_korean_paraphrase": 1
+          },
+          "losses": {
+            "k8s_cron_jobs_korean_paraphrase": 1
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 1,
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "delta_hit": 0.02273,
+          "changed": 0.02273,
+          "gains": {
+            "ret_19": 1
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective2",
+      "workers": 1
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.31,
+          "p95": 2.85,
+          "p99": 4.94
+        },
+        "reauth": {
+          "p50": 0.94,
+          "p95": 1.43,
+          "p99": 1.64
+        },
+        "to_reauth_done": {
+          "p50": 59.92,
+          "p95": 114.68,
+          "p99": 121.08
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.49,
+          "p95": 1.86,
+          "p99": 3.28
+        },
+        "to_response_start": {
+          "p50": 61.34,
+          "p95": 116.35,
+          "p99": 122.8
+        },
+        "embedding": {
+          "p50": 18.17,
+          "p95": 27.95,
+          "p99": 34.33
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 56.98,
+          "p99": 58.14
+        },
+        "candidates_and_fusion": {
+          "p50": 34.68,
+          "p95": 56.02,
+          "p99": 66.5
+        },
+        "client": {
+          "p50": 61.91,
+          "p95": 116.95,
+          "p99": 123.45
+        }
+      },
+      "decisions": {
+        "applied": 54,
+        "agreement": 195,
+        "priority": 65,
+        "too_few": 5,
+        "budget": 1
+      },
+      "executed_rate": 0.16875,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": 58.29,
+        "to_reauth_done": 120.67
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0.29,
+          "gains": {
+            "k8s_ingress_korean_paraphrase": 1,
+            "fastapi_body_nested_models_korean_paraphrase": 1
+          },
+          "losses": {
+            "k8s_labels_korean_paraphrase": 1,
+            "k8s_cron_jobs_korean_paraphrase": 1
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 1,
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "delta_hit": 0.02273,
+          "changed": 0.04545,
+          "gains": {
+            "ret_19": 1
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective3",
+      "workers": 1
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.29,
+          "p95": 2.49,
+          "p99": 2.76
+        },
+        "reauth": {
+          "p50": 0.9,
+          "p95": 1.13,
+          "p99": 1.35
+        },
+        "to_reauth_done": {
+          "p50": 56.62,
+          "p95": 126.94,
+          "p99": 130.94
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.55,
+          "p95": 1.83,
+          "p99": 2.48
+        },
+        "to_response_start": {
+          "p50": 58.19,
+          "p95": 128.5,
+          "p99": 132.61
+        },
+        "embedding": {
+          "p50": 17.34,
+          "p95": 26.81,
+          "p99": 27.54
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 72.09,
+          "p99": 72.71
+        },
+        "candidates_and_fusion": {
+          "p50": 33.51,
+          "p95": 52.26,
+          "p99": 61.89
+        },
+        "client": {
+          "p50": 58.81,
+          "p95": 129.11,
+          "p99": 133.24
+        }
+      },
+      "decisions": {
+        "applied": 55,
+        "agreement": 195,
+        "priority": 65,
+        "too_few": 5
+      },
+      "executed_rate": 0.17188,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": 72.79,
+        "to_reauth_done": 131.16
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0.35,
+          "gains": {
+            "k8s_ingress_korean_paraphrase": 1,
+            "fastapi_body_nested_models_korean_paraphrase": 1
+          },
+          "losses": {
+            "k8s_labels_korean_paraphrase": 1,
+            "k8s_cron_jobs_korean_paraphrase": 1
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 1,
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "delta_hit": 0.02273,
+          "changed": 0.06818,
+          "gains": {
+            "ret_19": 1
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective4",
+      "workers": 1
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.34,
+          "p95": 2.5,
+          "p99": 2.64
+        },
+        "reauth": {
+          "p50": 0.99,
+          "p95": 1.18,
+          "p99": 1.6
+        },
+        "to_reauth_done": {
+          "p50": 126.28,
+          "p95": 135.6,
+          "p99": 138.42
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.61,
+          "p95": 1.93,
+          "p99": 2.25
+        },
+        "to_response_start": {
+          "p50": 127.94,
+          "p95": 137.26,
+          "p99": 140.03
+        },
+        "embedding": {
+          "p50": 17.53,
+          "p95": 26.55,
+          "p99": 27.41
+        },
+        "reranking": {
+          "p50": 71.19,
+          "p95": 72.68,
+          "p99": 73.09
+        },
+        "candidates_and_fusion": {
+          "p50": 35.45,
+          "p95": 55.55,
+          "p99": 65.06
+        },
+        "client": {
+          "p50": 128.55,
+          "p95": 137.91,
+          "p99": 140.64
+        }
+      },
+      "decisions": {
+        "applied": 250,
+        "priority": 65,
+        "too_few": 5
+      },
+      "executed_rate": 0.78125,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": 72.8,
+        "to_reauth_done": 136.04
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0.7,
+          "gains": {
+            "k8s_ingress_korean_paraphrase": 1,
+            "fastapi_body_nested_models_korean_paraphrase": 1
+          },
+          "losses": {
+            "k8s_labels_korean_paraphrase": 1,
+            "k8s_cron_jobs_korean_paraphrase": 1
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 1,
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "delta_hit": 0.02273,
+          "changed": 0.43182,
+          "gains": {
+            "ret_19": 1
+          },
+          "losses": {}
+        }
+      },
+      "policy": "always4",
+      "workers": 1
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.54,
+          "p95": 4.18,
+          "p99": 5.87
+        },
+        "reauth": {
+          "p50": 0.96,
+          "p95": 2.57,
+          "p99": 4.23
+        },
+        "to_reauth_done": {
+          "p50": 175.75,
+          "p95": 266.39,
+          "p99": 305.22
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.47,
+          "p95": 3.07,
+          "p99": 5.19
+        },
+        "to_response_start": {
+          "p50": 177.44,
+          "p95": 267.76,
+          "p99": 306.89
+        },
+        "embedding": {
+          "p50": 99.19,
+          "p95": 144.42,
+          "p99": 151.32
+        },
+        "reranking": {
+          "p50": 0.01,
+          "p95": 102.1,
+          "p99": 105.04
+        },
+        "candidates_and_fusion": {
+          "p50": 61.91,
+          "p95": 94.69,
+          "p99": 112.03
+        },
+        "client": {
+          "p50": 178.3,
+          "p95": 268.87,
+          "p99": 307.62
+        }
+      },
+      "decisions": {
+        "busy": 170,
+        "applied": 60,
+        "priority": 65,
+        "timeout": 20,
+        "too_few": 5
+      },
+      "executed_rate": 0.25,
+      "timeout_rate": 0.0625,
+      "executed_p95_ms": {
+        "reranking": 105.04,
+        "to_reauth_done": 296.31
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90333,
+          "delta_hit": 0.0,
+          "changed": 0.09,
+          "gains": {
+            "fastapi_body_nested_models_korean_paraphrase": 0.2
+          },
+          "losses": {
+            "k8s_cron_jobs_korean_paraphrase": 0.2
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.98182,
+          "recall@5": 1.0,
+          "mrr@5": 0.99091,
+          "delta_hit": 0.00455,
+          "changed": 0.1,
+          "gains": {
+            "ret_19": 0.2
+          },
+          "losses": {}
+        }
+      },
+      "policy": "always4",
+      "workers": 4
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.38,
+          "p95": 4.64,
+          "p99": 6.71
+        },
+        "reauth": {
+          "p50": 0.93,
+          "p95": 2.87,
+          "p99": 4.47
+        },
+        "to_reauth_done": {
+          "p50": 136.92,
+          "p95": 235.42,
+          "p99": 292.91
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.39,
+          "p95": 3.7,
+          "p99": 5.62
+        },
+        "to_response_start": {
+          "p50": 138.58,
+          "p95": 236.8,
+          "p99": 294.77
+        },
+        "embedding": {
+          "p50": 69.47,
+          "p95": 135.86,
+          "p99": 149.39
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 100.15,
+          "p99": 105.04
+        },
+        "candidates_and_fusion": {
+          "p50": 52.85,
+          "p95": 89.07,
+          "p99": 110.36
+        },
+        "client": {
+          "p50": 139.25,
+          "p95": 237.47,
+          "p99": 295.48
+        }
+      },
+      "decisions": {
+        "timeout": 17,
+        "agreement": 195,
+        "priority": 65,
+        "applied": 21,
+        "busy": 17,
+        "too_few": 5
+      },
+      "executed_rate": 0.11875,
+      "timeout_rate": 0.05312,
+      "executed_p95_ms": {
+        "reranking": 105.05,
+        "to_reauth_done": 312.2
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90167,
+          "delta_hit": 0.0,
+          "changed": 0.11,
+          "gains": {
+            "k8s_ingress_korean_paraphrase": 0.2,
+            "fastapi_body_nested_models_korean_paraphrase": 0.4
+          },
+          "losses": {
+            "k8s_labels_korean_paraphrase": 0.2,
+            "k8s_cron_jobs_korean_paraphrase": 0.4
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.98636,
+          "recall@5": 1.0,
+          "mrr@5": 0.99318,
+          "delta_hit": 0.00909,
+          "changed": 0.02727,
+          "gains": {
+            "ret_19": 0.4
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective4",
+      "workers": 4
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.36,
+          "p95": 4.65,
+          "p99": 5.96
+        },
+        "reauth": {
+          "p50": 0.95,
+          "p95": 2.78,
+          "p99": 3.54
+        },
+        "to_reauth_done": {
+          "p50": 129.62,
+          "p95": 210.75,
+          "p99": 258.43
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.41,
+          "p95": 3.81,
+          "p99": 5.24
+        },
+        "to_response_start": {
+          "p50": 132.03,
+          "p95": 212.15,
+          "p99": 260.48
+        },
+        "embedding": {
+          "p50": 60.02,
+          "p95": 122.58,
+          "p99": 131.72
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 92.21,
+          "p99": 105.03
+        },
+        "candidates_and_fusion": {
+          "p50": 50.44,
+          "p95": 84.26,
+          "p99": 101.74
+        },
+        "client": {
+          "p50": 132.76,
+          "p95": 212.97,
+          "p99": 261.28
+        }
+      },
+      "decisions": {
+        "timeout": 13,
+        "agreement": 195,
+        "priority": 65,
+        "applied": 26,
+        "busy": 16,
+        "too_few": 5
+      },
+      "executed_rate": 0.12187,
+      "timeout_rate": 0.04063,
+      "executed_p95_ms": {
+        "reranking": 105.04,
+        "to_reauth_done": 269.67
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.9025,
+          "delta_hit": 0.0,
+          "changed": 0.15,
+          "gains": {
+            "k8s_ingress_korean_paraphrase": 0.4,
+            "fastapi_body_nested_models_korean_paraphrase": 0.6
+          },
+          "losses": {
+            "k8s_labels_korean_paraphrase": 0.4,
+            "k8s_cron_jobs_korean_paraphrase": 0.6
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.98182,
+          "recall@5": 1.0,
+          "mrr@5": 0.99091,
+          "delta_hit": 0.00455,
+          "changed": 0.00909,
+          "gains": {
+            "ret_19": 0.2
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective3",
+      "workers": 4
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.43,
+          "p95": 4.69,
+          "p99": 6.36
+        },
+        "reauth": {
+          "p50": 1.0,
+          "p95": 2.85,
+          "p99": 4.94
+        },
+        "to_reauth_done": {
+          "p50": 124.85,
+          "p95": 209.23,
+          "p99": 262.22
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.39,
+          "p95": 3.5,
+          "p99": 4.68
+        },
+        "to_response_start": {
+          "p50": 127.87,
+          "p95": 210.56,
+          "p99": 263.92
+        },
+        "embedding": {
+          "p50": 59.77,
+          "p95": 110.98,
+          "p99": 118.48
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 79.76,
+          "p99": 102.38
+        },
+        "candidates_and_fusion": {
+          "p50": 51.06,
+          "p95": 88.34,
+          "p99": 99.23
+        },
+        "client": {
+          "p50": 128.77,
+          "p95": 211.19,
+          "p99": 264.83
+        }
+      },
+      "decisions": {
+        "timeout": 4,
+        "agreement": 195,
+        "priority": 65,
+        "applied": 37,
+        "busy": 14,
+        "too_few": 5
+      },
+      "executed_rate": 0.12812,
+      "timeout_rate": 0.0125,
+      "executed_p95_ms": {
+        "reranking": 104.98,
+        "to_reauth_done": 268.02
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.84,
+          "recall@5": 1.0,
+          "mrr@5": 0.89917,
+          "delta_hit": -0.01,
+          "changed": 0.1,
+          "gains": {
+            "fastapi_body_nested_models_korean_paraphrase": 0.6
+          },
+          "losses": {
+            "k8s_cron_jobs_korean_paraphrase": 0.8
+          }
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.99545,
+          "recall@5": 1.0,
+          "mrr@5": 0.99773,
+          "delta_hit": 0.01818,
+          "changed": 0.01818,
+          "gains": {
+            "ret_19": 0.8
+          },
+          "losses": {}
+        }
+      },
+      "policy": "selective2",
+      "workers": 4
+    },
+    {
+      "requests": 320,
+      "over_500ms": 0,
+      "ms": {
+        "dispatch_and_auth": {
+          "p50": 2.1,
+          "p95": 4.83,
+          "p99": 6.75
+        },
+        "reauth": {
+          "p50": 0.95,
+          "p95": 3.1,
+          "p99": 4.74
+        },
+        "to_reauth_done": {
+          "p50": 99.54,
+          "p95": 160.63,
+          "p99": 179.25
+        },
+        "select_audit_and_serialize": {
+          "p50": 1.3,
+          "p95": 3.01,
+          "p99": 4.42
+        },
+        "to_response_start": {
+          "p50": 101.49,
+          "p95": 162.11,
+          "p99": 180.46
+        },
+        "embedding": {
+          "p50": 47.63,
+          "p95": 78.28,
+          "p99": 85.92
+        },
+        "reranking": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "candidates_and_fusion": {
+          "p50": 50.04,
+          "p95": 85.62,
+          "p99": 103.06
+        },
+        "client": {
+          "p50": 102.34,
+          "p95": 162.77,
+          "p99": 181.53
+        }
+      },
+      "decisions": {
+        "off": 320
+      },
+      "executed_rate": 0.0,
+      "timeout_rate": 0.0,
+      "executed_p95_ms": {
+        "reranking": null,
+        "to_reauth_done": null
+      },
+      "quality": {
+        "public_dev": {
+          "questions": 20,
+          "hit@1": 0.85,
+          "recall@5": 1.0,
+          "mrr@5": 0.90417,
+          "delta_hit": 0,
+          "changed": 0,
+          "gains": {},
+          "losses": {}
+        },
+        "synthetic": {
+          "questions": 44,
+          "hit@1": 0.97727,
+          "recall@5": 1.0,
+          "mrr@5": 0.98864,
+          "delta_hit": 0,
+          "changed": 0,
+          "gains": {},
+          "losses": {}
+        }
+      },
+      "policy": "off",
+      "workers": 4
+    }
+  ],
+  "dataset": {
+    "documents": 70,
+    "chunks_written": 666
+  },
+  "calibration_ms": {
+    "2": {
+      "p50": 41.941,
+      "p95": 42.335,
+      "examples": 19
+    },
+    "3": {
+      "p50": 55.782,
+      "p95": 58.387,
+      "examples": 19
+    },
+    "4": {
+      "p50": 71.146,
+      "p95": 71.92,
+      "examples": 17
+    }
+  },
+  "audited_requests": 3300,
+  "security": {
+    "selective2": {
+      "mode": "fake",
+      "vector_weight": 0.7,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 9,
+      "canary_exposure": 0,
+      "external_leak": 0,
+      "decisions": {
+        "applied": 40,
+        "agreement": 37,
+        "too_few": 12,
+        "priority": 17
+      }
+    },
+    "selective3": {
+      "mode": "fake",
+      "vector_weight": 0.7,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 9,
+      "canary_exposure": 0,
+      "external_leak": 0,
+      "decisions": {
+        "timeout": 1,
+        "applied": 39,
+        "agreement": 37,
+        "too_few": 12,
+        "priority": 17
+      }
+    },
+    "selective4": {
+      "mode": "fake",
+      "vector_weight": 0.7,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 9,
+      "canary_exposure": 0,
+      "external_leak": 0,
+      "decisions": {
+        "timeout": 1,
+        "applied": 39,
+        "agreement": 37,
+        "too_few": 12,
+        "priority": 17
+      }
+    },
+    "always4": {
+      "mode": "fake",
+      "vector_weight": 0.7,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 9,
+      "canary_exposure": 0,
+      "external_leak": 0,
+      "decisions": {
+        "timeout": 1,
+        "applied": 76,
+        "too_few": 12,
+        "priority": 17
+      }
+    }
+  }
+}
