@@ -8,7 +8,7 @@
 
 ## 현재 상태
 
-2026-12-15 기준 `39cc4dd`의 [GitHub Actions CI #2](https://github.com/xo-yeon/secure-nexus/actions/runs/48946569439)와 로컬 합성 데모 회귀 검증이 통과했다. 이후 `548b86c`에서 [CI](../.github/workflows/ci.yml)에 모의 답변 평가를 추가했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
+2026-12-15 기준 `39cc4dd`의 [GitHub Actions CI #2](https://github.com/xo-yeon/secure-nexus/actions/runs/48946569439)와 로컬 합성 데모 회귀 검증이 통과했다. 이후 모의 답변 평가를 포함한 `e575edb`의 [원격 CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49450450398)도 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
 | 범위 | 확인한 내용 | 남은 일 |
 |---|---|---|
@@ -16,20 +16,20 @@
 | [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결 및 새 체크아웃 시연 절차 검증 | 실기기·브라우저에서 실제 모델과의 대화 확인 |
 | [데이터](../datasets/public/README.md) | 기본 데모는 합성 50개. 실험은 한국어 Kubernetes 10개와 FastAPI 10개를 더한 70개 | 장문 PDF·Word와 비개발 업무 표본 보강 |
 | [임베딩·청킹](retrieval-experiments.md) | Hash와 로컬 BGE-M3 각각 5조건 × 3방식 측정. 혼합 검색 개발 후보 400/150, 기본값 800/150 유지 | 독립 질문으로 400/150과 비용이 낮은 800/0 등 재검증 |
-| [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 식별자 우선순위 → 권한 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개 | 혼동하기 쉬운 식별자 쌍으로 추가 검증 |
+| [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 식별자 우선순위 → 권한 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개 | [새 식별자 6쌍](../datasets/holdout/identifiers.jsonl) 측정 |
 | [선택적 재정렬](search-ranking.md) | 설계 및 [기본·가중 RRF 비교](retrieval-experiments.md#재정렬-비용-비교) 완료. 벡터 0.7에서 첫 정답 58/64 → 60/64 | 독립 질문 확인 후 상위 2~4개 실험 |
 
 실행 안내와 권한 회수 시연은 [README](../README.md#demo), 현재 동작은 [흐름 문서](flow.md)에 정리했다. 완료된 Task 1–13의 전달 지시는 [초기 작업 프롬프트](anti-prompts.md)에 있다.
 
 ## 다음 작업을 고를 때
 
-[작업 규칙](../AGENTS.md)에 따라 각 작업을 마칠 때 검증과 문서 갱신 후 해당 변경분을 커밋하고 푸시한다. 다음 개발 작업은 독립 질문으로 검색 설정을 비교하는 것이다.
+[작업 규칙](../AGENTS.md)에 따라 각 작업을 마칠 때 검증과 문서 갱신 후 해당 변경분을 커밋하고 푸시한다. [새 질문 52개와 측정 방법](retrieval-experiments.md#독립-질문-비교)을 고정했다. 다음은 이 버전에서 BGE-M3 비교를 실행한다.
 
 **답변 품질**은 [고정 표본 검토](live-evaluation.md)에서 보상 종류를 빠뜨린 `ans_09`를 포함해 내용 완전성을 따로 평가한다. [합성 생성기](../datasets/synthetic/generate.py)의 기존 24문항을 유지하고 2개를 추가해 답변 가능 20건·불가 6건으로 [설계 목표](superpowers/specs/2026-12-10-secure-nexus-design.md)를 충족했다. 정답 문서를 인용한 비율만으로 내용의 정확성·완전성을 판단하지 않는다.
 
 [2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)와 [추가 청킹 전략](../services/api/securenexus/ingestion/chunker.py)은 코드에서 미구현으로 확인했다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
 
-**다음 검색 실험**은 새 독립 질문과 혼동하기 쉬운 식별자 쌍을 먼저 확보하고 기본 RRF와 벡터 0.7을 비교한다. [구간별 측정](rrf-benchmark.json)은 800/150과 후보 각 20개에서 검색 함수를 2,560회 실행한 결과다. 동시성 1·4 모두 합성 1개, 공개 dev 1개 개선으로 기본값을 유지한다. 서버 전체 응답 시간과 [선택적 재정렬](search-ranking.md)은 미측정이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
+**다음 검색 실험**은 기존 문서에 대한 새 질문 40개와 혼동하기 쉬운 식별자 질문 12개에서 기본 RRF와 벡터 0.7을 비교한다. [구간별 측정](rrf-benchmark.json)은 800/150과 후보 각 20개에서 검색 함수를 2,560회 실행한 결과다. 동시성 1·4 모두 합성 1개, 공개 dev 1개 개선으로 기본값을 유지한다. 서버 전체 응답 시간과 [선택적 재정렬](search-ranking.md)은 미측정이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
@@ -71,3 +71,4 @@
 | 2026-12-15 | 가중 RRF 구현·측정 완료 | [순위 옵션](../services/api/securenexus/retrieval/search.py), [측정 도구](../evals/benchmark_rrf.py), [기록](rrf-benchmark.json) 추가. Hash 1회 반복 예행 후 BGE-M3 64문항 × 5회 × 4조건 × 동시성 2종, 0.5 기본 순위 일치 및 0.7 첫 정답 2개 개선 | 기본값 유지. 독립 질문과 서버 지연 검증 후 선택적 재정렬 |
 | 2026-12-15 | 가중치별 보안·집계·웹 회귀 완료 | 혼합 BGE-M3 + fake 0.3·0.5·0.7 각각 42+22건 위반·오류·정상 거부 0건. `.venv/bin/python -m pytest -m "not live" -q` 162개 통과. `.venv/bin/python -m evals.summarize`로 [결과 표](results.md)와 [웹 JSON](../apps/web/public/evaluations.json) 재생성·재출력 일치, 타입 검사·빌드 포함 Chrome 통합 19개 통과. 문서 링크·수치·`git diff --check` 확인 | 가중 설정의 실제 생성 모델 검증·원격 CI·실기기 미실행. 다음은 독립 질문 검증 |
 | 2026-12-15 | 작업별 커밋·푸시 규칙 반영 완료 | [작업 규칙](../AGENTS.md) 갱신. 직전 평가·검색 변경을 `548b86c`로 분리했다. 집계 파일 2개 재생성 일치, 문서 링크와 스테이징 변경 검사 통과 | 이번에는 로컬 모델·전체 테스트를 다시 실행하지 않았다. 다음은 독립 질문 검증 |
+| 2026-12-15 | 독립 검색 평가 준비 완료 | [문항·측정 기준](retrieval-experiments.md#독립-질문-비교), [검사 코드](../evals/rrf_holdout.py), [비교 옵션](../evals/benchmark_rrf.py), [테스트](../tests/evals/test_rrf_holdout.py) 추가. 새 혼합본에서 52문항 중복·근거·권한 사전 검사와 격리 DB 비실측 Python 166개 통과. [README](../README.md)와 로컬 링크 확인 | 측정 전 고정 단계. 공개 문서 자체는 기존 자료다. 커밋 후 BGE-M3 기본·0.7 측정부터 재개 |

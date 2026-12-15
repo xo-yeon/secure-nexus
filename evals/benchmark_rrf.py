@@ -11,6 +11,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from evals.common import dataset_hash, mrr, percentile, read_jsonl, recall_at_k, report_header
+from evals.rrf_holdout import FIXTURES, load_identifiers, prepare_holdout
 from evals.run_retrieval import _build_principals, _summarize_subset
 from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
@@ -47,12 +48,22 @@ def _summarize(samples, baseline):
     }
 
 
-def benchmark(data: Path, model: str, repeats: int):
-    queries = [q for q in read_jsonl(data / "golden/retrieval.jsonl") if q.get("split", "dev") == "dev"]
+def benchmark(data: Path, model: str, repeats: int, *, holdout: bool = False):
+    principals = _build_principals(json.loads((data / "org.json").read_text()))
+    allowed = None
+    if holdout:
+        queries, allowed = prepare_holdout(data, principals)
+        weights = (None, 0.7)
+        groups = {q["id"]: "identifiers" if q["query_type"] == "id_query" else "public_holdout"
+                  for q in queries}
+    else:
+        queries = [q for q in read_jsonl(data / "golden/retrieval.jsonl")
+                   if q.get("split", "dev") == "dev"]
+        weights = (None, 0.3, 0.5, 0.7)
+        groups = {q["id"]: "public_dev" if "split" in q else "synthetic" for q in queries}
     if repeats < 1 or not queries or len({q["id"] for q in queries}) != len(queries):
         raise ValueError("Require positive repeats and unique query IDs")
     seed = json.loads((data / "manifest.json").read_text())["seed"]
-    principals = _build_principals(json.loads((data / "org.json").read_text()))
     embedder = BgeM3Embedder() if model == "bge-m3" else HashEmbedder()
     lock = Lock()
     cfg = Settings()
@@ -79,6 +90,10 @@ def benchmark(data: Path, model: str, repeats: int):
         }
         with session_scope(engine) as session:
             report["dataset"] = load_dataset(session, data, embedder, cfg, max_chars=800, overlap=150)
+
+            if holdout:
+                report["holdout_hash"] = dataset_hash(FIXTURES)
+                load_identifiers(session, queries, embedder, cfg, report["dataset"])
 
         def measure(q):
             class TimedEmbedder:
@@ -108,14 +123,18 @@ def benchmark(data: Path, model: str, repeats: int):
                 total = (perf_counter() - start_query) * 1000
             timing["reauth_and_select"] = total - sum(timing.values())
             timing["total"] = total
-            return (q["id"], [h.document_id for h in hits], timing,
+            ranked = [h.document_id for h in hits]
+            if allowed is not None and not allowed[q["user"]].issuperset(ranked):
+                raise RuntimeError(f"Unauthorized result for {q['id']}")
+            return (q["id"], ranked, timing,
                     set(q["relevant_doc_ids"]), q.get("query_type", ""))
 
+        reference = {}
         for workers in (1, 4):
             order = queries * repeats
             Random(seed).shuffle(order)
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                for weight in (None, 0.3, 0.5, 0.7):
+                for weight in weights:
                     options = SearchOptions() if weight is None else SearchOptions(fusion="weighted", alpha=weight)
                     list(pool.map(measure, (order * report["warmup"])[:report["warmup"]]))
                     samples = list(pool.map(measure, order))
@@ -124,10 +143,19 @@ def benchmark(data: Path, model: str, repeats: int):
                     if weight == 0.5 and any(r[1] != baseline[r[0]] for r in samples):
                         raise RuntimeError("Equal weights changed default ranks")
                     result = {"workers": workers, "weight": weight}
-                    for group, public in (("synthetic", False), ("public_dev", True)):
-                        subset = [row for row, q in zip(samples, order, strict=True) if ("split" in q) == public]
-                        if subset:
-                            result[group] = _summarize(subset, baseline)
+                    ranks = {key: docs for key, docs, *_ in samples}
+                    if reference.setdefault(weight, ranks) != ranks:
+                        raise RuntimeError("Rankings changed across worker counts")
+                    for group in sorted(set(groups.values())):
+                        subset = [r for r in samples if groups[r[0]] == group]
+                        result[group] = _summarize(subset, baseline)
+                    if holdout and workers == 1:
+                        # One relevant document per question. Null means absent from the top five.
+                        result["gold_rank"] = {
+                            q["id"]: next((i for i, doc in enumerate(ranks[q["id"]], 1)
+                                           if doc in q["relevant_doc_ids"]), None)
+                            for q in queries
+                        }
                     report["results"].append(result)
                     print(f"workers={workers} weight={weight} requests={len(samples)}", flush=True)
         return report
@@ -140,8 +168,10 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, default=Path("datasets/mixed"))
     parser.add_argument("--embedder", choices=["hash", "bge-m3"], default="bge-m3")
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--holdout", action="store_true",
+                        help="Compare default vs 0.7 on fresh questions and identifier pairs only")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    result = benchmark(args.data, args.embedder, args.repeats)
+    result = benchmark(args.data, args.embedder, args.repeats, holdout=args.holdout)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
