@@ -104,7 +104,7 @@ def test_weighted_rrf_ranks_and_equal_weight_equivalence(monkeypatch):
 
     rows = [
         dict(chunk_id=cid, document_id=cid, title=cid, location="", text="",
-             classification="internal", version=1, updated_at=datetime.now(timezone.utc))
+             classification="internal", version=1, family_id=None, is_latest=True, updated_at=datetime.now(timezone.utc))
         for cid in ("a", "b")
     ]
     monkeypatch.setattr(search, "_fetch_vector_candidates", lambda *args: rows)

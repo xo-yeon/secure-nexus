@@ -618,3 +618,43 @@ def test_simultaneous_first_ingestion_uses_one_representative(api_env):
     root, = [doc for doc, result in results.items() if result.chunks]
     copy, = [doc for doc, result in results.items() if not result.chunks]
     assert results[copy].duplicate_of == root
+
+
+@pytest.mark.db
+def test_version_order_and_citation_follow_visible_family(api_env):
+    client, cfg = api_env["client"], api_env["settings"]
+    dev, admin = api_env["dev1_headers"], api_env["admin_headers"]
+    hr = {"Authorization": f"Bearer {issue_dev_token('u_hr1', 'acme_games', cfg.jwt_secret)}"}
+    with session_scope(api_env["engine"]) as session:
+        for version in (1, 2):
+            groups = ["dev", "hr"] if version == 1 else ["hr"]
+            ingest_document(
+                session, doc_id=f"guide_{version}", tenant_id="acme_games", title="배포 승인",
+                classification=Classification.INTERNAL,
+                acl=[AclEntry("group", g, "allow") for g in groups], source_type="md",
+                data=f"# 안내\nGUIDE_77 배포 승인 절차 {version}".encode(), embedder=HashEmbedder(),
+                settings=cfg, meta=DocMeta("u_dev1", datetime(2026, 6, version, tzinfo=timezone.utc),
+                                          "guide", version),
+            )
+
+    def check(headers, versions, question="GUIDE_77 배포 승인 절차"):
+        result = client.post("/v1/search", headers=headers, json={"query": question})
+        assert result.status_code == 200
+        guides = [h["document_id"] for h in result.json()["hits"] if h["document_id"].startswith("guide_")]
+        assert guides == [f"guide_{v}" for v in versions]
+        chat = client.post("/v1/chat", headers=headers, json={"question": question})
+        assert chat.status_code == 200
+        citation, = chat.json()["citations"]
+        assert citation["document_id"] == guides[0]
+        assert citation["version"] == versions[0]
+        assert citation["updated_at"] == f"2026-06-0{versions[0]}"
+
+    check(dev, [1])
+    check(hr, [2, 1])
+    check(hr, [1, 2], "GUIDE_77 배포 승인 절차 v1")
+    allow = [{"principal_type": "group", "principal_id": "dev", "effect": "allow"}]
+    assert client.patch("/v1/documents/guide_2/acl", headers=admin, json={"acl": allow}).status_code == 200
+    check(hr, [1])
+    check(dev, [2, 1])
+    assert client.delete("/v1/documents/guide_2", headers=admin).status_code == 200
+    check(dev, [1])

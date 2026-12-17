@@ -32,6 +32,7 @@
 | **T8. PII 미분류 수집 및 감사 로그 평문/비밀값 노출** | 수집 시 정규식 PII 탐지 → `confidential` 자동 상향(건수만 감사), `AUDIT_META_ALLOWLIST` + `FORBIDDEN_AUDIT_KEYS` 타입 검증 | [pii.py](file:///Users/mac/Desktop/project/secure-nexus/services/api/securenexus/ingestion/pii.py), [log.py](file:///Users/mac/Desktop/project/secure-nexus/services/api/securenexus/audit/log.py) | `test_pii_upgrades_internal_to_confidential`, `test_audit_rejects_raw_text_and_secrets`, `test_audit_enforces_event_allowlist_and_nested_types`, `test_every_run_is_audited_without_raw_text` |
 | **T9. 차원 불일치 DB 오접속(fake 256 vs live 1024)** | DB 초기화·API 기동·수집 시 모드·설정·임베더·DB 컬럼 차원 검증, 불일치 시 즉시 실패 및 기존 DB 무변경 | [db.py](file:///Users/mac/Desktop/project/secure-nexus/services/api/securenexus/db.py) | `test_init_schema_rejects_dimension_mismatch_without_altering_db`, `test_validate_embed_dimensions_against_fake_db`, `test_ingest_rejects_dimension_mismatch`, `test_api_startup_fails_fast_on_dimension_mismatch` |
 | **T10. 중복 병합으로 인한 권한 혼합과 삭제 문서 재노출** | 테넌트·전체 ACL·유효 등급·정규화 본문 일치 확인, 대표 변경 시 직접 연결 갱신, 복구 시 DB 권한·원본 해시 확인 | [수집기](../services/api/securenexus/ingestion/pipeline.py), [복구 명령](../scripts/load_dataset.py) | [중복 회귀](../tests/ingestion/test_duplicates.py), [관리 API와 동시 수집](../tests/api/test_app.py) |
+| **T11. 읽을 수 없는 최신판의 존재가 구판 점수로 드러남** | 읽을 수 있는 활성 대표 안에서만 계열별 최고 버전 계산, 반환 전 권한·최신판 재확인 | [검색](../services/api/securenexus/retrieval/search.py) | [권한 밖 최신판 추가 전후의 점수·표시·순위 비교](../tests/retrieval/test_versions.py), [역할별 인용과 최신판 삭제](../tests/api/test_app.py) |
 
 ## 4. 명시적 한계 (Residual Risks)
 

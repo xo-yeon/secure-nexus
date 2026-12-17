@@ -12,7 +12,7 @@ from tests.conftest import DEV1, EMB, ids
 
 def row(key, title="", body=""):
     return dict(chunk_id=key, document_id=key[0], title=title or key[0], location="",
-                text=body or key, classification="internal", version=1,
+                text=body or key, classification="internal", version=1, family_id=None, is_latest=True,
                 updated_at=datetime.now(timezone.utc))
 
 

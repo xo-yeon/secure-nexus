@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -22,6 +22,7 @@ from securenexus.retrieval.rerank import Reranker
 from securenexus.retrieval.selective import SelectiveReranker
 
 RRF_K = 60
+SUPERSEDED_PENALTY = 0.5
 SearchObserver = Callable[[Literal["search_start", "reauth_start", "reauth_done"]], None]
 
 
@@ -49,13 +50,22 @@ class SearchOptions:
     candidates: int = 20
 
 
-def _allowed_docs_cte(*, for_context: bool = False) -> str:
-    # Only static SQL fragments vary. Expansion reads memberships and section
-    # contents in the same statement, including grants revoked after retrieval.
+def _allowed_docs_cte(*, for_context: bool = False, refresh_groups: bool = False) -> str:
+    # Use the current memberships for reauthorization and context expansion.
     groups = ":group_ids"
-    scope = ""
-    if for_context:
-        scope = "AND d.id = ANY(:doc_ids)"
+    # Window over searchable, readable representatives before any leg's LIMIT.
+    # Context expansion is scoped to already ranked hits and needs no window.
+    latest = "" if for_context else """
+        , (d.family_id IS NULL OR d.version = MAX(d.version) OVER (PARTITION BY d.family_id)) AS is_latest
+    """
+    scope = "AND d.id = ANY(:doc_ids)" if for_context else """
+        AND EXISTS (
+            SELECT 1 FROM chunks indexed
+            WHERE indexed.document_id = d.id AND indexed.tenant_id = d.tenant_id
+              AND indexed.classification IN ('internal', 'confidential')
+        )
+    """
+    if for_context or refresh_groups:
         groups = """
             SELECT m.group_id FROM memberships m
             JOIN groups g ON g.id = m.group_id AND g.tenant_id = :tenant_id
@@ -63,7 +73,8 @@ def _allowed_docs_cte(*, for_context: bool = False) -> str:
         """
     return f"""
 WITH allowed_docs AS MATERIALIZED (
-    SELECT d.id, d.title, d.version, d.updated_at, d.classification
+    SELECT d.id, d.title, d.version, d.updated_at, d.classification,
+           d.tenant_id, d.deleted_at, d.family_id {latest}
     FROM documents d
     WHERE d.tenant_id = :tenant_id
       AND d.deleted_at IS NULL
@@ -111,7 +122,7 @@ def _row_to_hit(row: dict, score: float) -> Hit:
         classification=Classification(row["classification"]),
         version=int(row["version"]),
         updated_at=row["updated_at"],
-        is_latest=True,
+        is_latest=row["is_latest"],
         score=score,
     )
 
@@ -136,6 +147,30 @@ def _priority(hit: Hit, identifiers: set[str]) -> tuple[int, int]:
     return (1, -count)
 
 
+_VERSION = re.compile(r"(?<![A-Z0-9_-])V([0-9]+)(?![A-Z0-9_-]|\.[0-9])")
+
+
+def _prefer_requested_version(
+    query: str, hits: list[Hit], rows: dict[str, dict], identifiers: set[str],
+) -> None:
+    """Reorder only sibling slots in the same identifier tier, never add candidates."""
+    versions = set(_VERSION.findall(unicodedata.normalize("NFKC", query).upper()))
+    if len(versions) != 1:
+        return
+    requested = versions.pop()
+    slots: dict[tuple[str, tuple[int, int]], list[int]] = defaultdict(list)
+    for i, hit in enumerate(hits):
+        family = rows[hit.chunk_id]["family_id"]
+        if family is not None:
+            tier = _priority(hit, identifiers) if identifiers else (1, 0)
+            slots[family, tier].append(i)
+    for positions in slots.values():
+        siblings = [hits[i] for i in positions]
+        siblings.sort(key=lambda h: str(h.version) != requested)
+        for i, hit in zip(positions, siblings, strict=True):
+            hits[i] = hit
+
+
 def _fetch_identifier_candidates(
     session: Session, principal: Principal, identifiers: set[str], candidates: int
 ) -> list[dict]:
@@ -144,7 +179,7 @@ def _fetch_identifier_candidates(
         _ALLOWED_DOCS_CTE
         + """
         SELECT c.id AS chunk_id, c.document_id, ad.title, c.location, c.text,
-               c.classification, ad.version, ad.updated_at
+               c.classification, ad.version, ad.updated_at, ad.family_id, ad.is_latest
         FROM chunks c
         JOIN allowed_docs ad ON ad.id = c.document_id
         CROSS JOIN LATERAL (
@@ -199,6 +234,8 @@ def _fetch_vector_candidates(
             c.classification,
             ad.version,
             ad.updated_at,
+            ad.family_id,
+            ad.is_latest,
             (c.embedding <=> CAST(:qvec AS vector)) AS distance
         FROM chunks c
         JOIN allowed_docs ad ON ad.id = c.document_id
@@ -243,6 +280,8 @@ def _fetch_keyword_candidates(
             c.classification,
             ad.version,
             ad.updated_at,
+            ad.family_id,
+            ad.is_latest,
             word_similarity(:query, c.embed_text) AS trgm_score
         FROM chunks c
         JOIN allowed_docs ad ON ad.id = c.document_id
@@ -283,13 +322,12 @@ def _reauthorize_hits(
     doc_rows = (
         session.execute(
             text(
-                """
-                SELECT id, tenant_id, deleted_at, classification
-                FROM documents
-                WHERE id = ANY(:doc_ids) AND duplicate_of IS NULL
+                _allowed_docs_cte(refresh_groups=True) + """
+                SELECT id, tenant_id, deleted_at, classification, version, is_latest
+                FROM allowed_docs WHERE id = ANY(:doc_ids)
                 """
             ),
-            {"doc_ids": doc_ids},
+            {"doc_ids": doc_ids, "tenant_id": principal.tenant_id, "user_id": principal.user_id},
         )
         .mappings()
         .all()
@@ -314,7 +352,7 @@ def _reauthorize_hits(
     dropped_doc_ids: list[str] = []
     for hit in hits:
         doc = docs_by_id.get(hit.document_id)
-        if doc is None:
+        if doc is None or doc["version"] != hit.version:
             dropped_doc_ids.append(hit.document_id)
             continue
         if doc["classification"] == Classification.RESTRICTED.value:
@@ -329,7 +367,9 @@ def _reauthorize_hits(
         if not decision.allowed:
             dropped_doc_ids.append(hit.document_id)
             continue
-        verified.append(replace(hit, classification=Classification(doc["classification"])))
+        verified.append(replace(
+            hit, classification=Classification(doc["classification"]), is_latest=doc["is_latest"],
+        ))
 
     if dropped_doc_ids and audit_hook is not None:
         seen: set[str] = set()
@@ -408,15 +448,23 @@ def hybrid_search(
         rows_by_chunk[cid] = row
         scores[cid] = scores.get(cid, 0.0) + keyword_weight / (RRF_K + rank)
 
-    identifiers = _identifiers(query) if options.legs == {"vector", "keyword"} else set()
+    hybrid = options.legs == {"vector", "keyword"}
+    identifiers = _identifiers(query) if hybrid else set()
     if identifiers:
         for row in _fetch_identifier_candidates(session, principal, identifiers, candidate_budget):
             cid = row["chunk_id"]
             rows_by_chunk[cid] = row
             scores.setdefault(cid, 0.0)
 
-    ordered_ids = sorted(scores.keys(), key=lambda cid: (-scores[cid], cid))
-    fused = [_row_to_hit(rows_by_chunk[cid], scores[cid]) for cid in ordered_ids]
+    def adjusted_score(cid: str, latest: bool) -> float:
+        # Preserve unmodified single-leg baselines and retain raw scores for rechecks.
+        return scores[cid] * SUPERSEDED_PENALTY if hybrid and not latest else scores[cid]
+
+    fused = [
+        _row_to_hit(row, adjusted_score(cid, row["is_latest"]))
+        for cid, row in rows_by_chunk.items()
+    ]
+    fused.sort(key=lambda h: (-h.score, h.chunk_id))
 
     if reranker is not None and not isinstance(reranker, SelectiveReranker):
         fused = reranker.rerank(query, fused, len(fused))
@@ -444,6 +492,14 @@ def hybrid_search(
     if on_stage is not None:
         on_stage("reauth_start")
     verified = _reauthorize_hits(session, principal, fused, audit_hook)
+    # If access changed, discard stale reranking and use the corrected RRF order.
+    if hybrid and any(h.is_latest != rows_by_chunk[h.chunk_id]["is_latest"] for h in verified):
+        verified = [replace(h, score=adjusted_score(h.chunk_id, h.is_latest)) for h in verified]
+        verified.sort(key=lambda h: (-h.score, h.chunk_id))
+        if identifiers:
+            verified.sort(key=lambda h: _priority(h, identifiers))
+    if hybrid:
+        _prefer_requested_version(query, verified, rows_by_chunk, identifiers)
     if on_stage is not None:
         on_stage("reauth_done")
     return _limit_chunks(verified, per_document)[:k]

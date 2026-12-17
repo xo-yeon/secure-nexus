@@ -41,7 +41,7 @@ flowchart LR
 | `securenexus.identity` | HS256 개발 토큰 발급 및 서버 측 주체 해석(`resolve_principal`: 토큰 `sub`/`tenant`만 신뢰, 그룹·역할은 DB 조회) |
 | `securenexus.ingestion` | 위치 보존 파서(`md`/`pdf`/`docx`), [청커 4종](retrieval-experiments.md#b2-청킹-전략-비교)과 섹션 연결, 정규식 PII 탐지, 정책 기반 증분 수집·삭제와 [중복 문서 분리·승격](flow.md#중복-문서-처리) |
 | `securenexus.embeddings` | `Embedder` 프로토콜, `HashEmbedder(256)`, `BgeM3Embedder(1024)` |
-| `securenexus.retrieval` | `WITH allowed_docs AS MATERIALIZED` 사전 필터, vector + `pg_trgm` + RRF, 반환 전 ACL 재검증 |
+| `securenexus.retrieval` | `WITH allowed_docs AS MATERIALIZED` 사전 필터, vector + `pg_trgm` + RRF, [권한 범위 내 버전 순위 보정](search-ranking.md#버전-순위-보정), 반환 전 ACL·최신판 재검증 |
 | `securenexus.llm` | 단일 게이트웨이(`Gateway`), `FakeLLM`, `OpenAICompatibleClient`, `AnthropicClient`, 무폴백 오류 처리 |
 | `securenexus.audit` | 이벤트별 허용 필드·타입 검증 기반 감사 로그(`record_audit`) 및 사용량 로그(`record_usage`) |
 | `securenexus.agent` | LangGraph 답변 흐름(`retrieve → authorize_context → expand_context → generate → verify_citations`), [권한 재확인과 계층형 문맥 확장](../services/api/securenexus/agent/context.py), 실패 시 공통 거절 문구 |

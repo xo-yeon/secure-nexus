@@ -165,6 +165,10 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 기존 DB에서는 새 규칙을 적용할 원본 자료를 같은 임베더와 DB 설정으로 다시 적재한다. 청커 버전이 바뀌면 처음 한 번 다시 색인한다. [적재 명령](scripts/load_dataset.py)과 검색·보안·답변 평가에서 `--chunk-strategy`로 `fixed`, `structure`, `structure_prefix`, `hierarchical` 중 하나를 지정할 수 있다. 옵션을 생략하면 문서 유형별 기본값을 쓴다. [B2 전략별 실측과 재현](docs/retrieval-experiments.md#b2-청킹-전략-비교)
 
+## 버전별 검색과 인용
+
+기본 혼합 검색은 같은 문서 계열에서 본인이 읽을 수 있는 최신판을 우대한다. 구판을 찾으려면 질문에 `v1`처럼 버전 하나를 적는다. 같은 계열의 후보 중 식별자 일치 수준이 같으면 지정한 버전을 먼저 보여준다. 답변 출처에서 문서 버전과 수정일을 확인할 수 있다. [순위 규칙](docs/search-ranking.md#버전-순위-보정) · [B5 비교 결과](docs/retrieval-experiments.md#b5-버전-순위-보정)
+
 ## 중복 문서와 재수집
 
 같은 테넌트에서 정규화한 본문, 전체 ACL, 개인정보 검사 후 등급이 모두 같으면 대표 한 건만 검색하고 인용한다. [판정과 대표 교체 규칙](docs/flow.md#중복-문서-처리) · [B4 검증 결과](docs/retrieval-experiments.md#b4-중복-문서-처리)

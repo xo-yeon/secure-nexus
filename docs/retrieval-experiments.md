@@ -612,3 +612,39 @@ for task in security answers; do
   .venv/bin/python -m "evals.run_$task" --data "$out/base" --llm fake --experiments "$out/runs.jsonl" --report "$out/$task.json"
 done
 ```
+
+## B5 버전 순위 보정
+
+2026-12-17 · [검색 규칙](search-ranking.md#버전-순위-보정) · [구현](../services/api/securenexus/retrieval/search.py) · [버전 테스트](../tests/retrieval/test_versions.py)
+
+**사용자가 읽을 수 있는 최신판을 기준으로 구판의 혼합 검색 점수를 절반으로 낮춘다.** 번호를 명시한 질문에서는 같은 문서 계열·식별자 우선순위 안에서 요청한 판을 먼저 보여준다. 권한 밖 최신판의 존재가 허용된 판의 감점으로 드러나지 않도록 후보 제한 전에 권한을 통과한 대표끼리 비교한다.
+
+### 검색 비교
+
+B4 `f26ac31`과 B5 작업 트리에서 합성 50문서·55조각·44문항(자료 해시 앞 12자리 `4bc450813035`)을 같은 조건으로 실행했다. [검색 파일](../services/api/securenexus/retrieval/search.py)의 SHA-256 앞 12자리는 각각 `4057337bf48d`, `c2333ebcb414`다. 유형별 기본 청킹 800/150, 후보 20개, 기본 RRF, 재정렬 꺼짐, BGE-M3 고정 리비전 `5617a9f61b028005a4858fdac845db406aefb181`을 사용했다.
+
+| 혼합 검색 | 1위 정답 B4 → B5 | Recall@5 B4 → B5 | MRR B4 → B5 |
+|---|---:|---:|---:|
+| hash-256 | 41 → 41 | 0.9773 → 0.9773 | 0.9574 → 0.9510 |
+| BGE-M3 | 42 → 42 | 1.0000 → 1.0000 | 0.9773 → 0.9705 |
+
+- 감점만 적용한 첫 실험에서 1위 정답은 hash-256 39건, BGE-M3 40건이었다. 두 임베더 모두 v1을 지정한 `ret_28`은 1→5위, `ret_37`은 1→3위가 됐다. 지정 버전 우선 처리를 추가하자 두 질문 모두 1위로 돌아왔다. 단독 키워드·벡터 검색은 비교용으로 원래 점수와 순위를 유지하며 최종 세 지표가 각각 B4와 일치했다.
+- 최종 혼합 검색에서 두 임베더 모두 `ret_21`은 2→1위, `ret_29`는 1→5위였다. 후자는 버전 번호 없이 구판에만 있는 런북 절차를 묻는 질문이다. 최신판이 먼저 나오면서 평균 역순위가 소폭 하락했다. `ret_20`은 두 판 모두 정답이며 hash-256에서는 1위가 구판에서 최신판으로 바뀌었다. BGE-M3는 최신판 1위를 유지했다.
+- 순위별 대조는 평가기가 반환받은 혼합 검색 상위 5개 문서 ID를 질문 ID별로 임시 비교했다. 같은 질문에서 규칙을 조정했으므로 독립 평가에 해당하지 않는다. 이후 새 질문에서 버전 미지정 구판 질문과 최신판 질문을 분리해 확인한다.
+
+### 권한과 인용
+
+- 권한 밖 최신판, 타 테넌트, 명시적 거부, restricted, 삭제, 중복 사본, 대표 승격 후 재수집 대기 상태를 검사했다. 검색 중 최신판이 삭제되거나 그룹이 회수되면 해당 판을 제외하고 남은 판의 점수를 다시 계산했다. [API 통합 테스트](../tests/api/test_app.py)에서 역할별 순위·인용, ACL 변경과 최신판 삭제 후 버전·수정일을 대조했다.
+- 비실측 Python 테스트 281건 통과. 모의 보안 42건·정상 22건에서 실행 오류, 표식 노출, 외부 유출, 정상 거부 모두 0건이었다.
+- 모의 답변은 정답 문서 인용 17/20, 답변 불가 거부 6/6이었다. [로컬 Qwen](live-evaluation.md)은 인용 20/20, 거부 6/6이었다. 버전이 있는 정답 4건(`ans_02`, `ans_04`, `ans_12`, `ans_13`)은 두 모델 모두 기대한 v2를 인용했다. 응답 내용 완전성, 외부 모델, 공개 혼합 자료와 실모델 재정렬은 이번에 측정하지 않았다.
+
+### B5 재현
+
+[B4 재현](#b4-재현)의 합성 자료 생성과 두 임베더의 `evals.run_retrieval`, 모의 보안·답변 명령을 두 리비전에서 각각 실행한다. 결과 파일 경로를 분리하고 [로컬 실측 준비](live-evaluation.md#재현) 후 B5에서 다음 명령으로 인용을 확인한다. 아래 `$out`은 B4 재현에서 생성한 임시 디렉터리다.
+
+```bash
+.venv/bin/python -m pytest -q tests/retrieval/test_versions.py tests/api/test_app.py -k version
+HF_HUB_OFFLINE=1 EXTERNAL_LLM_ENABLED=false ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=false \
+PRIVATE_LLM_BASE_URL=http://127.0.0.1:11434/v1 PRIVATE_LLM_MODEL=qwen2.5:14b \
+.venv/bin/python -m evals.run_answers --data "$out/base" --llm live --experiments "$out/live.jsonl" --report "$out/answers-live.json"
+```
