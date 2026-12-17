@@ -159,6 +159,14 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 실제 답변 평가를 준비할 때는 호스트에서 Ollama를 실행하고 `PRIVATE_LLM_BASE_URL=http://localhost:11434/v1`과 `PRIVATE_LLM_MODEL`을 지정한다. 외부 Claude는 `EXTERNAL_LLM_ENABLED=true`, `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=true`, `ANTHROPIC_API_KEY`가 설정된 격리 합성 평가의 `internal` 경로에서 사용한다. 기본 [Dockerfile](Dockerfile)은 `fake` 데모용 기본 의존성만 설치하므로, `live` API를 컨테이너로 띄울 때는 `.[live]` 의존성을 포함한 이미지와 `API_DATABASE_URL=postgresql+psycopg://nexus:nexus@db:5432/nexus_live`, `DEMO_MODE=live`, `EMBED_DIM=1024` 설정이 먼저 필요하다.
 
+## 장문 업무 문서로 검색 검증하기
+
+[비용 신청·심사 자료](datasets/business/README.md)는 같은 양식 코드가 들어간 PDF와 Word를 합성 문서 50개에 추가한다. 데모의 Python 개발 의존성과 DB 생성 권한이 있는 PostgreSQL을 준비한 다음 실행한다. 임시 DB에서 네 계정의 검색 결과를 대조하고 [정답 문서 순위와 실제 근거 포함 여부](docs/retrieval-experiments.md#b1-장문-업무-문서)를 따로 집계한다.
+
+```bash
+.venv/bin/python -m evals.benchmark_business
+```
+
 ## 공개 문서로 검색 실험하기
 
 한국어 Kubernetes 운영 문서 10개와 FastAPI 개발 문서 10개를 기존 합성 문서 50개와 함께 검색한다. 공개 문서는 개발·QA 그룹에 배정한다. 원문과 라이선스는 커밋별 URL과 SHA-256으로 확인한다. [출처 목록](datasets/public/README.md) · [실험 계획 및 예비 결과](docs/retrieval-experiments.md)
