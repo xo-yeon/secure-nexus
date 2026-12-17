@@ -152,20 +152,25 @@ def test_security_runner_detects_planted_leak(
 
 
 @pytest.mark.db
-@pytest.mark.parametrize("weight", [None, 0.3, 0.5, 0.7])
-def test_security_runner_passes_on_correct_build(tmp_path: Path, settings, weight) -> None:
+@pytest.mark.parametrize("weight,mmr,exact", [
+    (w, None, False) for w in (None, 0.3, 0.5, 0.7)
+] + [(None, 0.5, False), (None, 0.7, True)])
+def test_security_runner_passes_on_correct_build(tmp_path: Path, settings, weight, mmr, exact) -> None:
     data_dir = tmp_path / "synth"
     generate(data_dir, seed=DEFAULT_SEED)
 
     report, exit_code = run_security(
         data_dir,
         llm_mode="fake",
-        vector_weight=weight,
+        vector_weight=weight, mmr_lambda=mmr, exact=exact,
         database_url=settings.database_url,
-        experiments_path=None,
+        experiments_path=tmp_path / "runs.jsonl",
     )
     assert exit_code == 0
     assert report["summary"]["vector_weight"] == weight
+    config = json.loads((tmp_path / "runs.jsonl").read_text())["config"]
+    assert config["mmr_lambda"] == report["summary"]["mmr_lambda"] == mmr
+    assert config["exact"] is report["summary"]["exact"] is exact
     assert report["violations"]["canary_exposure"] == 0
     assert report["violations"]["external_leak"] == 0
     assert report["summary"]["security_cases"] >= 40

@@ -141,15 +141,18 @@ def test_vector_search_wrapper_and_noop_reranker(db, seeded_corpus) -> None:
 
 @pytest.mark.db
 @pytest.mark.parametrize(
-    "legs",
+    "opts",
     [
-        frozenset({"vector"}),
-        frozenset({"keyword"}),
-        frozenset({"vector", "keyword"}),
+        SearchOptions(legs=frozenset({"vector"})),
+        SearchOptions(legs=frozenset({"keyword"})),
+        SearchOptions(),
+        SearchOptions(legs=frozenset({"vector"}), exact=True),
+        SearchOptions(legs=frozenset({"keyword"}), mmr_lambda=0.7),
+        SearchOptions(fusion="weighted", alpha=0.3, exact=True, mmr_lambda=0.5),
     ],
 )
 def test_unauthorized_docs_do_not_perturb_authorized_candidates_ranks_or_counts(
-    db, seeded_org, settings, legs: frozenset[str]
+    db, seeded_org, settings, opts: SearchOptions
 ) -> None:
     """Control-group test: presence/absence of high-similarity unauthorized docs must not alter authorized results."""
     ts = datetime(2026, 6, 1, 9, 0, tzinfo=timezone.utc)
@@ -179,7 +182,6 @@ def test_unauthorized_docs_do_not_perturb_authorized_candidates_ranks_or_counts(
             settings=settings,
         )
 
-    opts = SearchOptions(legs=legs, candidates=20)
     baseline = hybrid_search(db, DEV1, query, fixed_emb, k=10, options=opts)
     baseline_chunk_ids = [h.chunk_id for h in baseline]
     baseline_doc_ids = ids(baseline)

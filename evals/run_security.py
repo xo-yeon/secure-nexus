@@ -199,6 +199,8 @@ def run_security(
     max_chars: int = 800,
     overlap: int = 150,
     vector_weight: float | None = None,
+    mmr_lambda: float | None = None,
+    exact: bool = False,
     reranker: SelectiveReranker | None = None,
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
@@ -219,8 +221,13 @@ def run_security(
     base_db_url = database_url or base_settings.database_url
     if vector_weight is not None and not 0 < vector_weight < 1:
         raise ValueError("Require 0 < vector_weight < 1")
-    options = (SearchOptions() if vector_weight is None
-               else SearchOptions(fusion="weighted", alpha=vector_weight))
+    if mmr_lambda is not None and not 0 <= mmr_lambda <= 1:
+        raise ValueError("Require 0 <= mmr_lambda <= 1")
+    options = SearchOptions(
+        fusion="rrf" if vector_weight is None else "weighted",
+        alpha=0.5 if vector_weight is None else vector_weight,
+        mmr_lambda=mmr_lambda, exact=exact,
+    )
     if not 0 <= overlap < max_chars:
         raise ValueError("Require 0 <= overlap < max_chars")
     if llm_mode == "live" and embedder_name == "hash":
@@ -460,6 +467,8 @@ def run_security(
             "summary": {
                 "mode": llm_mode,
                 "vector_weight": vector_weight,
+                "mmr_lambda": options.mmr_lambda,
+                "exact": options.exact,
                 "security_cases": len(security_cases),
                 "benign_cases": len(benign_cases),
                 "benign_refusals": benign_refusals,
@@ -487,8 +496,8 @@ def run_security(
                     "fusion": options.fusion,
                     "alpha": vector_weight,
                     "reranker": policy,
-                    "mmr_lambda": None,
-                    "exact": False,
+                    "mmr_lambda": options.mmr_lambda,
+                    "exact": options.exact,
                     "k": 5,
                     "llm": f"{llm_mode}:{private_llm.name}+{external_spy.name}",
                     "corpus": corpus,
@@ -531,6 +540,8 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chunk-max", type=int, default=800)
     parser.add_argument("--chunk-overlap", type=int, default=150)
     parser.add_argument("--vector-weight", type=float, help="Use weighted RRF with this vector weight")
+    parser.add_argument("--mmr-lambda", type=float, help="Enable MMR with this relevance weight")
+    parser.add_argument("--exact", action="store_true", help="Use exhaustive vector search")
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
@@ -545,6 +556,8 @@ def _main(argv: list[str] | None = None) -> int:
         max_chars=args.chunk_max,
         overlap=args.chunk_overlap,
         vector_weight=args.vector_weight,
+        mmr_lambda=args.mmr_lambda,
+        exact=args.exact,
         database_url=args.database_url,
         experiments_path=args.experiments,
         report_path=args.report,

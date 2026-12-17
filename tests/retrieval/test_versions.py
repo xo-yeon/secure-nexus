@@ -14,6 +14,7 @@ pytestmark = pytest.mark.db
 
 ALLOW = AclEntry("group", "dev", "allow")
 DENY = AclEntry("user", DEV1.user_id, "deny")
+DIVERSITY = SearchOptions(mmr_lambda=0.5, exact=True)
 OPTIONS = [
     SearchOptions(), SearchOptions(fusion="weighted", alpha=0.7),
     SearchOptions(legs=frozenset({"vector"})), SearchOptions(legs=frozenset({"keyword"})),
@@ -54,7 +55,7 @@ def test_latest_version_ranks_above_superseded(db, add, options):
     assert hits[0].score == unadjusted["new"]
 
 
-@pytest.mark.parametrize("options", OPTIONS)
+@pytest.mark.parametrize("options", [*OPTIONS, DIVERSITY])
 def test_unreadable_newer_version_does_not_penalize_readable_one(db, add, options):
     add("old", 1)
     add("other", 9, family="sibling")
@@ -128,18 +129,20 @@ def test_no_family_means_standalone(db, add):
     ("배포 승인 절차 v1.2", "new"),
     ("배포 승인 절차 v1 v2", "new"),
 ])
-def test_explicit_version_only_moves_siblings(db, add, query, expected):
+@pytest.mark.parametrize("options", [SearchOptions(), DIVERSITY])
+def test_explicit_version_only_moves_siblings(db, add, query, expected, options):
     add("old", 1)
     add("new", 2)
-    hits = hybrid_search(db, DEV1, query, EMB)
+    hits = hybrid_search(db, DEV1, query, EMB, options=options)
     assert hits[0].document_id == expected
     assert {h.document_id: h.is_latest for h in hits} == {"old": False, "new": True}
 
 
-def test_explicit_version_preserves_exact_identifier_priority(db, add):
+@pytest.mark.parametrize("options", [SearchOptions(), DIVERSITY])
+def test_explicit_version_preserves_exact_identifier_priority(db, add, options):
     add("old", 1, body="배포 매뉴얼")
     add("new", 2)
-    assert ids(hybrid_search(db, DEV1, "OPS-17 v1", EMB)) == ["new", "old"]
+    assert ids(hybrid_search(db, DEV1, "OPS-17 v1", EMB, options=options)) == ["new", "old"]
 
 
 @pytest.mark.parametrize("options", OPTIONS[2:])
@@ -168,19 +171,20 @@ def test_hybrid_penalty_checks_versions_outside_both_limits(db, add, monkeypatch
     assert hit.score == pytest.approx(0.5 * 2 / 61)
 
 
-def test_group_revocation_mid_search_removes_penalty_and_stale_ranking(db, add):
+@pytest.mark.parametrize("options", [SearchOptions(), DIVERSITY])
+def test_group_revocation_mid_search_removes_penalty_and_stale_ranking(db, add, options):
     direct = [AclEntry("user", DEV1.user_id, "allow")]
     add("old", 1, acl=direct)
     add("new", 2)
     add("other", 1, family="other", acl=direct)
-    raw = hybrid_search(db, DEV1, "배포 승인 절차", EMB)
+    raw = hybrid_search(db, DEV1, "배포 승인 절차", EMB, options=options)
     old = next(h for h in raw if h.document_id == "old")
     assert not old.is_latest
 
     def revoke():
         db.execute(text("DELETE FROM memberships WHERE user_id='u_dev1'"))
 
-    verified = hybrid_search(db, DEV1, "배포 승인 절차", EMB, _before_reauth=revoke)
+    verified = hybrid_search(db, DEV1, "배포 승인 절차", EMB, options=options, _before_reauth=revoke)
     assert set(ids(verified)) == {"old", "other"}
     assert all(h.is_latest for h in verified)
     assert next(h.score for h in verified if h.document_id == "old") == 2 * old.score

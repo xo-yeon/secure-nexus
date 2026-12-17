@@ -8,9 +8,11 @@
 
 ## 현재 상태
 
+[B6 검색 다양성과 전수 비교](retrieval-experiments.md#b6-검색-다양성과-전수-비교)를 마쳤다. [MMR·전수 검색](search-ranking.md#검색-다양성과-전수-비교)은 실험용이다. BGE-M3에서 MMR은 같은 문서의 반복 쌍을 줄였지만 일부 정답이 빠졌다. HNSW는 전수 검색보다 정답을 덜 찾았고 열람 범위가 좁은 11문항에서는 더 느렸다. 서비스는 기본 RRF·MMR 꺼짐·DB 자동 계획을 유지한다.
+
 [B5 버전 순위 보정](retrieval-experiments.md#b5-버전-순위-보정)을 마쳤다. 기본·가중 혼합 검색은 사용자가 읽을 수 있는 최신판을 기준으로 구판 점수에 0.5를 곱한다. `v1`처럼 한 판을 지정하면 같은 계열·식별자 우선순위 안에서 해당 판을 앞세운다.
 
-[B4 중복 문서 처리](retrieval-experiments.md#b4-중복-문서-처리)에서는 대표 문서만 색인한다. 테넌트·전체 ACL·유효 등급·정규화 본문이 모두 같은 그룹의 대표만 검색한다. ACL 변경·삭제 후 응답의 `reindex_ids`는 [원본 재수집](../README.md#중복-문서와-재수집)이 필요한 ID다. 복구 전에는 해당 문서가 검색·인용에서 빠진다. 기존 DB의 전체 재적재는 권한과 삭제 상태를 원본 자료대로 되돌릴 수 있다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 12~22시간, 별도 준비가 필요한 검증까지 총 15~29시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+[B4 중복 문서 처리](retrieval-experiments.md#b4-중복-문서-처리)에서는 대표 문서만 색인한다. 테넌트·전체 ACL·유효 등급·정규화 본문이 모두 같은 그룹의 대표만 검색한다. ACL 변경·삭제 후 응답의 `reindex_ids`는 [원본 재수집](../README.md#중복-문서와-재수집)이 필요한 ID다. 복구 전에는 해당 문서가 검색·인용에서 빠진다. 기존 DB의 전체 재적재는 권한과 삭제 상태를 원본 자료대로 되돌릴 수 있다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 8~15시간, 별도 준비가 필요한 검증까지 총 11~22시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
 
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
@@ -31,15 +33,15 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과이며 독립 채점과 새 질문 검증은 남아 있다.
 
-[2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)는 미구현이다. [중복 문서 병합](flow.md#중복-문서-처리)과 [버전 순위 보정](search-ranking.md#버전-순위-보정)을 완료했다.
-
-[일정표](remaining-work.md)의 **다음 작업은 B6 검색 다양성과 전수 비교**다. [검색](../services/api/securenexus/retrieval/search.py)에 MMR과 전수 검색 옵션을 구현하고 HNSW와 실행 계획·정확도·지연을 비교한다. 권한 재검증과 지정 버전 우선 처리를 유지하면서 `ret_29`처럼 버전 미지정 구판 근거가 밀리는 경우를 추적한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
+[일정표](remaining-work.md)의 **다음 작업은 B7 평가 자동화**다. [기본 평가기](../evals/run_retrieval.py)에 청킹·순위·전체 실행 묶음을 추가하고 [가중 RRF](../evals/benchmark_rrf.py), [선택적 재정렬](../evals/benchmark_selective.py), [MMR·전수 검색](../evals/benchmark_diversity.py)을 연결한다. 자동 집계에서 실제 HNSW와 자동 계획, MRR과 MRR@5, 문서당 한도, 실험 설정을 구분하고 기본 평가 기록을 보존한다. B9에서 버전 미지정 구판 질문과 최신판 질문을 따로 확인한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
 [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-17 [B6 비교](retrieval-experiments.md#b6-검색-다양성과-전수-비교)에서 혼합 64문항 BGE-M3 답변용 반복 쌍은 꺼짐·λ 0.5·0.7 순서로 62·34·37개, Recall@5는 1.0000·0.9453·0.9922였다. 벡터 단독 전수 검색 59/64, HNSW 57/64 1위. B5 합성 44문항도 별도 실행했다. Python 309건 통과, 모의 보안 42건·정상 22건씩 세 설정에서 위반·오거부·오류 0건. 자동 요약 두 파일과 임시 재생성본 일치.
 
 - 2026-12-17 [B5 실측](retrieval-experiments.md#b5-버전-순위-보정)에서 B4 대비 혼합 검색 1위 hash-256 41/44, BGE-M3 42/44와 Recall@5 유지. `ret_21`은 2→1위, `ret_29`는 1→5위로 MRR 소폭 하락. Python 281건 통과, 모의 보안 42건·정상 22건 유출·오거부·실행 오류 0건. 로컬 Qwen 인용 20/20, 모의 인용 17/20, 거부 각각 6/6. 자동 요약 두 파일과 임시 생성본 일치.
 
@@ -113,3 +115,4 @@
 | 2026-12-17 | B3 문맥 확장 완료 | [동일 문서의 계층형 섹션 확장](../services/api/securenexus/agent/context.py)과 권한·등급 재검증, [B1 비교](retrieval-experiments.md#b3-문맥-확장). 검색 960회·확장 검사 480회에서 권한 밖 반환 0건. 로컬 Qwen 48건 실측 | 표 위치 2건 미일치 유지. 답변 내용 독립 검토와 외부 모델 미실행. 다음은 [B4 중복 문서 처리](remaining-work.md) |
 | 2026-12-17 | B4 중복 문서 처리 완료 | [권한별 병합과 대표 승격](../services/api/securenexus/ingestion/pipeline.py), [대기 원본 복구](../scripts/load_dataset.py), 평가 정답 ID 정리. Python 259건 통과, 기존 DB 이관·동시 최초 수집·삭제 후 재수집과 인용 확인 | 원본 재수집 전에는 승격 문서 검색 불가. Qwen·외부 모델·공개 혼합 실측 제외. 다음은 [B5 버전 순위 보정](remaining-work.md) |
 | 2026-12-17 | B5 버전 순위 보정 완료 | [최신판 판정과 감점](search-ranking.md#버전-순위-보정), [권한·후보 한도·지정 버전 테스트](../tests/retrieval/test_versions.py)와 [실측 비교](retrieval-experiments.md#b5-버전-순위-보정). Python 281건 및 Qwen 인용 20/20, 거부 6/6 | 버전 미지정 구판 질문 1건 5위로 하락. 내용 완전성·외부 모델·공개 혼합 미측정. 다음은 [B6 검색 다양성과 전수 비교](remaining-work.md) |
+| 2026-12-17 | B6 검색 다양성과 전수 비교 완료 | [검색 옵션](search-ranking.md#검색-다양성과-전수-비교), [실행 계획·정확도·지연](retrieval-experiments.md#b6-검색-다양성과-전수-비교), [권한과 순위 테스트](../tests/retrieval/test_diversity.py). Python 309건 통과, 기본값 유지 | 합성 구판 질문 `ret_29`는 두 MMR 가중치에서 5위 밖. 대규모 자료·생성 답변·실모델 재정렬·독립 문항 미측정. 다음은 [B7 평가 자동화](remaining-work.md) |

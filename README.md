@@ -169,6 +169,10 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 기본 혼합 검색은 같은 문서 계열에서 본인이 읽을 수 있는 최신판을 우대한다. 구판을 찾으려면 질문에 `v1`처럼 버전 하나를 적는다. 같은 계열의 후보 중 식별자 일치 수준이 같으면 지정한 버전을 먼저 보여준다. 답변 출처에서 문서 버전과 수정일을 확인할 수 있다. [순위 규칙](docs/search-ranking.md#버전-순위-보정) · [B5 비교 결과](docs/retrieval-experiments.md#b5-버전-순위-보정)
 
+## 검색 다양성과 전수 비교
+
+[비교 도구](evals/benchmark_diversity.py)는 혼합 검색에서 근거가 얼마나 반복되는지 측정하고, 벡터 후보 검색에서 DB 기본 계획·전수 검색·HNSW를 비교한다. [B6 실행 방법과 결과](docs/retrieval-experiments.md#b6-검색-다양성과-전수-비교)에서 권한 범위가 좁은 사용자의 결과도 확인할 수 있다. [MMR과 전수 검색](docs/search-ranking.md#검색-다양성과-전수-비교)은 실험용 옵션이다. 기본 API는 기존 RRF와 DB의 자동 계획을 유지한다.
+
 ## 중복 문서와 재수집
 
 같은 테넌트에서 정규화한 본문, 전체 ACL, 개인정보 검사 후 등급이 모두 같으면 대표 한 건만 검색하고 인용한다. [판정과 대표 교체 규칙](docs/flow.md#중복-문서-처리) · [B4 검증 결과](docs/retrieval-experiments.md#b4-중복-문서-처리)

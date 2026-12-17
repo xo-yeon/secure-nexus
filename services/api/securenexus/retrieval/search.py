@@ -4,8 +4,10 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Callable
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
+from math import isfinite
 from time import perf_counter
 from typing import Literal
 
@@ -210,21 +212,15 @@ def _fetch_identifier_candidates(
     return [dict(row) for row in rows.mappings()]
 
 
-def _fetch_vector_candidates(
-    session: Session,
-    principal: Principal,
-    query: str,
-    embedder: Embedder,
-    candidates: int,
-) -> list[dict]:
-    if not embedder.is_private:
-        raise PolicyViolation("Query embedding must use an approved private embedder")
-    validate_embed_dimensions(session, embedder=embedder, require_db_initialized=True)
-    qvec = _format_vector(embedder.embed([query])[0])
-
-    sql = text(
+def _vector_sql(*, index_order: bool = False, exact: bool = False):
+    # The isolated ANN probe needs a single distance key for the index.
+    # It sorts boundary ties by chunk ID before truncation in the evaluator.
+    # Keep exact scans distinct even if a driver reuses a generic prepared plan.
+    order = "(c.embedding <=> CAST(:qvec AS vector)) + 0" if exact else "distance"
+    limit = " FETCH FIRST :candidates ROWS WITH TIES" if index_order else ", c.id ASC LIMIT :candidates"
+    return text(
         _ALLOWED_DOCS_CTE
-        + """
+        + f"""
         SELECT
             c.id AS chunk_id,
             c.document_id,
@@ -241,25 +237,48 @@ def _fetch_vector_candidates(
         JOIN allowed_docs ad ON ad.id = c.document_id
         WHERE c.tenant_id = :tenant_id
           AND c.classification IN ('internal', 'confidential')
-        ORDER BY (c.embedding <=> CAST(:qvec AS vector)) ASC, c.id ASC
-        LIMIT :candidates
+        ORDER BY {order} ASC{limit}
         """
     )
-    rows = (
-        session.execute(
-            sql,
-            {
-                "tenant_id": principal.tenant_id,
-                "user_id": principal.user_id,
-                "group_ids": sorted(principal.group_ids),
-                "qvec": qvec,
-                "candidates": candidates,
-            },
-        )
-        .mappings()
-        .all()
-    )
-    return [dict(r) for r in rows]
+
+
+def _vector_params(principal: Principal, qvec: str, candidates: int) -> dict:
+    return {
+        "tenant_id": principal.tenant_id,
+        "user_id": principal.user_id,
+        "group_ids": sorted(principal.group_ids),
+        "qvec": qvec,
+        "candidates": candidates,
+    }
+
+
+@contextmanager
+def _exact_scan(session: Session):
+    # Limit the override to this statement, even for callers sharing a transaction.
+    # On SQL failure the savepoint also rolls back SET LOCAL.
+    with session.connection().begin_nested():
+        previous = session.scalar(text("SHOW enable_indexscan"))
+        session.execute(text("SET LOCAL enable_indexscan = off"))
+        yield
+        session.execute(text("SELECT set_config('enable_indexscan', :value, true)"), {"value": previous})
+
+
+def _fetch_vector_candidates(
+    session: Session,
+    principal: Principal,
+    query: str,
+    embedder: Embedder,
+    candidates: int,
+    exact: bool = False,
+) -> list[dict]:
+    if not embedder.is_private:
+        raise PolicyViolation("Query embedding must use an approved private embedder")
+    validate_embed_dimensions(session, embedder=embedder, require_db_initialized=True)
+    qvec = _format_vector(embedder.embed([query])[0])
+
+    params = _vector_params(principal, qvec, candidates)
+    with _exact_scan(session) if exact else nullcontext():
+        return [dict(row) for row in session.execute(_vector_sql(exact=exact), params).mappings()]
 
 
 def _fetch_keyword_candidates(
@@ -391,6 +410,60 @@ def _limit_chunks(hits: list[Hit], per_document: int) -> list[Hit]:
     return selected
 
 
+def _pair_similarities(
+    session: Session, principal: Principal, hits: list[Hit],
+) -> dict[tuple[str, str], float]:
+    """Compute each cosine once in Postgres, without returning embeddings."""
+    if len(hits) < 2:
+        return {}
+    rows = session.execute(text(_allowed_docs_cte(for_context=True) + """
+        , pool AS MATERIALIZED (
+            SELECT c.id, c.embedding FROM chunks c
+            JOIN allowed_docs ad ON ad.id = c.document_id
+            WHERE c.tenant_id = :tenant_id AND c.id = ANY(:chunk_ids)
+              AND c.classification IN ('internal', 'confidential')
+        )
+        SELECT a.id, b.id, 1 - (a.embedding <=> b.embedding)
+        FROM pool a JOIN pool b ON a.id < b.id
+    """), {
+        "tenant_id": principal.tenant_id, "user_id": principal.user_id,
+        "doc_ids": sorted({h.document_id for h in hits}),
+        "chunk_ids": [h.chunk_id for h in hits],
+    })
+    return {tuple(sorted((a, b))): cosine if isfinite(cosine) else 0.0 for a, b, cosine in rows}
+
+
+def _mmr(
+    pool: list[Hit], similarities: dict[tuple[str, str], float],
+    weight: float, identifiers: set[str],
+) -> list[Hit]:
+    """Keep the first ranked hit, then trade relevance for novelty within identifier tiers."""
+    if len(pool) < 2 or weight == 1:
+        return pool
+    low = min(h.score for h in pool)
+    span = max(h.score for h in pool) - low
+    relevance = {h.chunk_id: (h.score - low) / (span or 1) for h in pool}
+    tiers = {h.chunk_id: _priority(h, identifiers) if identifiers else (1, 0) for h in pool}
+    redundancy = {h.chunk_id: -1.0 for h in pool}
+
+    def key(hit: Hit) -> tuple[tuple[int, int], float]:
+        cid = hit.chunk_id
+        return tiers[cid], (1 - weight) * redundancy[cid] - weight * relevance[cid]
+
+    chosen, remaining = pool[:1], pool[1:]
+    while remaining:
+        last = chosen[-1].chunk_id
+        for hit in remaining:
+            cid = hit.chunk_id
+            cosine = similarities[tuple(sorted((last, cid)))]
+            redundancy[cid] = max(redundancy[cid], cosine)
+
+        best = min(remaining, key=key)  # Stable ties preserve fusion/reranker order.
+        chosen.append(best)
+        remaining.remove(best)
+    return chosen
+
+
 def hybrid_search(
     session: Session,
     principal: Principal,
@@ -415,10 +488,10 @@ def hybrid_search(
         vector_weight, keyword_weight = options.alpha, 1 - options.alpha
     elif options.fusion != "rrf":
         raise ValueError("Unknown fusion method")
-    if options.mmr_lambda is not None:
-        raise NotImplementedError("mmr_lambda is deferred to Phase 2")
-    if options.exact:
-        raise NotImplementedError("exact=True search comparison is deferred to Phase 2")
+    if options.mmr_lambda is not None and not 0 <= options.mmr_lambda <= 1:
+        raise ValueError("mmr_lambda must be between 0 and 1")
+    if options.exact and "vector" not in options.legs:
+        raise ValueError("exact requires the vector leg")
     if not options.legs:
         raise ValueError("options.legs must include at least one leg")
     if k <= 0 or not query or not query.strip():
@@ -431,7 +504,9 @@ def hybrid_search(
     kw_rows: list[dict] = []
 
     if "vector" in options.legs:
-        vec_rows = _fetch_vector_candidates(session, principal, query, embedder, candidate_budget)
+        vec_rows = _fetch_vector_candidates(
+            session, principal, query, embedder, candidate_budget, options.exact,
+        )
     if "keyword" in options.legs:
         kw_rows = _fetch_keyword_candidates(session, principal, query, candidate_budget)
 
@@ -486,6 +561,19 @@ def hybrid_search(
             priority=lambda h: _priority(h, identifiers) if identifiers else (1, 0),
         )
 
+    # Prepare only the bounded pool. Never let a revoked candidate penalize
+    # surviving results, and keep the full ranking available for backfill.
+    diversified = None
+    if options.mmr_lambda is not None and options.mmr_lambda < 1 and k > 1:
+        ordered = fused.copy()
+        if hybrid:
+            _prefer_requested_version(query, ordered, rows_by_chunk, identifiers)
+        pool = _limit_chunks(ordered, per_document)[:candidate_budget]
+        similarities = _pair_similarities(session, principal, pool)
+        # A missing pair indicates a change during the ACL-filtered similarity query.
+        if len(similarities) == len(pool) * (len(pool) - 1) // 2:
+            diversified = _mmr(pool, similarities, options.mmr_lambda, identifiers)
+
     if _before_reauth is not None:
         _before_reauth()
 
@@ -493,11 +581,18 @@ def hybrid_search(
         on_stage("reauth_start")
     verified = _reauthorize_hits(session, principal, fused, audit_hook)
     # If access changed, discard stale reranking and use the corrected RRF order.
-    if hybrid and any(h.is_latest != rows_by_chunk[h.chunk_id]["is_latest"] for h in verified):
+    latest_changed = hybrid and any(
+        h.is_latest != rows_by_chunk[h.chunk_id]["is_latest"] for h in verified
+    )
+    if latest_changed:
         verified = [replace(h, score=adjusted_score(h.chunk_id, h.is_latest)) for h in verified]
         verified.sort(key=lambda h: (-h.score, h.chunk_id))
         if identifiers:
             verified.sort(key=lambda h: _priority(h, identifiers))
+    elif diversified is not None and len(verified) == len(fused):
+        # Keep only fresh, verified Hit objects. Discard the MMR order on revocation.
+        by_id = {h.chunk_id: h for h in verified}
+        verified = [by_id[h.chunk_id] for h in diversified]
     if hybrid:
         _prefer_requested_version(query, verified, rows_by_chunk, identifiers)
     if on_stage is not None:
