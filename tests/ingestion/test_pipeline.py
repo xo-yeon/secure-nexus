@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 
 import pytest
 from sqlalchemy import text
@@ -553,3 +554,38 @@ def test_ingest_rejects_dimension_mismatch(db, seeded_org, settings) -> None:
             settings=settings,
         )
     assert _doc_row(db, "d_dim_bad") is None
+
+
+@pytest.mark.db
+def test_manual_parent_and_strategy_reindex(db, seeded_org, settings):
+    emb = _CountingEmbedder(HashEmbedder())
+    args = dict(
+        doc_id="test_manual", tenant_id="acme_games", title="Guide",
+        classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+        source_type="md", data=b"# Guide\n## Intro\nalphabet\n## End\nxyz",
+        meta=DocMeta("u_dev1", META.updated_at, "guide", 1, category="manual"),
+        settings=settings, embedder=emb, max_chars=5, overlap=1,
+    )
+    assert ingest_document(db, **args).chunks == 3
+    rows = db.execute(text("""
+        SELECT c.strategy, c.section_ord, s.location, c.text, s.text
+        FROM chunks c JOIN sections s ON s.document_id = c.document_id AND s.ord = c.section_ord
+        WHERE c.document_id = 'test_manual' ORDER BY c.ord
+    """)).all()
+    assert [r[1] for r in rows] == [0, 0, 1]
+    assert all(r[0] == "hierarchical" and r[3] in r[4] for r in rows)
+    assert emb.calls[0][0] == "Guide > Intro\nalpha"
+    assert ingest_document(db, **args).chunks == 0
+
+    # A pre-B2 fingerprint has no version. It must not reuse outdated embed_text.
+    old = json.loads(_doc_row(db, "test_manual")["embedding_fingerprint"])
+    old.pop("chunker_version")
+    db.execute(
+        text("UPDATE documents SET embedding_fingerprint = :fp WHERE id = 'test_manual'"),
+        {"fp": json.dumps(old, sort_keys=True, separators=(",", ":"))},
+    )
+    assert ingest_document(db, **args).chunks == 3
+    assert ingest_document(db, **args, strategy="structure").chunks == 3
+    assert emb.calls[-1] == ["alpha", "abet", "xyz"]
+    assert ingest_document(db, **args, strategy="structure").chunks == 0
+    assert len(emb.calls) == 3

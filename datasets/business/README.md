@@ -30,4 +30,6 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark_business --embedder bge-m3 
 .venv/bin/python -m evals.run_security --data "$out/data" --llm fake --experiments "$out/experiments.jsonl" --report "$out/security.json"
 ```
 
+[B2 전략 비교](../../docs/retrieval-experiments.md#b2-청킹-전략-비교)에서는 측정 명령에 `--chunk-strategy fixed`처럼 전략을 지정한다. `by_format`은 PDF와 DOCX별 결과다. `anchor`는 정답 문서의 근거 문구가 들어간 횟수, `evidence`는 위치까지 맞은 횟수다. 고정 길이 조각은 여러 섹션에 걸칠 수 있어 두 값이 달라진다.
+
 [실측 결과와 한계](../../docs/retrieval-experiments.md#b1-장문-업무-문서)는 별도로 기록했다. B1은 B2·B3 회귀용으로 사용한다. B9 독립 평가에는 새 질문을 준비한다.

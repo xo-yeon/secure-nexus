@@ -8,6 +8,8 @@ import platform
 import subprocess
 from typing import Any
 
+from securenexus.ingestion.chunker import CHUNKER_VERSION, DEFAULT_STRATEGY, ChunkStrategy
+
 REQUIRED_CONFIG_KEYS: frozenset[str] = frozenset(
     {
         "parser",
@@ -27,6 +29,16 @@ REQUIRED_CONFIG_KEYS: frozenset[str] = frozenset(
         "hardware",
     }
 )
+
+
+def chunk_config(strategy: ChunkStrategy | None, max_chars: int = 800, overlap: int = 150) -> dict[str, Any]:
+    return {
+        "chunk_strategy": strategy or "category",
+        "chunker_version": CHUNKER_VERSION,
+        "chunk_max_chars": max_chars,
+        "chunk_overlap": overlap,
+        **({"category_strategies": DEFAULT_STRATEGY.copy()} if strategy is None else {}),
+    }
 
 
 def dedup_doc_ids(ranked: list[str]) -> list[str]:

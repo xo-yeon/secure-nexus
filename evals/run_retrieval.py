@@ -12,6 +12,7 @@ from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
     append_experiment,
+    chunk_config,
     default_hardware_label,
     mrr,
     percentile,
@@ -23,6 +24,7 @@ from scripts.load_dataset import load_dataset
 from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import create_db_engine, init_schema, session_scope
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
+from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
 from securenexus.identity.auth import Principal
 from securenexus.policy.access import AclEntry, can_read
 from securenexus.retrieval import search
@@ -84,6 +86,7 @@ def run_retrieval(
     suite: str = "basic",
     k: int = 5,
     candidates: int = 20,
+    strategy: ChunkStrategy | None = None,
     max_chars: int = 800,
     overlap: int = 150,
     public_split: Literal["dev", "test"] = "dev",
@@ -132,7 +135,8 @@ def run_retrieval(
 
         with session_scope(eval_engine) as session:
             load_start = time.perf_counter()
-            load_dataset(session, data_dir, embedder, eval_settings, max_chars=max_chars, overlap=overlap)
+            load_dataset(session, data_dir, embedder, eval_settings, strategy=strategy,
+                         max_chars=max_chars, overlap=overlap)
             load_seconds = round(time.perf_counter() - load_start, 3)
             chunk_count = int(session.execute(text("SELECT count(*) FROM chunks")).scalar_one())
 
@@ -140,6 +144,7 @@ def run_retrieval(
         docs = json.loads((data_dir / "documents.json").read_text(encoding="utf-8"))
         principals = _build_principals(org)
         readable_counts = _readable_doc_counts(principals, docs)
+        categories = {d["id"]: d["meta"].get("category", "general") for d in docs}
 
         modes: list[tuple[str, frozenset[Literal["vector", "keyword"]]]] = [
             ("keyword", frozenset({"keyword"})),
@@ -152,6 +157,7 @@ def run_retrieval(
             for legs_label, legs in modes:
                 opts = SearchOptions(legs=legs, fusion="rrf", candidates=candidates)
                 all_rows: list[dict[str, Any]] = []
+                by_category: dict[str, list[dict[str, float]]] = {}
                 public_rows = []
                 synthetic_rows = []
                 public_terms = []
@@ -184,6 +190,8 @@ def run_retrieval(
                         "mrr": mrr(ranked_docs, relevant),
                     }
                     all_rows.append(score_row)
+                    for category in {categories[doc_id] for doc_id in relevant}:
+                        by_category.setdefault(category, []).append(score_row)
                     if readable_counts.get(item["user"], 0) <= 10:
                         low_doc_rows.append(score_row)
                     qtype = item.get("query_type", "standard")
@@ -203,6 +211,7 @@ def run_retrieval(
                 metrics = {
                     "mode": mode,
                     **_summarize_subset(all_rows),
+                    "by_category": {k: _summarize_subset(v) for k, v in by_category.items()},
                     "synthetic": _summarize_subset(synthetic_rows),
                     "public": _summarize_subset(public_rows),
                     "public_terms": _summarize_subset(public_terms),
@@ -225,9 +234,7 @@ def run_retrieval(
                         eval_name="retrieval",
                         config={
                             "parser": "builtin",
-                            "chunk_strategy": "structure_prefix",
-                            "chunk_max_chars": max_chars,
-                            "chunk_overlap": overlap,
+                            **chunk_config(strategy, max_chars, overlap),
                             "embedder": embedder.name,
                             "legs": legs_label,
                             "fusion": "rrf",
@@ -249,6 +256,7 @@ def run_retrieval(
                     )
 
         report = {
+            **chunk_config(strategy, max_chars, overlap),
             "header": report_header(
                 seed=seed,
                 models={"mode": mode, "embedder": embedder.name},
@@ -257,8 +265,6 @@ def run_retrieval(
             "search_hash": search_hash,
             "corpus": corpus,
             "public_split": public_split if public_rows else None,
-            "chunk_max_chars": max_chars,
-            "chunk_overlap": overlap,
             "k": k,
             "candidate_budget": candidates,
             "dedup_rule": "first_chunk_appearance_per_document",
@@ -293,10 +299,12 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
+    parser.add_argument("--chunk-strategy", choices=STRATEGIES, help="Override category defaults")
     args = parser.parse_args(argv)
 
     report = run_retrieval(
         args.data,
+        strategy=args.chunk_strategy,
         embedder_name=args.embedder,
         suite=args.suite,
         k=args.k,

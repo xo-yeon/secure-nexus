@@ -8,7 +8,7 @@
 
 ## 현재 상태
 
-[A4 시연 회귀](demo-regression.md)에 이어 [B1 장문 업무 문서 검증](retrieval-experiments.md#b1-장문-업무-문서)을 마쳤다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 27~48시간, 별도 준비가 필요한 검증까지 총 30~55시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+[B2 청킹 전략 비교](retrieval-experiments.md#b2-청킹-전략-비교)를 마쳤다. 기존 DB에 새 규칙을 적용하려면 [원본을 재적재](../README.md#청킹-전략-선택)한다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 23~41시간, 별도 준비가 필요한 검증까지 총 26~48시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
 
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
@@ -17,7 +17,7 @@
 | [핵심 기능 1–13](superpowers/plans/2026-12-10-secure-nexus-core.md) | 권한 필터, 검색, 답변·인용, 감사와 [로컬 Qwen 실측](live-evaluation.md) 완료. 정답 문서 인용 20/20, 답변 불가 거부 6/6. [A2 전 문항 대조](live-evaluation.md#a2-답변-완전성-검증) 완료 | Claude 경로, 사람의 독립 근거 검토와 모델 후보 비교 |
 | [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결, 새 체크아웃 시연 절차 검증과 [Chrome·로컬 Qwen 실측](live-evaluation.md#a3-브라우저-실측) 완료 | 휴대전화 실기기 확인 |
 | [데이터](../datasets/public/README.md) | 데모 합성 50개, 공개 문서 포함 혼합 70개, 독립 평가에서만 식별자 문서 12개를 더한 82개 | [B1 별도 합성 52개](../datasets/business/README.md)로 청킹·문맥 확장 비교 |
-| [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지 | 400/150은 상위 5개에 40/40 포함. 후속 답변 근거 비교 후보 |
+| [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지. [청커 4종](../services/api/securenexus/ingestion/chunker.py)과 매뉴얼 계층형 기본값 적용 | B3에서 상위 섹션 확장 검증 |
 | [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 식별자 우선순위 → 권한 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개. [식별자 6쌍](../datasets/holdout/identifiers.jsonl) 양방향 12/12 모두 1위. | B1 동일 코드 4쌍은 BGE-M3 8/8 1위. 표 근거 누락 1건 추적 |
 | [선택적 재정렬](search-ranking.md) | [구현](../services/api/securenexus/retrieval/selective.py)과 [실측](retrieval-experiments.md#선택적-재정렬-비교) 완료. 가중치 0.7에서 조건부 2·3·4개 단일 요청 1위 정답은 회귀 52개 중 46·45·46개, 꺼짐 46개. 기본 RRF와 재정렬 꺼짐 유지 | 독립 질문에서 개선과 지연 목표를 함께 확인하기 전까지 실험용으로 유지 |
 
@@ -29,13 +29,15 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과이며 독립 채점과 새 질문 검증은 남아 있다.
 
-[2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)와 [추가 청킹 전략](../services/api/securenexus/ingestion/chunker.py)은 코드에서 미구현으로 확인했다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
+[2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)는 미구현이다. 중복 문서 병합, 최신 버전 순위 보정, 계층형 문맥 확장도 후속 계획이다.
 
-[일정표](remaining-work.md)의 **다음 작업은 B2 추가 청킹**이다. 고정 길이·구조·계층형 방식을 구현하고 문장 경계와 제목 중복을 확인한다. [B1 회귀 24문항](../datasets/business/questions.yaml)에서는 문서 순위와 답변용 근거 포함을 구분하고 교육비 심사 표 누락을 추적한다. [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
+[일정표](remaining-work.md)의 **다음 작업은 B3 문맥 확장**이다. [답변 흐름](../services/api/securenexus/agent/graph.py)에서 계층형 조각의 권한을 재확인하고 문서와 섹션 순번으로 원문을 연결한다. 최대 3개 섹션·4,000자 한도, 초과 시 원래 조각 유지, 인용 위치를 검증한다. [B1 두 문서](../datasets/business/README.md)는 정책이므로 계층형 강제 조건도 측정한다. 교육비 심사표는 본문과 별도 섹션이다. [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-17 [B2 실측](retrieval-experiments.md#b2-청킹-전략-비교)에서 BGE-M3 유형별 기본값은 B1 문서 1위 24/24, 위치 포함 23/24, 혼합 개발 1위 58/64였다. A1 1위 35/40 유지. 기존 공개 회귀는 32/40, 모의 합성 검색은 41/44로 각각 1건 감소했다. 권한 밖 문서 반환 0/1,920회, 비실측 Python 222개 통과.
 
 - 2026-12-17 [B1 실측](retrieval-experiments.md#b1-장문-업무-문서)에서 기본 800/150과 RRF로 52문서 88청크를 검증했다. 문서 1위는 hash-256 21/24, BGE-M3 24/24였고 답변용 근거는 각각 18/24, 23/24였다. 임베더별 192회씩 두 차례 조회해 권한 밖 문서 0건, 기존 모의 보안 42+정상 22건 이상 없음. 비실측 Python 207개 통과.
 
@@ -97,3 +99,4 @@
 | 2026-12-15 | A3 브라우저 실측 완료 | [격리 서버](../scripts/web_test_api.py)·[Chrome 통합](../apps/web/tests/isolated-api.spec.ts)에 로컬 실측 추가. 감사·사용량 표 선택자 분리 후 [실측](live-evaluation.md#a3-브라우저-실측) 4개 통과, 검색·채팅·내부 호출 각 18건, 답변 11·거부 7건. 웹 모의 API 19개, Python 198개, 링크·일정·DB 정리 확인 | 390px은 브라우저 폭이다. 실기기·Claude 미검증. 다음은 [A4 시연 회귀](remaining-work.md) |
 | 2026-12-15 | A4 시연 회귀 완료 | [API 기동 대기](../compose.yaml)와 [시드 복원 순서](../README.md#demo) 수정 후 권한 회수·삭제·복원 및 Chrome 인용 확인. [모의 평가 5행과 웹·API 검증](demo-regression.md), Python 198개·모의 웹 19개·로컬 Qwen 4개씩 두 차례 통과. 평가표·JSON 재생성, 링크·일정 합계와 임시 DB 정리 확인 | Qwen 26문항은 A2 기록. 실기기·Claude·사람 검토 미실행. 다음은 [B1 문서·질문 보강](remaining-work.md) |
 | 2026-12-17 | B1 문서·질문 보강 완료 | [합성 PDF·Word 생성기와 24문항](../datasets/business/README.md) 추가. 8쪽 렌더링과 파서·색인 근거 24건 대조. [4계정 검증](../evals/benchmark_business.py)에서 hash-256·BGE-M3 각각 192회씩 두 번 권한 위반 0건. Python 207개와 모의 보안 42+22건 통과 | BGE-M3 문서 1위 24/24, 근거 23/24. 교육비 표 행 누락을 [B2](remaining-work.md)에서 재검증. 생성 답변·웹 미실행 |
+| 2026-12-17 | B2 추가 청킹 완료 | [4전략과 문장 경계·제목 중복 처리](../services/api/securenexus/ingestion/chunker.py), 버전별 재색인, [유형별 비교](retrieval-experiments.md#b2-청킹-전략-비교). Python 222개 통과, 5개 설정별 모의 보안 42+정상 22건 이상 없음. B1 권한 검사 1,920회, A1 회귀 감사 236건 확인 | 교육비 심사표 누락 유지. 기존 공개·모의 검색 각 1건 1위 하락. Qwen 답변 미측정. 다음은 [B3 문맥 확장](remaining-work.md) |

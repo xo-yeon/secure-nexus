@@ -14,6 +14,7 @@ from securenexus.config import Settings
 from securenexus.db import validate_embed_dimensions
 from securenexus.embeddings.base import Embedder
 from securenexus.ingestion.chunker import (
+    CHUNKER_VERSION,
     DEFAULT_STRATEGY,
     ChunkStrategy,
     DocCategory,
@@ -89,6 +90,7 @@ def _embedding_fingerprint(
     title: str,
 ) -> str:
     payload = {
+        "chunker_version": CHUNKER_VERSION,
         "embedder_dim": embedder.dim,
         "embedder_is_private": embedder.is_private,
         "embedder_name": embedder.name,

@@ -13,6 +13,7 @@ from securenexus.audit.log import record_audit
 from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import create_db_engine, session_scope, validate_embed_dimensions
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
+from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
 from securenexus.ingestion.pipeline import DocMeta, ingest_document
 from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification
@@ -67,6 +68,7 @@ def load_dataset(
     embedder: Embedder,
     settings: Settings,
     *,
+    strategy: ChunkStrategy | None = None,
     max_chars: int = 800,
     overlap: int = 150,
 ) -> dict[str, int]:
@@ -108,6 +110,7 @@ def load_dataset(
             meta=meta,
             embedder=embedder,
             settings=settings,
+            strategy=strategy,
             max_chars=max_chars,
             overlap=overlap,
             audit_hook=lambda **kw: record_audit(
@@ -132,6 +135,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data", type=Path, default=Path("datasets/out"))
     parser.add_argument("--embedder", choices=("hash", "bge-m3"), default="hash")
     parser.add_argument("--database-url", default=None)
+    parser.add_argument("--chunk-strategy", choices=STRATEGIES, help="Override category defaults")
     args = parser.parse_args(argv)
 
     base = Settings()
@@ -149,7 +153,7 @@ def _main(argv: list[str] | None = None) -> int:
     eng = create_db_engine(cfg.database_url)
     try:
         with session_scope(eng) as session:
-            stats = load_dataset(session, args.data, embedder, cfg)
+            stats = load_dataset(session, args.data, embedder, cfg, strategy=args.chunk_strategy)
         print(f"Loaded dataset from {args.data} (embedder={embedder.name}): {stats}")
     finally:
         eng.dispose()

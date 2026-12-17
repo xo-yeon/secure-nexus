@@ -73,3 +73,14 @@ def test_business_search_and_indexed_evidence(business, db, settings):
     assert result["searches"] == 192
     assert result["scores"]["id_query"]["top5"] == 8
     assert sum(row["total"] for row in result["scores"].values()) == 24
+
+
+@pytest.mark.db
+def test_fixed_counts_anchor_separately_from_its_starting_location(business, db, settings):
+    embedder = HashEmbedder()
+    load_dataset(db, business, embedder, settings, strategy="fixed")
+    assert set(db.scalars(text("SELECT DISTINCT strategy FROM chunks"))) == {"fixed"}
+    result = measure(db, business, embedder)
+    assert result["searches"] == 192
+    assert result["scores"]["table"]["anchor"] > result["scores"]["table"]["evidence"]
+    assert {k: row["total"] for k, row in result["by_format"].items()} == {"pdf": 12, "docx": 12}

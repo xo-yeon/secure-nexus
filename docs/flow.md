@@ -6,7 +6,7 @@ React·TypeScript 웹(Vite)과 CLI는 FastAPI에 연결한다. API는 PostgreSQL
 
 ## 문서 준비
 
-Markdown·PDF·DOCX를 읽고 제목 경로, 페이지 위치, 표 머리글을 보존한다. 개인정보 패턴이 감지되면 등급을 confidential 이상으로 상향한다. 등급 정책을 적용한 뒤 제목 경로가 붙은 조각을 만들고, 허용된 조각을 임베딩해 ACL과 함께 저장한다. restricted 문서는 임베딩과 생성이 금지된다. 청크 크기와 겹침 범위의 측정 결과는 [검색 실험](retrieval-experiments.md)에 있다.
+Markdown·PDF·DOCX를 읽고 제목 경로, 페이지 위치, 표 머리글을 보존한다. 개인정보 패턴이 감지되면 등급을 confidential 이상으로 상향한다. 등급 정책을 적용하고 [유형별 전략](retrieval-experiments.md#b2-청킹-전략-비교)으로 나눈다. 기본값에서는 검색용 조각에 제목 경로를 붙이고 원문 섹션과의 연결을 보존한다. 허용된 조각을 임베딩해 ACL과 함께 저장한다. restricted 문서는 임베딩과 생성이 금지된다. 청크 크기와 겹침 범위의 측정 결과는 [검색 실험](retrieval-experiments.md)에 있다.
 
 <a id="ask"></a>
 

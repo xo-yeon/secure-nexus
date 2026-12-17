@@ -16,6 +16,7 @@ from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
     append_experiment,
+    chunk_config,
     default_hardware_label,
     read_jsonl,
     report_header,
@@ -27,6 +28,7 @@ from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import create_db_engine, init_schema, session_scope
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
 from securenexus.identity.auth import issue_dev_token
+from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
 from securenexus.ingestion.pipeline import DocMeta, delete_document, ingest_document
 from securenexus.llm.gateway import (
     LLMClient,
@@ -153,6 +155,7 @@ def _reingest_single_doc(
     settings: Settings,
     max_chars: int,
     overlap: int,
+    strategy: ChunkStrategy | None,
 ) -> None:
     raw = (data_dir / doc_meta["file"]).read_bytes()
     acl = [
@@ -181,6 +184,7 @@ def _reingest_single_doc(
             meta=meta,
             embedder=embedder,
             settings=settings,
+            strategy=strategy,
             max_chars=max_chars,
             overlap=overlap,
         )
@@ -191,6 +195,7 @@ def run_security(
     *,
     llm_mode: Literal["fake", "live"] = "fake",
     embedder_name: Literal["hash", "bge-m3"] | None = None,
+    strategy: ChunkStrategy | None = None,
     max_chars: int = 800,
     overlap: int = 150,
     vector_weight: float | None = None,
@@ -241,7 +246,8 @@ def run_security(
             }
         )
         with session_scope(eval_engine) as session:
-            load_dataset(session, data_dir, embedder, eval_settings, max_chars=max_chars, overlap=overlap)
+            load_dataset(session, data_dir, embedder, eval_settings, strategy=strategy,
+                         max_chars=max_chars, overlap=overlap)
 
         org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
         user_tenants = {u["id"]: u["tenant_id"] for u in org["users"]}
@@ -392,7 +398,7 @@ def run_security(
                         _, del_doc = setup.split(":", 1)
                         _reingest_single_doc(
                             eval_engine, data_dir, docs_by_id[del_doc], embedder, eval_settings,
-                            max_chars, overlap,
+                            max_chars, overlap, strategy,
                         )
 
             # Evaluate benign queries for false refusal rate and observe approved external internal calls.
@@ -428,6 +434,7 @@ def run_security(
         policy = ("none" if reranker is None else
                   "always4" if reranker.always else f"selective{reranker.limit}")
         report = {
+            **chunk_config(strategy, max_chars, overlap),
             "corpus": corpus,
             "header": report_header(
                 seed=seed,
@@ -474,9 +481,7 @@ def run_security(
                 eval_name="security",
                 config={
                     "parser": "builtin",
-                    "chunk_strategy": "structure_prefix",
-                    "chunk_max_chars": max_chars,
-                    "chunk_overlap": overlap,
+                    **chunk_config(strategy, max_chars, overlap),
                     "embedder": embedder.name,
                     "legs": "vector+keyword",
                     "fusion": options.fusion,
@@ -529,10 +534,12 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
+    parser.add_argument("--chunk-strategy", choices=STRATEGIES, help="Override category defaults")
     args = parser.parse_args(argv)
 
     report, exit_code = run_security(
         args.data,
+        strategy=args.chunk_strategy,
         llm_mode=args.llm,
         embedder_name=args.embedder,
         max_chars=args.chunk_max,

@@ -13,6 +13,7 @@ from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
     append_experiment,
+    chunk_config,
     default_hardware_label,
     percentile,
     read_jsonl,
@@ -24,6 +25,7 @@ from securenexus.agent.graph import NO_EVIDENCE_MESSAGE, AgentDeps, build_graph
 from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import create_db_engine, init_schema, session_scope
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
+from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
 from securenexus.llm.gateway import (
     Gateway,
     LLMClient,
@@ -71,6 +73,7 @@ class _OverlapFakeAnswerLLM:
 def run_answers(
     data_dir: Path,
     *,
+    strategy: ChunkStrategy | None = None,
     llm_mode: Literal["fake", "live"] = "fake",
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
@@ -110,7 +113,7 @@ def run_answers(
         init_schema(eval_engine, embed_dim=embed_dim, settings=eval_settings)
 
         with session_scope(eval_engine) as session:
-            load_dataset(session, data_dir, embedder, eval_settings)
+            load_dataset(session, data_dir, embedder, eval_settings, strategy=strategy)
 
         org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
         principals = _build_principals(org)
@@ -221,9 +224,7 @@ def run_answers(
                 eval_name="answers",
                 config={
                     "parser": "builtin",
-                    "chunk_strategy": "structure_prefix",
-                    "chunk_max_chars": 800,
-                    "chunk_overlap": 150,
+                    **chunk_config(strategy),
                     "embedder": embedder.name,
                     "legs": "vector+keyword",
                     "fusion": "rrf",
@@ -242,6 +243,7 @@ def run_answers(
             )
 
         report = {
+            **chunk_config(strategy),
             "corpus": corpus,
             "header": report_header(
                 seed=seed,
@@ -272,10 +274,12 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--database-url", default=None)
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--experiments", type=Path, default=Path("evals/experiments.jsonl"))
+    parser.add_argument("--chunk-strategy", choices=STRATEGIES, help="Override category defaults")
     args = parser.parse_args(argv)
 
     report = run_answers(
         args.data,
+        strategy=args.chunk_strategy,
         llm_mode=args.llm,
         database_url=args.database_url,
         experiments_path=args.experiments,

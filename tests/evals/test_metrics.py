@@ -231,3 +231,30 @@ def test_live_summary_labels_loopback_weights_and_review_state(tmp_path):
     markdown = summarize_experiments(path, tmp_path / "report.md")
     assert "외부 전송 경로도 로컬 모델" in markdown
     assert "사람 검토 대기" in markdown
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("strategy", [None, "fixed"])
+def test_retrieval_records_chunking_and_category_scores(tmp_path, settings, strategy):
+    import json
+
+    from datasets.synthetic.generate import generate
+    from evals.run_retrieval import run_retrieval
+    from securenexus.ingestion.chunker import CHUNKER_VERSION, DEFAULT_STRATEGY
+
+    generate(tmp_path / "data")
+    log = tmp_path / "runs.jsonl"
+    report = run_retrieval(tmp_path / "data", strategy=strategy,
+                           database_url=settings.database_url, experiments_path=log)
+    assert report["chunk_strategy"] == (strategy or "category")
+    assert report["chunker_version"] == CHUNKER_VERSION
+    if strategy is None:
+        assert report["category_strategies"] == DEFAULT_STRATEGY
+    rows = [json.loads(line) for line in log.read_text().splitlines()]
+    assert len(rows) == 3
+    for row in rows:
+        assert row["config"]["chunk_strategy"] == report["chunk_strategy"]
+        assert row["config"]["chunker_version"] == CHUNKER_VERSION
+        scores = row["metrics"]["by_category"]
+        assert set(scores) == set(DEFAULT_STRATEGY)
+        assert sum(result["count"] for result in scores.values()) == 44
