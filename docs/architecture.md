@@ -9,7 +9,9 @@ flowchart LR
   subgraph INGEST["1. 문서 준비 (Ingestion)"]
     F["MD / PDF / DOCX"] --> P["parsers.py<br/>위치·표 머리글 보존"]
     P --> PII["pii.py<br/>PII 탐지 → confidential 상향"]
-    PII --> CHK["chunker.py<br/>문서 유형별 전략"]
+    PII --> DEDUP["pipeline.py<br/>테넌트·ACL·등급·본문 일치 확인"]
+    DEDUP -->|"대표 문서"| CHK["chunker.py<br/>문서 유형별 전략"]
+    DEDUP -->|"사본 메타데이터·ACL"| DB
     CHK --> EMB["embeddings/base.py<br/>Hash(256) / BGE-M3(1024)"]
     EMB --> DB[("PostgreSQL 16<br/>pgvector HNSW + pg_trgm GIN<br/>ACL · sections · chunks · audit")]
   end
@@ -37,7 +39,7 @@ flowchart LR
 | `securenexus.config`, `securenexus.db` | 환경 설정(`Settings`), SQLAlchemy 세션, 스키마 초기화, fake(256)/live(1024) 차원 불일치 조기 실패 |
 | `securenexus.policy` | 보안 등급(`Classification`), 기본 거부·deny 우선 ACL(`can_read`), 등급별 라우팅·임베딩 정책(`route_for`) |
 | `securenexus.identity` | HS256 개발 토큰 발급 및 서버 측 주체 해석(`resolve_principal`: 토큰 `sub`/`tenant`만 신뢰, 그룹·역할은 DB 조회) |
-| `securenexus.ingestion` | 위치 보존 파서(`md`/`pdf`/`docx`), [청커 4종](retrieval-experiments.md#b2-청킹-전략-비교)과 섹션 연결, 정규식 PII 탐지, 정책 기반 증분 수집·삭제 |
+| `securenexus.ingestion` | 위치 보존 파서(`md`/`pdf`/`docx`), [청커 4종](retrieval-experiments.md#b2-청킹-전략-비교)과 섹션 연결, 정규식 PII 탐지, 정책 기반 증분 수집·삭제와 [중복 문서 분리·승격](flow.md#중복-문서-처리) |
 | `securenexus.embeddings` | `Embedder` 프로토콜, `HashEmbedder(256)`, `BgeM3Embedder(1024)` |
 | `securenexus.retrieval` | `WITH allowed_docs AS MATERIALIZED` 사전 필터, vector + `pg_trgm` + RRF, 반환 전 ACL 재검증 |
 | `securenexus.llm` | 단일 게이트웨이(`Gateway`), `FakeLLM`, `OpenAICompatibleClient`, `AnthropicClient`, 무폴백 오류 처리 |

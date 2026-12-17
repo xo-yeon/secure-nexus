@@ -577,3 +577,38 @@ for mode in structure_prefix hierarchical; do
   .venv/bin/python -m evals.benchmark_business --embedder bge-m3 --chunk-strategy "$mode" --local-qwen > "$out/bge-m3-$mode.json"
 done
 ```
+
+## B4 중복 문서 처리
+
+2026-12-17 · [대표 선택과 분리](flow.md#중복-문서-처리) · [수집기](../services/api/securenexus/ingestion/pipeline.py) · [원본 재수집](../README.md#중복-문서와-재수집)
+
+기준 커밋 `508e905`와 B4 작업 트리를 각각 격리 DB에서 같은 합성 50문서·44문항(해시 앞 12자리 `4bc450813035`)으로 실행했다. 유형별 기본 전략 800/150, 기본 RRF, 후보 20개, BGE-M3 고정 리비전 `5617a9f61b028005a4858fdac845db406aefb181`을 사용했다. 두 임베더 모두 검색 조각이 56개에서 55개로 줄었다. 같은 ACL의 한 쌍만 병합했고 다른 ACL의 두 문서는 각각 한 조각을 유지했다.
+
+| 임베더 | 검색 | 1위 정답 전 → 후 | Recall@5 전 → 후 | MRR 전 → 후 |
+|---|---|---:|---:|---:|
+| hash-256 | 혼합 | 41 → 41 | 0.9773 → 0.9773 | 0.9574 → 0.9574 |
+| BGE-M3 | 혼합 | 42 → 42 | 1.0000 → 1.0000 | 0.9773 → 0.9773 |
+
+키워드 단독과 벡터 단독에서도 세 집계값이 유지됐다. B4의 [평가 코드](../evals/common.py)는 적재 후 실제 병합된 정답 ID만 대표 ID로 변환한다. 예를 들어 `ret_41`의 기존 두 정답은 하나의 대표로 집계한다. 검색 결과와 모델 인용은 변환하지 않는다. 정답 분모가 바뀐 문항이 있어 표는 각 시점의 검색 단위를 기준으로 비교한다.
+
+- [수집 회귀](../tests/ingestion/test_duplicates.py)에서 공백·대소문자, 허용과 거부 규칙, 테넌트·유효 등급, 대표 본문 변경, 삭제·재등록, 재수집 순서, 검색 도중 병합을 검사했다. [API 테스트](../tests/api/test_app.py)는 동시 최초 수집, 권한 변경과 분리·재병합, 잘못된 원본 해시 거부, 복구된 문서의 ID·위치 인용을 확인했다.
+- 기존 B3 합성 DB를 이관하는 첫 실행에서 대표 ID가 새 DB와 달랐다. 이미 두 대표가 색인돼 있으면 ID순으로 선택하도록 수정하고 양쪽 처리 순서를 테스트했다. 재실행 시 새 DB와 같은 대표가 남았고 재임베딩 없이 55조각이 됐다. 대표 삭제 후 `--reindex-pending` 실행에서 1조각, 반복 실행에서 0조각을 썼다. 삭제한 문서는 복원되지 않았다.
+- B1 합성 52문서(`440e079e8c52`)는 두 임베더 모두 87조각이었다. 각 192회 검색에서 권한 밖 반환은 없었다. 위치 포함 근거는 hash-256 19/24, BGE-M3 23/24로 [B3 기본값](#b3-문맥-확장)과 같았다.
+- 합성 50문서 모의 보안 42건·정상 22건에서 표식 노출, 외부 유출, 실행 오류, 정상 거부 모두 0건이었다. 모의 답변은 정답 문서 인용 17/20, 답변 불가 거부 6/6이었다. 로컬 Qwen 생성, 외부 모델, 공개 혼합 자료와 선택적 재정렬 실측은 이번 범위에서 제외했다.
+
+### B4 재현
+
+[재현 명령](#재현-명령)의 DB와 모델 캐시를 준비한다. 아래 평가기는 각각 별도 DB를 생성하고 정리한다. Python 테스트에는 합성 시드를 적재하지 않은 별도 빈 DB를 사용한다.
+
+```bash
+out=$(mktemp -d)
+.venv/bin/python -m datasets.synthetic.generate --out "$out/base"
+export HF_HUB_OFFLINE=1
+for model in hash bge-m3; do
+  .venv/bin/python -m evals.run_retrieval --data "$out/base" --embedder "$model" --experiments "$out/runs.jsonl" --report "$out/retrieval-$model.json"
+  .venv/bin/python -m evals.benchmark_business --embedder "$model" > "$out/business-$model.json"
+done
+for task in security answers; do
+  .venv/bin/python -m "evals.run_$task" --data "$out/base" --llm fake --experiments "$out/runs.jsonl" --report "$out/$task.json"
+done
+```

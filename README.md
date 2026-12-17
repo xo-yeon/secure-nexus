@@ -165,6 +165,20 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 기존 DB에서는 새 규칙을 적용할 원본 자료를 같은 임베더와 DB 설정으로 다시 적재한다. 청커 버전이 바뀌면 처음 한 번 다시 색인한다. [적재 명령](scripts/load_dataset.py)과 검색·보안·답변 평가에서 `--chunk-strategy`로 `fixed`, `structure`, `structure_prefix`, `hierarchical` 중 하나를 지정할 수 있다. 옵션을 생략하면 문서 유형별 기본값을 쓴다. [B2 전략별 실측과 재현](docs/retrieval-experiments.md#b2-청킹-전략-비교)
 
+## 중복 문서와 재수집
+
+같은 테넌트에서 정규화한 본문, 전체 ACL, 개인정보 검사 후 등급이 모두 같으면 대표 한 건만 검색하고 인용한다. [판정과 대표 교체 규칙](docs/flow.md#중복-문서-처리) · [B4 검증 결과](docs/retrieval-experiments.md#b4-중복-문서-처리)
+
+관리자 ACL 변경·삭제 응답의 `reindex_ids`에 문서 ID가 있으면 해당 원본을 포함한 자료 경로로 다음 명령을 실행한다. 아래는 합성 데모 DB 기준이다. 사용 중인 DB와 임베더를 맞추고, 전략을 강제로 지정했다면 같은 `--chunk-strategy`를 추가한다.
+
+```bash
+.venv/bin/python -m scripts.load_dataset --data datasets/out --embedder hash --reindex-pending
+```
+
+이 명령은 자료 목록에 있는 활성 문서 중 색인을 기다리는 대표만 복구한다. DB의 현재 ACL·등급·메타데이터와 원본 해시를 사용하며 삭제 상태와 조직 소속을 유지한다. 원본이 없거나 해시가 다르면 올바른 파일을 확보한 뒤 다시 실행한다. 복구 전에는 그 문서를 검색하거나 인용할 수 없다.
+
+기존 B3 데모 DB에 적용하려면 `.venv/bin/python -m securenexus.db init --mode fake`로 인덱스를 추가하고 기존 자료를 한 번 전체 재적재한다. **전체 재적재는 자료에 적힌 ACL과 조직 소속을 다시 적용하고 목록의 삭제 문서도 복원한다.** 변경 상태를 보존해야 하는 DB는 권한과 활성 문서 목록을 먼저 원본 자료에 반영한다.
+
 ## 장문 업무 문서로 검색 검증하기
 
 [비용 신청·심사 자료](datasets/business/README.md)는 같은 양식 코드가 들어간 PDF와 Word를 합성 문서 50개에 추가한다. 데모의 Python 개발 의존성과 DB 생성 권한이 있는 PostgreSQL을 준비한 다음 실행한다. 임시 DB에서 네 계정의 검색 결과를 대조하고 [정답 문서 순위와 실제 근거 포함 여부](docs/retrieval-experiments.md#b1-장문-업무-문서)를 따로 집계한다.

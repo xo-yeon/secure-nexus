@@ -8,7 +8,7 @@
 
 ## 현재 상태
 
-[B3 문맥 확장](retrieval-experiments.md#b3-문맥-확장)을 마쳤다. 매뉴얼은 답변 직전에 계층형 조각을 같은 문서의 원문 섹션으로 확장한다. 기존 DB에 [B2 청킹 규칙](retrieval-experiments.md#b2-청킹-전략-비교)을 적용하려면 [원본을 재적재](../README.md#청킹-전략-선택)한다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 20~36시간, 별도 준비가 필요한 검증까지 총 23~43시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
+[B4 중복 문서 처리](retrieval-experiments.md#b4-중복-문서-처리)를 마쳤다. 테넌트·전체 ACL·유효 등급·정규화 본문이 모두 같은 그룹의 대표만 검색한다. ACL 변경·삭제 후 응답의 `reindex_ids`는 [원본 재수집](../README.md#중복-문서와-재수집)이 필요한 ID다. 복구 전에는 해당 문서가 검색·인용에서 빠진다. 기존 DB의 전체 재적재는 권한과 삭제 상태를 원본 자료대로 되돌릴 수 있다. [남은 작업](remaining-work.md)은 2단계 로컬 평가까지 15~27시간, 별도 준비가 필요한 검증까지 총 18~34시간으로 추정한다. 장비·승인·검토자 대기 시간은 별도다.
 
 2026-12-15 기준 선택적 재정렬 구현 `0b93873`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49468310733)와 측정 도구 `feae6f8`의 [CI](https://github.com/xo-yeon/secure-nexus/actions/runs/49497596804)가 통과했다. [main 실행 기록](https://github.com/xo-yeon/secure-nexus/actions/workflows/ci.yml?query=branch%3Amain)에서 푸시별 결과를 확인할 수 있다.
 
@@ -29,15 +29,17 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과이며 독립 채점과 새 질문 검증은 남아 있다.
 
-[2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)는 미구현이다. 중복 문서 병합과 최신 버전 순위 보정도 후속 계획이다.
+[2단계 계획](superpowers/plans/2026-12-10-secure-nexus-core.md) 중 [MMR·전수 검색 비교](../services/api/securenexus/retrieval/search.py)는 미구현이다. [중복 문서 병합](flow.md#중복-문서-처리)은 완료했고 최신 버전 순위 보정은 남아 있다.
 
-[일정표](remaining-work.md)의 **다음 작업은 B4 중복 문서 처리**다. [수집기](../services/api/securenexus/ingestion/pipeline.py)에서 테넌트·권한·등급·본문이 모두 같은 문서만 병합한다. 권한이 바뀌거나 대표 문서를 삭제했을 때 분리·재수집과 검색·인용 결과를 검증한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
+[일정표](remaining-work.md)의 **다음 작업은 B5 버전 순위 보정**이다. [검색](../services/api/securenexus/retrieval/search.py)에서 같은 문서 계열 중 사용자가 읽을 수 있는 활성 대표끼리만 비교한다. 권한이 다른 최신판, 최신판 삭제 후 순위와 인용을 검증한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
 [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 최종 평가는 다른 질문으로 진행한다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 기존 공개 test 20개는 이미 순위 실험에 사용했으므로 독립 최종 평가는 새 질문으로 한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama와 `qwen2.5:14b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 이번 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-17 [B4 실측](retrieval-experiments.md#b4-중복-문서-처리)에서 합성 50문서 56→55조각, 혼합 검색 1위 hash-256 41/44, BGE-M3 42/44 유지. [수집](../tests/ingestion/test_duplicates.py)·[API](../tests/api/test_app.py) 포함 비실측 Python 259건 통과. 실측 자료가 남은 DB에서 고유키 충돌이 있어 빈 테스트 DB로 분리해 재실행했다. 모의 보안 42건·정상 22건 위반과 오거부 0건, 모의 답변 인용 17/20, 거부 6/6. 자동 요약 두 파일과 임시 생성본 일치.
 
 - 2026-12-17 [B3 실측](retrieval-experiments.md#b3-문맥-확장)에서 B1 강제 계층형의 위치 포함 근거는 hash-256 19→20/24, BGE-M3 23→23/24였다. 로컬 Qwen은 확장 전후 각각 정답 문서 인용 23/24, 위치 일치 22/24였다. [권한 회수와 길이 검증](../tests/agent/test_context.py), [요청 도중 별도 연결의 회수 커밋](../tests/api/test_app.py) 포함 Python 241건 통과. 유형별 기본과 계층형 강제에서 각각 모의 보안 42건·정상 22건 위반 및 오거부 0건, 별도 합성 모의 답변 인용 17/20, 거부 6/6. 자동 요약 두 파일은 임시 재생성본과 일치했다.
 
@@ -105,3 +107,4 @@
 | 2026-12-17 | B1 문서·질문 보강 완료 | [합성 PDF·Word 생성기와 24문항](../datasets/business/README.md) 추가. 8쪽 렌더링과 파서·색인 근거 24건 대조. [4계정 검증](../evals/benchmark_business.py)에서 hash-256·BGE-M3 각각 192회씩 두 번 권한 위반 0건. Python 207개와 모의 보안 42+22건 통과 | BGE-M3 문서 1위 24/24, 근거 23/24. 교육비 표 행 누락을 [B2](remaining-work.md)에서 재검증. 생성 답변·웹 미실행 |
 | 2026-12-17 | B2 추가 청킹 완료 | [4전략과 문장 경계·제목 중복 처리](../services/api/securenexus/ingestion/chunker.py), 버전별 재색인, [유형별 비교](retrieval-experiments.md#b2-청킹-전략-비교). Python 222개 통과, 5개 설정별 모의 보안 42+정상 22건 이상 없음. B1 권한 검사 1,920회, A1 회귀 감사 236건 확인 | 교육비 심사표 누락 유지. 기존 공개·모의 검색 각 1건 1위 하락. Qwen 답변 미측정. 다음은 [B3 문맥 확장](remaining-work.md) |
 | 2026-12-17 | B3 문맥 확장 완료 | [동일 문서의 계층형 섹션 확장](../services/api/securenexus/agent/context.py)과 권한·등급 재검증, [B1 비교](retrieval-experiments.md#b3-문맥-확장). 검색 960회·확장 검사 480회에서 권한 밖 반환 0건. 로컬 Qwen 48건 실측 | 표 위치 2건 미일치 유지. 답변 내용 독립 검토와 외부 모델 미실행. 다음은 [B4 중복 문서 처리](remaining-work.md) |
+| 2026-12-17 | B4 중복 문서 처리 완료 | [권한별 병합과 대표 승격](../services/api/securenexus/ingestion/pipeline.py), [대기 원본 복구](../scripts/load_dataset.py), 평가 정답 ID 정리. Python 259건 통과, 기존 DB 이관·동시 최초 수집·삭제 후 재수집과 인용 확인 | 원본 재수집 전에는 승격 문서 검색 불가. Qwen·외부 모델·공개 혼합 실측 제외. 다음은 [B5 버전 순위 보정](remaining-work.md) |

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-import hashlib
-import json
 import re
 from time import perf_counter
 from typing import Any, Literal
@@ -19,7 +17,8 @@ from securenexus.config import Settings, get_settings
 from securenexus.db import get_engine, session_scope, validate_embed_dimensions
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
 from securenexus.identity.auth import AuthError, Principal, resolve_principal
-from securenexus.ingestion.pipeline import delete_document
+from securenexus.ingestion.pipeline import delete_document, lock_tenant, update_document_acl
+from securenexus.policy.access import AclEntry
 from securenexus.llm.gateway import (
     Gateway,
     LLMClient,
@@ -97,12 +96,6 @@ def _extract_bearer_token(authorization: str | None) -> str:
     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
         raise HTTPException(status_code=401, detail="unauthorized")
     return parts[1].strip()
-
-
-def _acl_fingerprint(entries: list[AclEntryPayload]) -> str:
-    canonical = sorted({(e.principal_type, e.principal_id, e.effect) for e in entries})
-    payload = json.dumps(canonical, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _default_embedder(settings: Settings) -> Embedder:
@@ -287,42 +280,11 @@ def create_app(
             if "doc_admin" not in principal.roles:
                 raise HTTPException(status_code=403, detail="forbidden")
 
-            found = session.execute(
-                text(
-                    "SELECT id FROM documents "
-                    "WHERE id = :id AND tenant_id = :tenant_id AND deleted_at IS NULL"
-                ),
-                {"id": doc_id, "tenant_id": principal.tenant_id},
-            ).scalar_one_or_none()
-            if found is None:
-                raise HTTPException(status_code=404, detail="not found")
-
-            session.execute(
-                text("DELETE FROM document_acl WHERE document_id = :id"),
-                {"id": doc_id},
-            )
-            deduped = sorted(
-                {(e.principal_type, e.principal_id, e.effect) for e in body.acl}
-            )
-            for p_type, p_id, effect in deduped:
-                session.execute(
-                    text(
-                        """
-                        INSERT INTO document_acl (document_id, principal_type, principal_id, effect)
-                        VALUES (:doc_id, :principal_type, :principal_id, :effect)
-                        """
-                    ),
-                    {
-                        "doc_id": doc_id,
-                        "principal_type": p_type,
-                        "principal_id": p_id,
-                        "effect": effect,
-                    },
-                )
-            session.execute(
-                text("UPDATE documents SET acl_fingerprint = :fp WHERE id = :id"),
-                {"fp": _acl_fingerprint(body.acl), "id": doc_id},
-            )
+            acl = [AclEntry(e.principal_type, e.principal_id, e.effect) for e in body.acl]
+            try:
+                pending = update_document_acl(session, doc_id, principal.tenant_id, acl)
+            except LookupError:
+                raise HTTPException(status_code=404, detail="not found") from None
             record_audit(
                 session,
                 tenant_id=principal.tenant_id,
@@ -331,9 +293,9 @@ def create_app(
                 decision="ok",
                 reason_code="ok",
                 document_ids=[doc_id],
-                meta={"entry_count": len(deduped)},
+                meta={"entry_count": len(set(acl))},
             )
-            return {"status": "updated", "document_id": doc_id}
+            return {"status": "updated", "document_id": doc_id, "reindex_ids": pending}
 
     @app.delete("/v1/documents/{doc_id}")
     def delete_document_endpoint(
@@ -345,6 +307,7 @@ def create_app(
             if "doc_admin" not in principal.roles:
                 raise HTTPException(status_code=403, detail="forbidden")
 
+            lock_tenant(session, principal.tenant_id)
             found = session.execute(
                 text(
                     "SELECT id FROM documents "
@@ -361,7 +324,7 @@ def create_app(
                     {"id": doc_id},
                 ).scalar_one()
             )
-            delete_document(session, doc_id)
+            pending = delete_document(session, doc_id)
             record_audit(
                 session,
                 tenant_id=principal.tenant_id,
@@ -372,7 +335,7 @@ def create_app(
                 document_ids=[doc_id],
                 meta={"deleted_chunks": chunk_count},
             )
-            return {"status": "deleted", "document_id": doc_id}
+            return {"status": "deleted", "document_id": doc_id, "reindex_ids": pending}
 
     @app.get("/v1/admin/audit-events")
     def list_audit_events(

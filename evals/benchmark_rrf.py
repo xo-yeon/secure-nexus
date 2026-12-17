@@ -10,7 +10,9 @@ from threading import Lock
 from time import perf_counter
 from uuid import uuid4
 
-from evals.common import dataset_hash, mrr, percentile, read_jsonl, recall_at_k, report_header
+from evals.common import (
+    canonical_gold, dataset_hash, duplicate_map, mrr, percentile, read_jsonl, recall_at_k, report_header,
+)
 from evals.rrf_holdout import FIXTURES, load_identifiers, prepare_holdout
 from evals.run_retrieval import _build_principals, _summarize_subset
 from evals.run_security import _create_isolated_db, _drop_isolated_db
@@ -94,6 +96,7 @@ def benchmark(data: Path, model: str, repeats: int, *, holdout: bool = False):
             if holdout:
                 report["holdout_hash"] = dataset_hash(FIXTURES)
                 load_identifiers(session, queries, embedder, cfg, report["dataset"])
+            queries = canonical_gold(queries, duplicate_map(session))
 
         def measure(q):
             class TimedEmbedder:

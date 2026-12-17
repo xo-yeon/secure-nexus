@@ -13,8 +13,10 @@ from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
     append_experiment,
+    canonical_gold,
     chunk_config,
     default_hardware_label,
+    duplicate_map,
     percentile,
     read_jsonl,
     report_header,
@@ -140,7 +142,7 @@ def run_answers(
         details: list[dict[str, Any]] = []
 
         with session_scope(eval_engine) as session:
-            for item in cases:
+            for item in canonical_gold(cases, duplicate_map(session)):
                 call_tokens: list[int] = []
                 gw = Gateway(
                     private=private_llm,

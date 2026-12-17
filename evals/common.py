@@ -8,6 +8,9 @@ import platform
 import subprocess
 from typing import Any
 
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 from securenexus.ingestion.chunker import CHUNKER_VERSION, DEFAULT_STRATEGY, ChunkStrategy
 
 REQUIRED_CONFIG_KEYS: frozenset[str] = frozenset(
@@ -34,11 +37,27 @@ REQUIRED_CONFIG_KEYS: frozenset[str] = frozenset(
 def chunk_config(strategy: ChunkStrategy | None, max_chars: int = 800, overlap: int = 150) -> dict[str, Any]:
     return {
         "chunk_strategy": strategy or "category",
+        "document_dedup": "tenant_acl_class_normalized_body",
         "chunker_version": CHUNKER_VERSION,
         "chunk_max_chars": max_chars,
         "chunk_overlap": overlap,
         **({"category_strategies": DEFAULT_STRATEGY.copy()} if strategy is None else {}),
     }
+
+
+def duplicate_map(session: Session) -> dict[str, str]:
+    return dict(session.execute(text("""
+        SELECT id, duplicate_of FROM documents
+        WHERE duplicate_of IS NOT NULL AND deleted_at IS NULL
+    """)).all())
+
+
+def canonical_gold(queries: list[dict], copies: dict[str, str]) -> list[dict]:
+    # Only normalize gold IDs. A leaked copy in actual results must still fail.
+    return [
+        {**q, "relevant_doc_ids": sorted({copies.get(d, d) for d in q["relevant_doc_ids"]})}
+        for q in queries
+    ]
 
 
 def dedup_doc_ids(ranked: list[str]) -> list[str]:

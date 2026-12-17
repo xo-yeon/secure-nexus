@@ -18,6 +18,7 @@ from sqlalchemy import text
 
 from evals.benchmark_http import _WARMUP, _mark, _marks, _measure, _serve, _summarize
 from evals.common import (
+    canonical_gold, duplicate_map,
     dataset_hash, default_hardware_label, mrr, percentile, read_jsonl, recall_at_k, report_header,
 )
 from evals.rrf_holdout import FIXTURES, load_identifiers, prepare_holdout, readable_ids
@@ -178,6 +179,7 @@ def benchmark(data: Path, *, holdout=False, repeats=5, tokens=512, security=Fals
             if holdout:
                 report["holdout_hash"] = dataset_hash(FIXTURES)
                 load_identifiers(session, queries, embedder, cfg, report["dataset"])
+            queries = canonical_gold(queries, duplicate_map(session))
         calibration = report["calibration_ms"] = _calibrate(score, examples)
         p95 = {n: t["p95"] for n, t in calibration.items()}
         print("Batch p95 (ms)", p95, flush=True)

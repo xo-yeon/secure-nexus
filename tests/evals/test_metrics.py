@@ -7,6 +7,7 @@ import pytest
 from evals.common import (
     REQUIRED_CONFIG_KEYS,
     append_experiment,
+    canonical_gold,
     dataset_hash,
     dedup_doc_ids,
     mrr,
@@ -40,6 +41,15 @@ def test_recall_and_mrr_deduplicate_by_first_doc_appearance() -> None:
     assert mrr(["a", "b", "c"], {"c"}) == pytest.approx(1 / 3)
     assert mrr(["a", "a", "b", "c"], {"c"}) == pytest.approx(1 / 3)
     assert dedup_doc_ids(["d1", "d1", "d2", "d1", "d3"]) == ["d1", "d2", "d3"]
+
+
+def test_duplicate_gold_does_not_require_retrieving_hidden_copy():
+    questions = [{"relevant_doc_ids": ["a", "b", "c"]}, {"relevant_doc_ids": ["b"]}]
+    first, second = canonical_gold(questions, {"b": "a"})
+    assert first["relevant_doc_ids"] == ["a", "c"]
+    assert second["relevant_doc_ids"] == ["a"]
+    assert recall_at_k(["a", "c"], set(first["relevant_doc_ids"]), 5) == 1
+    assert recall_at_k(["b"], set(second["relevant_doc_ids"]), 5) == 0
 
 
 def test_percentile() -> None:
@@ -246,6 +256,7 @@ def test_retrieval_records_chunking_and_category_scores(tmp_path, settings, stra
     log = tmp_path / "runs.jsonl"
     report = run_retrieval(tmp_path / "data", strategy=strategy,
                            database_url=settings.database_url, experiments_path=log)
+    assert report["merged_documents"] == 1
     assert report["chunk_strategy"] == (strategy or "category")
     assert report["chunker_version"] == CHUNKER_VERSION
     if strategy is None:

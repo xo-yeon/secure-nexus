@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 import re
 
 from fastapi.testclient import TestClient
@@ -518,3 +519,102 @@ def test_server_owned_reranking_used_by_search_and_chat(api_env):
             assert answer.json()["citations"][0]["document_id"] == baseline[-1]["document_id"]
     assert len(calls) == 2 and calls[0] == calls[1]
     assert [x.split("\n")[0] for x in calls[0]] == [hit["title"] for hit in baseline]
+
+
+@pytest.mark.db
+def test_duplicate_acl_split_delete_and_reindex(api_env, tmp_path):
+    from scripts.load_dataset import reindex_pending
+
+    engine, cfg = api_env["engine"], api_env["settings"]
+    client, admin = api_env["client"], api_env["admin_headers"]
+    dev = api_env["dev1_headers"]
+    hr = {"Authorization": f"Bearer {issue_dev_token('u_hr1', 'acme_games', cfg.jwt_secret)}"}
+    emb = HashEmbedder()
+    sources = []
+    with session_scope(engine) as session:
+        for doc in ("a", "b", "c"):
+            data = f"# Heading {doc}\nDUP_42 unique".encode()
+            (tmp_path / doc).write_bytes(data)
+            sources.append({"tenant_id": "acme_games", "id": doc, "file": doc, "acl": []})
+            ingest_document(
+                session, doc_id=doc, tenant_id="acme_games", title=doc,
+                classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+                source_type="md", data=data, embedder=emb, settings=cfg,
+                meta=DocMeta("u_dev1", datetime(2026, 1, 1, tzinfo=timezone.utc), doc, 1),
+            )
+    (tmp_path / "documents.json").write_text(json.dumps(sources))
+
+    def check(headers, expected):
+        search = client.post("/v1/search", json={"query": "DUP_42"}, headers=headers)
+        assert search.status_code == 200
+        ids = {h["document_id"] for h in search.json()["hits"]} & {"a", "b", "c"}
+        assert ids == ({expected} if expected else set())
+        chat = client.post("/v1/chat", json={"question": "DUP_42"}, headers=headers)
+        assert chat.status_code == 200
+        citations = [c for c in chat.json()["citations"] if c["document_id"] in {"a", "b", "c"}]
+        assert [(c["document_id"], c["location"]) for c in citations] == (
+            [(expected, f"Heading {expected}")] if expected else []
+        )
+
+    def patch(doc, group):
+        body = {"acl": [{"principal_type": "group", "principal_id": group, "effect": "allow"}]}
+        response = client.patch(f"/v1/documents/{doc}/acl", json=body, headers=admin)
+        assert response.status_code == 200
+        return response.json()["reindex_ids"]
+
+    def restore():
+        with session_scope(engine) as session:
+            return reindex_pending(session, tmp_path, emb, cfg)["chunks_written"]
+
+    check(dev, "a")
+    check(hr, None)
+    assert patch("b", "hr") == ["b"]
+    check(hr, None)
+    original = (tmp_path / "b").read_bytes()
+    (tmp_path / "b").write_bytes(b"wrong original")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        restore()
+    (tmp_path / "b").write_bytes(original)
+    assert restore() == 1
+    check(hr, "b")
+    check(dev, "a")
+    assert patch("b", "dev") == []
+    check(hr, None)
+    assert patch("a", "hr") == ["b"]
+    check(dev, None)
+    check(hr, "a")
+    assert restore() == 1
+    check(dev, "b")
+    assert client.delete("/v1/documents/b", headers=admin).json()["reindex_ids"] == ["c"]
+    check(dev, None)
+    assert restore() == 1
+    assert restore() == 0
+    check(dev, "c")
+    check(hr, "a")
+
+
+@pytest.mark.db
+def test_simultaneous_first_ingestion_uses_one_representative(api_env):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    start = Barrier(2)
+    engine = api_env["engine"]
+
+    def write(doc):
+        with session_scope(engine) as session:
+            session.execute(text("SET LOCAL lock_timeout = '5s'"))
+            start.wait(timeout=5)
+            return ingest_document(
+                session, doc_id=doc, tenant_id="acme_games", title=doc,
+                classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+                source_type="md", data=b"concurrent document", embedder=HashEmbedder(),
+                settings=api_env["settings"],
+                meta=DocMeta("u_dev1", datetime(2026, 1, 1, tzinfo=timezone.utc), doc, 1),
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = dict(zip(("a", "b"), pool.map(write, ("a", "b")), strict=True))
+    root, = [doc for doc, result in results.items() if result.chunks]
+    copy, = [doc for doc, result in results.items() if not result.chunks]
+    assert results[copy].duplicate_of == root

@@ -286,7 +286,7 @@ def _reauthorize_hits(
                 """
                 SELECT id, tenant_id, deleted_at, classification
                 FROM documents
-                WHERE id = ANY(:doc_ids)
+                WHERE id = ANY(:doc_ids) AND duplicate_of IS NULL
                 """
             ),
             {"doc_ids": doc_ids},

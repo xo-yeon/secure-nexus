@@ -12,8 +12,10 @@ from sqlalchemy import Engine, make_url, text
 
 from evals.common import (
     append_experiment,
+    canonical_gold,
     chunk_config,
     default_hardware_label,
+    duplicate_map,
     mrr,
     percentile,
     read_jsonl,
@@ -138,12 +140,14 @@ def run_retrieval(
             load_dataset(session, data_dir, embedder, eval_settings, strategy=strategy,
                          max_chars=max_chars, overlap=overlap)
             load_seconds = round(time.perf_counter() - load_start, 3)
+            copies = duplicate_map(session)
+            queries = canonical_gold(queries, copies)
             chunk_count = int(session.execute(text("SELECT count(*) FROM chunks")).scalar_one())
 
         org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
         docs = json.loads((data_dir / "documents.json").read_text(encoding="utf-8"))
         principals = _build_principals(org)
-        readable_counts = _readable_doc_counts(principals, docs)
+        readable_counts = _readable_doc_counts(principals, [d for d in docs if d["id"] not in copies])
         categories = {d["id"]: d["meta"].get("category", "general") for d in docs}
 
         modes: list[tuple[str, frozenset[Literal["vector", "keyword"]]]] = [
@@ -268,6 +272,7 @@ def run_retrieval(
             "k": k,
             "candidate_budget": candidates,
             "dedup_rule": "first_chunk_appearance_per_document",
+            "merged_documents": len(copies),
             "short_result_policy": "evaluate_returned_without_padding",
             "results": results_by_mode,
         }

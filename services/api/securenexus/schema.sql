@@ -55,6 +55,12 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE INDEX IF NOT EXISTS idx_documents_tenant_id ON documents (tenant_id);
 CREATE INDEX IF NOT EXISTS idx_documents_family_id ON documents (tenant_id, family_id);
 
+CREATE INDEX IF NOT EXISTS idx_documents_dedup
+    ON documents (tenant_id, normalized_hash, acl_fingerprint, classification)
+    WHERE deleted_at IS NULL AND duplicate_of IS NULL;
+CREATE INDEX IF NOT EXISTS idx_documents_duplicate_of
+    ON documents (duplicate_of) WHERE duplicate_of IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS document_acl (
     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
     principal_type TEXT NOT NULL CHECK (principal_type IN ('user', 'group')),
