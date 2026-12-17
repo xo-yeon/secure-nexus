@@ -20,6 +20,8 @@ flowchart LR
     AUTH --> GRAPH["agent/graph.py (LangGraph)"]
     GRAPH --> RET["retrieval/search.py<br/>allowed_docs CTE → vector+trgm → RRF → can_read 재검증"]
     RET --> DB
+    GRAPH --> CONTEXT["agent/context.py<br/>현재 권한 확인 및 계층형 섹션 확장"]
+    CONTEXT --> DB
     GRAPH --> GW["llm/gateway.py<br/>최고 등급 + 질문 승인 → private / external / DENY"]
     GW --> PRIV["승인된 내부 LLM<br/>Ollama (OpenAI 호환) / FakeLLM"]
     GW -.->|"internal + 양쪽 승인 시"| EXT["외부 LLM<br/>Claude (anthropic SDK)"]
@@ -40,7 +42,7 @@ flowchart LR
 | `securenexus.retrieval` | `WITH allowed_docs AS MATERIALIZED` 사전 필터, vector + `pg_trgm` + RRF, 반환 전 ACL 재검증 |
 | `securenexus.llm` | 단일 게이트웨이(`Gateway`), `FakeLLM`, `OpenAICompatibleClient`, `AnthropicClient`, 무폴백 오류 처리 |
 | `securenexus.audit` | 이벤트별 허용 필드·타입 검증 기반 감사 로그(`record_audit`) 및 사용량 로그(`record_usage`) |
-| `securenexus.agent` | LangGraph 답변 흐름(`retrieve → authorize_context → generate → verify_citations → refuse`), 공통 거절 문구 |
+| `securenexus.agent` | LangGraph 답변 흐름(`retrieve → authorize_context → expand_context → generate → verify_citations`), [권한 재확인과 계층형 문맥 확장](../services/api/securenexus/agent/context.py), 실패 시 공통 거절 문구 |
 | `securenexus.api` | FastAPI 라우트, 역할 검증(`doc_admin`, `auditor`), 타 테넌트 비노출 404 |
 
 ## DB 분리 원칙 (fake vs live)

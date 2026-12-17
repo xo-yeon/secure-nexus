@@ -161,7 +161,7 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 ## 청킹 전략 선택
 
-[청커](services/api/securenexus/ingestion/chunker.py)는 기본 800자, 겹침 최대 150자로 나눈다. 매뉴얼은 `hierarchical`, 정책·계약·일반 문서는 `structure_prefix`를 사용한다. 두 전략 모두 제목과 위치를 검색에 쓰며 상위 섹션을 답변에 전달하는 기능은 B3에서 다룬다.
+[청커](services/api/securenexus/ingestion/chunker.py)는 기본 800자, 겹침 최대 150자로 나눈다. 매뉴얼은 `hierarchical`, 정책·계약·일반 문서는 `structure_prefix`를 사용한다. 두 전략 모두 제목과 위치를 검색에 쓴다. `/v1/chat`은 권한을 다시 확인한 뒤 계층형 조각만 같은 문서의 원문 섹션으로 [확장](docs/retrieval-experiments.md#b3-문맥-확장)한다. 최대 3개 섹션을 펼치며 전체 근거 본문이 4,000자를 넘게 되면 해당 조각을 유지한다. `/v1/search`는 조각을 그대로 반환한다.
 
 기존 DB에서는 새 규칙을 적용할 원본 자료를 같은 임베더와 DB 설정으로 다시 적재한다. 청커 버전이 바뀌면 처음 한 번 다시 색인한다. [적재 명령](scripts/load_dataset.py)과 검색·보안·답변 평가에서 `--chunk-strategy`로 `fixed`, `structure`, `structure_prefix`, `hierarchical` 중 하나를 지정할 수 있다. 옵션을 생략하면 문서 유형별 기본값을 쓴다. [B2 전략별 실측과 재현](docs/retrieval-experiments.md#b2-청킹-전략-비교)
 

@@ -32,4 +32,8 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark_business --embedder bge-m3 
 
 [B2 전략 비교](../../docs/retrieval-experiments.md#b2-청킹-전략-비교)에서는 측정 명령에 `--chunk-strategy fixed`처럼 전략을 지정한다. `by_format`은 PDF와 DOCX별 결과다. `anchor`는 정답 문서의 근거 문구가 들어간 횟수, `evidence`는 위치까지 맞은 횟수다. 고정 길이 조각은 여러 섹션에 걸칠 수 있어 두 값이 달라진다.
 
+[B3 문맥 확장 비교](../../docs/retrieval-experiments.md#b3-문맥-확장)에서 `context`는 24문항의 확장 전후 위치 포함 근거 수, 본문 글자 수 합계·최댓값, 변경 문항 수와 근거를 얻거나 잃은 질문 ID를 기록한다. 네 계정 모두에서 허용 범위와 출처 위치 보존을 검사한다.
+
+`--local-qwen`을 붙이면 새로 생성한 합성 질문으로 답변 그래프까지 실행한다. 로컬 Ollama(`127.0.0.1:11434`)에 `qwen2.5:14b`가 필요하다. 외부 모델은 비활성화한다. `citations`는 인용한 문서 집합이 정답과 일치하는 건수와 그중 표시 위치에 정답 위치가 들어 있는 건수를 집계한다. 응답 원문은 출력하지 않는다.
+
 [실측 결과와 한계](../../docs/retrieval-experiments.md#b1-장문-업무-문서)는 별도로 기록했다. B1은 B2·B3 회귀용으로 사용한다. B9 독립 평가에는 새 질문을 준비한다.

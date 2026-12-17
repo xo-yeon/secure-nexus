@@ -8,6 +8,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.orm import Session
 
+from securenexus.agent.context import expand_context
 from securenexus.agent.prompts import SYSTEM, build_user_prompt
 from securenexus.audit.log import record_audit
 from securenexus.embeddings.base import Embedder
@@ -89,8 +90,16 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             return {"hits": [], "status": "no_evidence"}
         return {"hits": hits, "status": "authorized"}
 
-    def route_after_auth(state: AgentState) -> str:
-        return "generate" if state.get("hits") else "refuse"
+    def expand(state: AgentState) -> dict[str, Any]:
+        principal = state["principal"]
+        hits = expand_context(
+            deps.session, principal, state["hits"],
+            audit_hook=lambda reason, doc_ids: _audit_reauth(principal, reason, doc_ids),
+        )
+        return {"hits": hits, "status": "authorized" if hits else "no_evidence"}
+
+    def has_evidence(state: AgentState) -> bool:
+        return bool(state.get("hits"))
 
     def generate(state: AgentState) -> dict[str, Any]:
         principal = state["principal"]
@@ -199,6 +208,7 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
     builder: StateGraph = StateGraph(AgentState)
     builder.add_node("retrieve", retrieve)
     builder.add_node("authorize_context", authorize_context)
+    builder.add_node("expand_context", expand)
     builder.add_node("generate", generate)
     builder.add_node("verify_citations", verify_citations)
     builder.add_node("refuse", refuse)
@@ -206,9 +216,10 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
     builder.set_entry_point("retrieve")
     builder.add_edge("retrieve", "authorize_context")
     builder.add_conditional_edges(
-        "authorize_context",
-        route_after_auth,
-        {"generate": "generate", "refuse": "refuse"},
+        "authorize_context", has_evidence, {True: "expand_context", False: "refuse"},
+    )
+    builder.add_conditional_edges(
+        "expand_context", has_evidence, {True: "generate", False: "refuse"},
     )
     builder.add_conditional_edges(
         "generate",

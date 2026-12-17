@@ -14,7 +14,7 @@
 1. **Client → API (`/v1/*`)**: 요청 본문의 `tenant_id`/`user_id` 및 토큰 내 위조 `groups`/`roles` 클레임을 신뢰하지 않는다.
 2. **JWT → DB Principal (`identity/auth.py`)**: 서명·만료 검증된 `sub`/`tenant`만 사용해 매 요청마다 DB에서 사용자 소속 테넌트·그룹·역할을 조회한다.
 3. **Principal → SQL Retrieval (`retrieval/search.py`)**: 사전 권한 CTE(`allowed_docs`) 안에서만 vector·trigram 후보를 계산하고, 반환 직전 `can_read`로 재검증한다.
-4. **Retrieved Context → LLM Gateway (`llm/gateway.py`)**: 컨텍스트 최고 등급과 `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS`를 함께 확인해 외부 전송을 통제하고, 내부 모델 실패 시 외부로 폴백하지 않는다.
+4. **Retrieved Context → LLM Gateway (`llm/gateway.py`)**: [섹션 조회 시점](../services/api/securenexus/agent/context.py)에 현재 DB의 그룹·ACL과 문서·조각 상태를 다시 확인한다. [권한 회수 및 등급 상향 테스트](../tests/agent/test_context.py)로 모델 입력과 인용을 점검한다. 컨텍스트 최고 등급과 `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS`를 함께 확인해 외부 전송을 통제하고, 내부 모델 실패 시 외부로 폴백하지 않는다.
 5. **LLM Output → Response (`agent/graph.py`)**: LLM 출력은 신뢰하지 않으며 `[doc:<id>]`가 실제 전달된 `hits` 집합에 포함되는지 코드로 검증한다.
 6. **Runtime → Audit/Usage (`audit/log.py`)**: 이벤트별 허용 스키마와 금지 키 목록으로 원문·비밀값·예외 원문 저장을 차단한다.
 
@@ -35,6 +35,7 @@
 ## 4. 명시적 한계 (Residual Risks)
 
 - 유한한 합성 테스트·보안 평가 통과가 운영 보안 인증이나 완전한 무결함을 보장하지 않는다.
+- 마지막 섹션 조회가 끝난 뒤 커밋된 권한 변경은 이미 생성 중인 요청을 취소하지 않는다.
 - 이미 사용자 응답으로 노출된 정보는 이후 권한 회수나 문서 삭제로 되돌릴 수 없다.
 - 현재 1단계는 애플리케이션 계층 사전 필터와 재검증을 적용하며, PostgreSQL RLS 심층 방어는 후속 단계 범위다.
 - PII 검사는 정규식·Luhn 기반 보조 수단이며 비정형 개인정보의 완전 탐지를 주장하지 않는다.

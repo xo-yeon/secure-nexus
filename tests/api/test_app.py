@@ -310,6 +310,39 @@ def test_admin_endpoints_enforce_roles_and_tenant_scope(api_env) -> None:
 
 
 @pytest.mark.db
+def test_committed_revocation_between_chat_authorization_and_expansion(api_env, monkeypatch):
+    from securenexus.agent import graph
+
+    engine = api_env["engine"]
+    with session_scope(engine) as session:
+        ingest_document(
+            session, doc_id="release", tenant_id="acme_games", title="릴리스",
+            classification=Classification.INTERNAL, acl=[AclEntry("group", "dev", "allow")],
+            source_type="md", data=("# 절차\nRELEASE_42 " + "가" * 900).encode(),
+            meta=DocMeta("u_dev1", datetime(2026, 6, 1, tzinfo=timezone.utc), "release", 1, "manual"),
+            embedder=HashEmbedder(256), settings=api_env["settings"],
+        )
+    authorize = graph._reauthorize_hits
+
+    def revoke(*args, **kwargs):
+        hits = authorize(*args, **kwargs)
+        assert any(h.document_id == "release" for h in hits)
+        with session_scope(engine) as writer:
+            writer.execute(text("DELETE FROM memberships WHERE user_id='u_dev1'"))
+        return hits
+
+    monkeypatch.setattr(graph, "_reauthorize_hits", revoke)
+    response = api_env["client"].post(
+        "/v1/chat", json={"question": "RELEASE_42"}, headers=api_env["dev1_headers"],
+    )
+    assert response.status_code == 200
+    assert response.json()["answer"] == NO_EVIDENCE_MESSAGE
+    assert response.json()["citations"] == []
+    with session_scope(engine) as session:
+        assert session.scalar(text("SELECT count(*) FROM audit_events WHERE action='reauth_drop'")) == 1
+
+
+@pytest.mark.db
 def test_committed_group_revocation_acl_patch_and_delete_reflected_with_same_token(api_env) -> None:
     client = api_env["client"]
     eng = api_env["engine"]

@@ -4,11 +4,12 @@ import pytest
 from sqlalchemy import text
 
 from datasets.business.generate import GUIDE, REVIEW, generate, validate
-from evals.benchmark_business import measure
+from evals.benchmark_business import measure, measure_citations
 from evals.common import dataset_hash, read_jsonl
 from evals.rrf_holdout import _normalize
 from scripts.load_dataset import load_dataset
 from securenexus.embeddings.base import HashEmbedder
+from securenexus.llm.gateway import FakeLLM
 
 
 @pytest.fixture(scope="module")
@@ -73,6 +74,31 @@ def test_business_search_and_indexed_evidence(business, db, settings):
     assert result["searches"] == 192
     assert result["scores"]["id_query"]["top5"] == 8
     assert sum(row["total"] for row in result["scores"].values()) == 24
+    comparison = result["context"]
+    assert comparison["before_evidence"] == comparison["after_evidence"] == 19
+    assert comparison["changed"] == 0
+
+
+@pytest.mark.db
+def test_hierarchical_context_and_local_citations(business, db, settings, monkeypatch):
+    embedder = HashEmbedder()
+    load_dataset(db, business, embedder, settings, strategy="hierarchical")
+    comparison = measure(db, business, embedder)["context"]
+    assert comparison["changed"] == 24
+    assert comparison["before_evidence"] == 19 and comparison["after_evidence"] == 20
+    assert comparison["gained"] == ["business_employee_1_korean_paraphrase"]
+    assert comparison["lost"] == [] and comparison["after_max"] <= 4000
+
+    questions = read_jsonl(business / "golden/retrieval.jsonl")
+    client = FakeLLM(scripted=[f"[doc:{q['relevant_doc_ids'][0]}]" for q in questions])
+    monkeypatch.setattr("evals.benchmark_business.OpenAICompatibleClient", lambda *a, **kw: client)
+    cfg = settings.model_copy(update={
+        "external_llm_enabled": True, "allow_external_synthetic_questions": True,
+    })
+    citations = measure_citations(db, business, embedder, cfg)
+    assert len(client.calls) == citations["answered"] == 24
+    assert citations["correct_documents"] >= citations["correct_location"] >= 20
+    assert len(citations["misses"]) == 24 - citations["correct_location"]
 
 
 @pytest.mark.db
@@ -83,4 +109,5 @@ def test_fixed_counts_anchor_separately_from_its_starting_location(business, db,
     result = measure(db, business, embedder)
     assert result["searches"] == 192
     assert result["scores"]["table"]["anchor"] > result["scores"]["table"]["evidence"]
+    assert result["context"]["changed"] == 0
     assert {k: row["total"] for k, row in result["by_format"].items()} == {"pdf": 12, "docx": 12}

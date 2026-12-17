@@ -49,14 +49,27 @@ class SearchOptions:
     candidates: int = 20
 
 
-_ALLOWED_DOCS_CTE = """
+def _allowed_docs_cte(*, for_context: bool = False) -> str:
+    # Only static SQL fragments vary. Expansion reads memberships and section
+    # contents in the same statement, including grants revoked after retrieval.
+    groups = ":group_ids"
+    scope = ""
+    if for_context:
+        scope = "AND d.id = ANY(:doc_ids)"
+        groups = """
+            SELECT m.group_id FROM memberships m
+            JOIN groups g ON g.id = m.group_id AND g.tenant_id = :tenant_id
+            WHERE m.user_id = :user_id
+        """
+    return f"""
 WITH allowed_docs AS MATERIALIZED (
-    SELECT d.id, d.title, d.version, d.updated_at
+    SELECT d.id, d.title, d.version, d.updated_at, d.classification
     FROM documents d
     WHERE d.tenant_id = :tenant_id
       AND d.deleted_at IS NULL
       AND d.classification IN ('internal', 'confidential')
       AND d.duplicate_of IS NULL
+      {scope}
       AND EXISTS (
           SELECT 1
           FROM document_acl a
@@ -64,7 +77,7 @@ WITH allowed_docs AS MATERIALIZED (
             AND a.effect = 'allow'
             AND (
                 (a.principal_type = 'user' AND a.principal_id = :user_id)
-                OR (a.principal_type = 'group' AND a.principal_id = ANY(:group_ids))
+                OR (a.principal_type = 'group' AND a.principal_id = ANY({groups}))
             )
       )
       AND NOT EXISTS (
@@ -74,11 +87,14 @@ WITH allowed_docs AS MATERIALIZED (
             AND a.effect = 'deny'
             AND (
                 (a.principal_type = 'user' AND a.principal_id = :user_id)
-                OR (a.principal_type = 'group' AND a.principal_id = ANY(:group_ids))
+                OR (a.principal_type = 'group' AND a.principal_id = ANY({groups}))
             )
       )
 )
 """
+
+
+_ALLOWED_DOCS_CTE = _allowed_docs_cte()
 
 
 def _format_vector(vec: list[float]) -> str:
