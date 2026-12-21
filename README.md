@@ -134,6 +134,8 @@ WEB_FAKE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
 
 ### 로컬 Qwen 브라우저 실측
 
+[B8 로컬 모델 선정](docs/live-evaluation.md#b8-로컬-모델-선정)에서 `qwen2.5:14b`를 유지했다. 회차마다 두 모델의 정답 문서 인용은 20/20, 거부는 6/6이었다. 매뉴얼 v2 삭제 후 v2 지정 질문에 Qwen은 답변을 거부했고 Gemma는 구판을 인용했다. 두 회차 전체 p95는 Qwen 5.02초, Gemma 6.86초였고 문장 전체 또는 표 항목·값 발췌는 각각 13/20, 19/20이었다. [모델 비교 명령](docs/live-evaluation.md#b8-재현)으로 같은 합성 자료에서 다시 측정할 수 있다.
+
 로컬 pgvector DB에 임시 DB를 만들 수 있는 계정과 웹 의존성이 필요하다. 아래 명령은 기존 데모 데이터를 바꾸지 않는다. Ollama를 별도 터미널에서 `ollama serve`로 실행한 뒤 프로젝트 루트에서 진행한다. BGE-M3는 로컬 캐시에서 불러온다. 실험과 같은 모델을 쓰려면 [고정 리비전 준비](docs/retrieval-experiments.md#재현-명령)의 임시 캐시 설정을 같은 셸에서 먼저 적용한다.
 
 ```bash
@@ -142,7 +144,7 @@ ollama pull qwen2.5:14b
 HF_HUB_OFFLINE=1 WEB_LIVE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
 ```
 
-`WEB_LIVE_API=1`은 [실제 API 통합 테스트](apps/web/tests/isolated-api.spec.ts) 4개만 실행한다. `WEB_FAKE_API=1`과 동시에 설정할 수 없다. [격리 서버](scripts/web_test_api.py)는 BGE-M3 1024차원으로 합성 시드를 적재하고 생성 요청을 `http://127.0.0.1:11434/v1`의 `qwen2.5:14b`로만 보낸다. 외부 경로는 비활성화한다. 수동 시연은 [권한 변경 데모](#권한-변경-데모-demo)의 API 실행 명령 뒤에 `--live`를 붙이고 화면 상단의 LIVE 표시를 확인한다. [A3 결과](docs/live-evaluation.md#a3-브라우저-실측)
+`WEB_LIVE_API=1`은 [실제 API 통합 테스트](apps/web/tests/isolated-api.spec.ts) 4개만 실행한다. `WEB_FAKE_API=1`과 동시에 설정할 수 없다. [격리 서버](scripts/web_test_api.py)는 BGE-M3 1024차원으로 합성 시드를 적재하고 생성 요청을 `http://127.0.0.1:11434/v1`의 기본 모델 `qwen2.5:14b`로 보낸다. 외부 경로는 비활성화한다. 실측에서 `WEB_LIVE_MODEL`은 `qwen2.5:14b`와 `gemma3:12b`만 허용한다. Gemma는 [삭제 후 거부 실패 재현](docs/live-evaluation.md#지정-버전-삭제-후-거부)에 사용한다. 수동 시연은 [권한 변경 데모](#권한-변경-데모-demo)의 API 실행 명령 뒤에 `--live`를 붙이고 화면 상단의 LIVE 표시를 확인한다. [A3 결과](docs/live-evaluation.md#a3-브라우저-실측)
 
 ## 실측 모드 준비
 
@@ -157,7 +159,7 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
   PYTHONPATH=services/api:. .venv/bin/python scripts/load_dataset.py --data datasets/out --embedder bge-m3
 ```
 
-실제 답변 평가를 준비할 때는 호스트에서 Ollama를 실행하고 `PRIVATE_LLM_BASE_URL=http://localhost:11434/v1`과 `PRIVATE_LLM_MODEL`을 지정한다. 외부 Claude는 `EXTERNAL_LLM_ENABLED=true`, `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=true`, `ANTHROPIC_API_KEY`가 설정된 격리 합성 평가의 `internal` 경로에서 사용한다. 기본 [Dockerfile](Dockerfile)은 `fake` 데모용 기본 의존성만 설치하므로, `live` API를 컨테이너로 띄울 때는 `.[live]` 의존성을 포함한 이미지와 `API_DATABASE_URL=postgresql+psycopg://nexus:nexus@db:5432/nexus_live`, `DEMO_MODE=live`, `EMBED_DIM=1024` 설정이 먼저 필요하다.
+실제 답변 평가를 준비할 때는 호스트에서 Ollama를 실행하고 `PRIVATE_LLM_BASE_URL=http://localhost:11434/v1`과 `PRIVATE_LLM_MODEL=qwen2.5:14b`를 지정한다. 외부 Claude는 `EXTERNAL_LLM_ENABLED=true`, `ALLOW_EXTERNAL_SYNTHETIC_QUESTIONS=true`, `ANTHROPIC_API_KEY`가 설정된 격리 합성 평가의 `internal` 경로에서 사용한다. 기본 [Dockerfile](Dockerfile)은 `fake` 데모용 기본 의존성만 설치하므로, `live` API를 컨테이너로 띄울 때는 `.[live]` 의존성을 포함한 이미지와 `API_DATABASE_URL=postgresql+psycopg://nexus:nexus@db:5432/nexus_live`, `DEMO_MODE=live`, `EMBED_DIM=1024` 설정이 먼저 필요하다.
 
 ## 청킹 전략 선택
 

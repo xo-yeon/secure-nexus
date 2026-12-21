@@ -1,6 +1,7 @@
 """Serve the local web demo and Playwright with a disposable synthetic database."""
 
 import argparse
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -21,17 +22,20 @@ from securenexus.identity.auth import AuthError, resolve_principal
 
 def demo_settings(*, live: bool) -> Settings:
     mode = "live" if live else "fake"
+    model = os.getenv("WEB_LIVE_MODEL", "qwen2.5:14b") if live else "qwen2.5:14b"
+    if model not in {"qwen2.5:14b", "gemma3:12b"}:
+        raise ValueError("WEB_LIVE_MODEL must be qwen2.5:14b or gemma3:12b")
     return Settings(
         demo_mode=mode, embed_dim=expected_embed_dim(mode),
         external_llm_enabled=False, allow_external_synthetic_questions=False,
         external_embedding_enabled=False, private_llm_available=True,
-        private_llm_base_url="http://127.0.0.1:11434/v1", private_llm_model="qwen2.5:14b",
+        private_llm_base_url="http://127.0.0.1:11434/v1", private_llm_model=model,
     )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Use local BGE-M3 and Ollama Qwen 2.5 14B")
+    parser.add_argument("--live", action="store_true", help="Use local BGE-M3 and Ollama (WEB_LIVE_MODEL)")
     settings = demo_settings(live=parser.parse_args().live)
     if make_url(settings.database_url).host not in {"127.0.0.1", "localhost", "::1"}:
         raise ValueError("The web demo requires local PostgreSQL.")

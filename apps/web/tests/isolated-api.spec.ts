@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { AuditEvent, Chat, UsageEvent } from '../src/api'
 
 const live = process.env.WEB_LIVE_API === '1'
+const liveModel = process.env.WEB_LIVE_MODEL ?? 'qwen2.5:14b'
 test.skip(!live && process.env.WEB_FAKE_API !== '1', 'Requires the isolated synthetic API')
 
 type Account = 'u_dev1' | 'u_hr1' | 'u_admin1' | 'u_audit1'
@@ -120,14 +121,14 @@ test('evaluations dashboard enforces auditor role and links chat run_id to usage
   await page.getByRole('button', { name: '사용량에서 보기' }).click()
 
   await expect(page).toHaveURL(new RegExp(`/evaluations\\?run_id=${runCode}$`))
-  await expect(telemetry).toContainText(live ? 'qwen2.5:14b' : 'fake-demo-private')
+  await expect(telemetry).toContainText(live ? liveModel : 'fake-demo-private')
   await expect(telemetry).toContainText(live ? '실측 토큰' : '모의 토큰 (fake)')
   await expect(telemetry).toContainText('미산정')
   await expect(telemetry).toContainText(runCode)
   if (live) {
     const usage = telemetry.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'run_id' }) })
     const row = usage.getByRole('row').filter({ hasText: runCode })
-    await expect(row).toContainText('qwen2.5:14b')
+    await expect(row).toContainText(liveModel)
     await expect(row).toContainText('private')
     const audit = telemetry.getByRole('table').filter({ has: page.getByRole('columnheader', { name: '메타데이터' }) })
     await expect(audit.getByRole('row').filter({ hasText: runCode })).toContainText('gdd_boss_x')
@@ -199,7 +200,10 @@ test('compare roles, revoke and delete with the original developer session', asy
     if (after) {
       // The demo renders indicators, so also check the actual post-change answer.
       const chat: Chat = await (await after).json()
-      expect(chat.answer === '요청하신 내용에 대해 답변할 수 있는 근거를 찾지 못했습니다.').toBe(true)
+      const citedPriorVersion = chat.citations.some(c => c.document_id === 'manual_deploy_v1')
+      const change = remove ? 'v2 deletion' : 'ACL revocation'
+      const refused = chat.answer === '요청하신 내용에 대해 답변할 수 있는 근거를 찾지 못했습니다.'
+      expect(refused, `After ${change}, citations=${chat.citations.length}, citedV1=${citedPriorVersion}`).toBe(true)
       expect(chat.citations).toHaveLength(0)
     }
   }
@@ -263,7 +267,7 @@ test.afterAll(async ({ request }) => {
   for (const chat of chats) {
     expect(['answered', 'insufficient']).toContain(chat.decision)
     const run = runs.find(r => r.run_id === chat.meta.run_id)
-    expect(run?.model).toBe('qwen2.5:14b')
+    expect(run?.model).toBe(liveModel)
     expect(run?.route).toBe('private')
     expect(run?.input_tokens).toBeGreaterThan(0)
     expect(run?.output_tokens).toBeGreaterThan(0)

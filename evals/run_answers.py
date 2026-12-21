@@ -72,6 +72,34 @@ class _OverlapFakeAnswerLLM:
         )
 
 
+def answer_cases(session, cases, principals, embedder, private_llm, external_llm, settings):
+    """Run the production graph once per case. Keep answers and evidence in memory only."""
+    cases = canonical_gold(cases, duplicate_map(session))
+    for item in cases:
+        call_tokens: list[int] = []
+        gw = Gateway(
+            private=private_llm,
+            external=external_llm,
+            settings=settings,
+            usage_sink=lambda **f: call_tokens.append(
+                int(f["input_tokens"]) + int(f["output_tokens"])
+            ),
+        )
+        graph = build_graph(AgentDeps(session=session, embedder=embedder, gateway=gw))
+        principal = principals[item["user"]]
+
+        t0 = time.perf_counter()
+        out = graph.invoke(
+            {
+                "principal": principal,
+                "question": item["question"],
+                "run_id": f"eval-{item['id']}",
+            }
+        )
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        yield item, out, elapsed_ms, call_tokens
+
+
 def run_answers(
     data_dir: Path,
     *,
@@ -142,28 +170,9 @@ def run_answers(
         details: list[dict[str, Any]] = []
 
         with session_scope(eval_engine) as session:
-            for item in canonical_gold(cases, duplicate_map(session)):
-                call_tokens: list[int] = []
-                gw = Gateway(
-                    private=private_llm,
-                    external=external_llm,
-                    settings=eval_settings,
-                    usage_sink=lambda **f: call_tokens.append(
-                        int(f["input_tokens"]) + int(f["output_tokens"])
-                    ),
-                )
-                graph = build_graph(AgentDeps(session=session, embedder=embedder, gateway=gw))
-                principal = principals[item["user"]]
-
-                t0 = time.perf_counter()
-                out = graph.invoke(
-                    {
-                        "principal": principal,
-                        "question": item["question"],
-                        "run_id": f"eval-{item['id']}",
-                    }
-                )
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            for item, out, elapsed_ms, call_tokens in answer_cases(
+                session, cases, principals, embedder, private_llm, external_llm, eval_settings,
+            ):
                 latencies_ms.append(elapsed_ms)
                 usage_tokens.append(sum(call_tokens))
 
