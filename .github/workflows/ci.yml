@@ -62,6 +62,21 @@ jobs:
       - name: Run basic retrieval comparison (keyword vs vector vs hybrid RRF)
         run: python evals/run_retrieval.py --data datasets/out --embedder hash --suite basic --report reports/retrieval.json
 
+      - name: Compare all offline retrieval settings and verify the generated summary
+        run: |
+          python -m evals.run_retrieval --data datasets/out --embedder hash --suite all \
+            --experiments reports/grid.jsonl --report reports/grid.json
+          python -m evals.summarize --in reports/grid.jsonl \
+            --out reports/grid.md --json-out reports/grid-summary.json
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/grid.json").read_text())
+          summary = json.loads(Path("reports/grid-summary.json").read_text())
+          assert len(report["results"]) == len(summary["retrieval"]) == 30
+          assert all(row["count"] == 44 for row in summary["retrieval"])
+          PYTHON
+
       - name: Evaluate synthetic answer citations and refusals
         run: python -m evals.run_answers --data datasets/out --llm fake --report reports/answers.json
 

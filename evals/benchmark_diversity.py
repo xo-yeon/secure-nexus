@@ -17,7 +17,7 @@ from evals.common import (
     percentile, read_jsonl, recall_at_k, report_header,
 )
 from evals.rrf_holdout import readable_ids
-from evals.run_retrieval import _build_principals, _summarize_subset
+from evals.retrieval_metrics import _build_principals, _summarize_subset
 from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
 from securenexus.config import Settings
@@ -61,14 +61,14 @@ def _probe(session, params, mode, repeats):
                 start = perf_counter()
                 rows = session.execute(statement, params).mappings().all()
                 if ann:
-                    rows = sorted(rows, key=lambda r: (r["distance"], r["chunk_id"]))[:BUDGET]
+                    rows = sorted(rows, key=lambda r: (r["distance"], r["chunk_id"]))[:params["candidates"]]
                 times.append((perf_counter() - start) * 1000)
             return scan, rows, times
     finally:
         session.execute(text("SET LOCAL enable_sort = on"))
 
 
-def _score(query, docs, allowed, times):
+def _score(query, docs, allowed, times, *, depth=K):
     if not set(docs) <= allowed:
         raise AssertionError("Out-of-scope result")
     gold = set(query["relevant_doc_ids"])
@@ -76,7 +76,7 @@ def _score(query, docs, allowed, times):
     return {
         "id": query["id"], "low": len(allowed) <= 10,
         "hit@1": float(bool(top) and top[0] in gold),
-        "recall@5": recall_at_k(top, gold, K), "mrr": mrr(top, gold),
+        "recall@5": recall_at_k(top, gold, K), "mrr": mrr(docs[:depth], gold),
         "rank": next((i for i, doc in enumerate(top, 1) if doc in gold), None),
         "times": times,
     }
@@ -86,6 +86,7 @@ def _summary(rows):
     timings = [t for r in rows for t in r["times"]]
     result = {
         **_summarize_subset(rows),
+        "avg_latency_ms": round(mean(timings), 3) if timings else None,
         "p50_ms": round(percentile(timings, 50), 3),
         "p95_ms": round(percentile(timings, 95), 3),
     }
@@ -96,7 +97,7 @@ def _summary(rows):
         result["fewer_than_exact"] = sum(r["short"] for r in rows)
         values = [r["overlap"] for r in rows if r["overlap"] is not None]
         result["chunk_recall_vs_exact"] = round(mean(values), 4) if values else None
-    else:
+    elif "similarity" in rows[0]:
         pairs = [r["similarity"] for r in rows if r["similarity"] is not None]
         result["queries_with_pairs"] = len(pairs)
         result["mean_pair_cosine"] = round(mean(pairs), 5) if pairs else None
@@ -114,6 +115,10 @@ def measure(session, data, embedder, repeats):
                               if q.get("split", "dev") == "dev"], copies)
     if not queries or repeats < 1:
         raise ValueError("Require dev questions and positive repeats")
+    return summarize_samples(collect_samples(session, embedder, repeats, queries, principals, allowed))
+
+
+def collect_samples(session, embedder, repeats, queries, principals, allowed, budget=BUDGET):
     samples = defaultdict(list)
     session.execute(text("ANALYZE"))
     session.execute(text("SET LOCAL jit = off"))
@@ -122,7 +127,7 @@ def measure(session, data, embedder, repeats):
     for index, q in enumerate(queries):
         principal = principals[q["user"]]
         readable = allowed[q["user"]]
-        params = _vector_params(principal, _format_vector(embedder.embed([q["query"]])[0]), BUDGET)
+        params = _vector_params(principal, _format_vector(embedder.embed([q["query"]])[0]), budget)
         offset = index % len(SCANS)
         scans = {mode: _probe(session, params, mode, repeats)
                  for mode in SCANS[offset:] + SCANS[:offset]}
@@ -140,7 +145,7 @@ def measure(session, data, embedder, repeats):
         modes = list(HYBRID)
         for cap in (1, 2):
             for mode in modes[offset:] + modes[:offset]:
-                opts = SearchOptions(mmr_lambda=HYBRID[mode], candidates=BUDGET)
+                opts = SearchOptions(mmr_lambda=HYBRID[mode], candidates=budget)
                 timings = []
                 for _ in range(repeats):
                     start = perf_counter()
@@ -155,6 +160,10 @@ def measure(session, data, embedder, repeats):
                     "repeated": sum(n * (n - 1) // 2 for n in Counter(ids).values()),
                     "hits": len(ids),
                 })
+    return samples
+
+
+def summarize_samples(samples):
     return {
         mode: {
             "all": _summary(rows),

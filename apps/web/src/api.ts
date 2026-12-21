@@ -139,6 +139,11 @@ export type SecurityEvalRow = EvalBase & {
 }
 
 export type RetrievalEvalRow = EvalBase & {
+  experiment_label?: string
+  low_doc_le_10?: { count: number | null; recall_at_5: number | null; mrr: number | null }
+  same_doc_pairs?: number | null
+  chunk_recall_vs_exact?: number | null
+  rerank_applied?: number | null
   public_split: string | null
   legs: string | null
   k: number | null

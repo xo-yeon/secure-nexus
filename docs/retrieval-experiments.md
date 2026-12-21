@@ -727,3 +727,61 @@ done
 .venv/bin/python -m evals.run_security --data "$out/base" --llm fake --mmr-lambda 0.5 --experiments "$out/security.jsonl"
 .venv/bin/python -m evals.run_security --data "$out/base" --llm fake --mmr-lambda 0.7 --exact --experiments "$out/security.jsonl"
 ```
+
+## B7 평가 자동화
+
+2026-12-21 · [실행기](../evals/run_retrieval.py) · [집계](../evals/summarize.py) · [회귀 테스트](../tests/evals/test_retrieval_suites.py) · [CI](../.github/workflows/ci.yml)
+
+기본 서비스 설정은 그대로 유지한다. 이번 비교는 기존 질문으로 실행과 집계의 일관성을 확인한 회귀 평가다. 생성 모델 호출은 없으며 재정렬은 BGE-M3 평가에서만 사용한다.
+
+### 묶음과 평가 기준
+
+| `--suite` | 기본 구성 | hash / BGE-M3 행 수 |
+|---|---|---:|
+| `basic` | 기존 키워드·벡터·기본 RRF, 유형별 800/150 | 3 / 3 |
+| `chunking` | 고정·구조·접두어 포함 구조·계층형·유형별 기본값 × 400·800·1200자, 겹침 150, 기본 RRF | 15 / 15 |
+| `ranking` | basic + 가중 RRF 3개 + 전수 벡터 검색 + B6 비교 9개 + 로컬 선택적 재정렬 1개(BGE-M3만) | 16 / 17 |
+| `all` | 청킹과 순위 묶음을 합치고 공통 RRF 한 행 공유 | 30 / 31 |
+
+- `--chunk-strategy`로 한 전략을 지정할 수 있다. `--chunk-max`는 하나의 크기 또는 청킹·전체 묶음에서 쉼표로 구분한 크기 목록이다. 중복 크기는 한 번만 실행한다. 전체 묶음은 목록에 800이 있으면 800, 없으면 첫 크기에서 순위를 비교한다. 기본 전략은 문서 유형별이며 단일 전략을 지정하면 순위 비교도 그 전략을 사용한다. 전략·크기 조합마다 임시 DB에 재수집하고 같은 조합의 순위 비교는 색인 하나를 공유한다.
+- 기본 후보 20개에서 [가중 RRF](search-ranking.md#적용한-순위-규칙)는 벡터 가중치 0.3·0.5·0.7을 사용한다. 일반 행은 문서당 1개씩 후보 한도까지 MRR을 계산한다. 기본·청킹 실행에 다른 `--k`를 주면 전체 Recall@k를 보고서에 추가하고 Recall@5는 상위 5개 기준을 유지한다. 순위·전체 묶음은 B6와 같은 k=5를 사용한다.
+- [B6](#b6-검색-다양성과-전수-비교)와 같은 측정기로 질문당 한 번씩 실행한다. `sql-auto`·`sql-exact`·`sql-hnsw`는 실행 계획을 확인한 벡터 후보 SQL만 측정한다. `vector-exact`는 전수 벡터 검색의 임베딩과 최종 권한 확인까지 포함한다. `rrf_cap1` 등 6개 행은 문서당 1·2개로 제한하고 λ 꺼짐·0.5·0.7을 비교한다. 이 9개 행은 MRR@5다. 문서당 2개인 경우 상위 5개 조각에서 문서 첫 등장만 채점한다. 자세한 지연 측정은 B6의 반복 실행을 사용한다.
+- `selective4`는 기본 RRF에 [선택적 재정렬](#선택적-재정렬-비교)을 적용한다. 이전 벡터 가중치 0.7 HTTP 실험과 구분한다. 고정된 로컬 모델로 최대 4개 문서를 128토큰씩 채점한다. 배치별 p95 보정은 공개 개발 질문, 없으면 합성 앞 20개를 쓴다. 공개 test 문항은 보정에서 제외한다. 실제 적용·일치·식별자 우선·시간 예산 등 사유와 보정값은 결과 JSON에서 확인한다.
+- 모든 조합이 성공한 뒤 실험 로그에 기록한다. 원본 보고서의 `configs`와 `results`는 같은 설정 이름을 키로 쓴다. 자료 해시와 설정이 같은 경우 마지막 행을 집계한다. 집계용 JSON에는 개별 질문·본문·벡터·원본 실행 계획을 내보내지 않는다. [웹](../apps/web/src/Evaluations.tsx)은 구형 요약도 읽는다.
+
+### 실행 결과
+
+합성 50문서·44문항(`4bc450813035`)은 두 임베더로 전체 묶음을 실행했다. 크기별로 고정 청킹은 46조각, 나머지는 55조각이었다. 유형별 기본값은 B5와 같은 1위 정답 수와 Recall@5를 유지했다. 혼합 70문서·670조각(`825492263e92`)은 합성 44개와 공개 개발 20개로 BGE-M3 순위 묶음을 실행했다.
+
+| 자료 · 임베더 | 기본 RRF 1위 | 기본 Recall@5 | 선택적 재정렬 1위 | 재정렬 실제 적용 | 전수 / HNSW 후보 SQL 1위 |
+|---|---:|---:|---:|---:|---:|
+| 합성 · hash-256 | 41/44 | 0.9773 | 미실행 | 해당 없음 | 39 / 39 |
+| 합성 · BGE-M3 | 42/44 | 1.0000 | 43/44 | 5/44 | 44 / 44 |
+| 혼합 개발 · BGE-M3 | 58/64 | 1.0000 | 60/64 | 14/64 | 59 / 57 |
+
+혼합 자료에서 선택적 재정렬의 MRR@20은 0.9440에서 0.9635로 올랐고 Recall@5는 1.0000이었다. 나머지 50건은 첫 문서 일치 36건, 식별자 우선 13건, 후보 부족 1건이었다. 기본 RRF와 재정렬의 평균 검색 함수 시간은 각각 56.53ms, 72.69ms였다. 독립 질문·동시 요청에서 같은 개선이 유지되는지 확인하기 전까지 기본값을 바꾸지 않는다.
+
+- 위 30+31+17행을 임시 로그로 합쳐 Markdown 표의 열 수와 웹 집계 78행의 설정·질문 수·조각 수·Hit@1·Recall@5·MRR·반복 쌍을 대조했다. 열람 문서 10개 이하 질문은 각 11건이다. 혼합 HNSW 행은 64건 모두 인덱스를 사용했고 자동 계획은 순차 53건·비트맵 힙 11건이었다.
+- 개별 명령도 실행했다. 합성 hash 기본 3행과 혼합 hash 계층형 청킹 3행을 확인했다. 공개 test를 사용한 혼합 64문항에서 400·800·1200자 순으로 1,102·670·583조각, 1위 정답 53·52·54건이었다. 이 세 설정은 새 독립 표본이 아니다.
+- Python 비실측 319건, 격리 모의 API와 Chrome 19건 통과. 기존 실험 로그로 생성한 Markdown과 웹 JSON은 저장소의 두 파일과 일치했다. 공개 혼합 BGE-M3 청킹 전 조합, 생성 답변, 외부 전송과 휴대전화 실기기는 이번에 검증하지 않았다.
+
+### B7 재현
+
+[재현 명령](#재현-명령)의 DB와 고정 BGE-M3 캐시(`5617a9f61b028005a4858fdac845db406aefb181`)를 준비한다. BGE-M3의 순위·전체 묶음에는 [재정렬기 준비](#선택적-재정렬-비교)의 `BAAI/bge-reranker-v2-m3` 리비전 `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`도 같은 캐시에서 읽을 수 있어야 한다. hash 실행에는 모델 파일이 필요 없다.
+
+```bash
+out=$(mktemp -d)
+export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+.venv/bin/python -m datasets.synthetic.generate --out "$out/base"
+.venv/bin/python -m datasets.public.fetch --out "$out/mixed"
+for model in hash bge-m3; do
+  .venv/bin/python -m evals.run_retrieval --data "$out/base" --embedder "$model" --suite all \
+    --experiments "$out/runs.jsonl" --report "$out/$model.json"
+done
+.venv/bin/python -m evals.run_retrieval --data "$out/mixed" --embedder bge-m3 --suite ranking \
+  --experiments "$out/runs.jsonl" --report "$out/ranking.json"
+.venv/bin/python -m evals.summarize --in "$out/runs.jsonl" --out "$out/results.md" --json-out "$out/summary.json"
+.venv/bin/python -m evals.run_retrieval --data "$out/mixed" --embedder hash --suite chunking \
+  --public-split test --chunk-strategy hierarchical --chunk-max 400,800,1200 \
+  --experiments "$out/chunking.jsonl" --report "$out/chunking.json"
+```

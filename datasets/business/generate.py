@@ -12,7 +12,7 @@ from datasets.synthetic.generate import DEFAULT_SEED, _acl, _write_jsonl
 from datasets.synthetic.generate import generate as generate_base
 from evals.common import dataset_hash, read_jsonl
 from evals.rrf_holdout import _normalize, readable_ids
-from evals.run_retrieval import _build_principals
+from evals.retrieval_metrics import _build_principals
 from securenexus.ingestion.parsers import parse_docx, parse_pdf
 from securenexus.retrieval.search import _identifiers
 

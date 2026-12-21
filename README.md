@@ -207,6 +207,20 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. [새 질문 52개를 이용한 가중치 검증](docs/retrieval-experiments.md#독립-질문-비교)은 별도 옵션으로 실행한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [검색 함수](docs/retrieval-experiments.md#재정렬-비용-비교)와 [인증된 검색 API 지연](docs/retrieval-experiments.md#검색-api-지연-측정)은 각각 별도 임시 DB에서 측정한다. [선택적 재정렬 비교](docs/retrieval-experiments.md#선택적-재정렬-비교)는 고정된 로컬 모델로 상위 2~4개 문서의 순위와 응답 지연을 확인한다. 서비스 기본 설정에서는 재정렬을 생략한다.
 
+## 검색 평가 자동화
+
+[평가기](evals/run_retrieval.py)의 `--suite`는 기본 검색 3종(`basic`), 전략·크기별 재수집(`chunking`), 순위 비교(`ranking`), 두 비교의 합집합(`all`)을 지원한다. 아래 명령은 임시 DB에서 합성 44문항과 해시 임베더로 30개 설정을 검증하고 기존 시연 기록과 분리해 저장한다.
+
+```bash
+out=$(mktemp -d)
+.venv/bin/python -m datasets.synthetic.generate --out "$out/data"
+.venv/bin/python -m evals.run_retrieval --data "$out/data" --suite all --embedder hash \
+  --experiments "$out/runs.jsonl" --report "$out/grid.json"
+.venv/bin/python -m evals.summarize --in "$out/runs.jsonl" --out "$out/grid.md" --json-out "$out/grid-summary.json"
+```
+
+[CI](.github/workflows/ci.yml)도 전체 모의 평가를 실행해 `eval-reports`에 보고서와 집계를 보관한다. BGE-M3 순위·전체 묶음은 고정된 로컬 재정렬기를 추가로 사용한다. [B7 설정별 지표와 모델 준비](docs/retrieval-experiments.md#b7-평가-자동화)에서 후보 SQL과 전체 검색, MRR의 평가 깊이, 문서당 근거 한도를 확인할 수 있다.
+
 ## 평가 결과
 
 [시연 회귀 기록](docs/demo-regression.md)의 합성 자료 해시는 `4bc450813035`로 시작한다. 같은 해시의 모의 평가에서 혼합 검색 Recall@5는 0.977, 정답 문서 인용은 17/20, 근거 부족 거부는 6/6이었다. 화면 상단의 FAKE·LIVE는 연결된 API의 모드다. 평가표는 저장된 실험 기록을 보여 준다. 감사 담당자는 현재 서버의 채팅 실행 ID와 모델 사용량을 별도 표에서 확인할 수 있다.

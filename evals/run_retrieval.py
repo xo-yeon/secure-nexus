@@ -1,84 +1,116 @@
+"""Run retrieval suites, rebuilding an isolated database for each chunk layout."""
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from contextlib import contextmanager
+from functools import partial
 import hashlib
 import json
-import os
 from pathlib import Path
-import time
-from typing import Any, Literal
+from time import perf_counter
+from typing import Literal
+from uuid import uuid4
 
-from sqlalchemy import Engine, make_url, text
+from sqlalchemy import text
 
+from evals import benchmark_diversity as diversity
+from evals.benchmark_selective import _calibrate
 from evals.common import (
-    append_experiment,
-    canonical_gold,
-    chunk_config,
-    default_hardware_label,
-    duplicate_map,
-    mrr,
-    percentile,
-    read_jsonl,
-    recall_at_k,
-    report_header,
+    append_experiment, canonical_gold, chunk_config, dataset_hash, default_hardware_label,
+    duplicate_map, read_jsonl, recall_at_k, report_header,
 )
+from evals.retrieval_metrics import _build_principals, breakdown
+from evals.rrf_holdout import readable_ids
+from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
-from securenexus.config import Settings, expected_embed_dim
-from securenexus.db import create_db_engine, init_schema, session_scope
-from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
+from securenexus.config import Settings
+from securenexus.db import session_scope
+from securenexus.embeddings.base import BgeM3Embedder, HashEmbedder
 from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
-from securenexus.identity.auth import Principal
-from securenexus.policy.access import AclEntry, can_read
 from securenexus.retrieval import search
 from securenexus.retrieval.search import SearchOptions, hybrid_search
+from securenexus.retrieval.selective import BgeScorer, SelectiveReranker
 
 
-def _build_principals(org: dict[str, Any]) -> dict[str, Principal]:
-    groups_by_user: dict[str, set[str]] = {}
-    for m in org["memberships"]:
-        groups_by_user.setdefault(m["user_id"], set()).add(m["group_id"])
-    roles_by_user: dict[str, set[str]] = {}
-    for r in org["roles"]:
-        roles_by_user.setdefault(r["user_id"], set()).add(r["role"])
-    return {
-        u["id"]: Principal(
-            u["id"],
-            u["tenant_id"],
-            frozenset(groups_by_user.get(u["id"], set())),
-            frozenset(roles_by_user.get(u["id"], set())),
-        )
-        for u in org["users"]
-    }
+def _layouts(suite, strategy, max_chars, overlap):
+    if suite not in {"basic", "chunking", "ranking", "all"}:
+        raise ValueError(f"Unknown retrieval suite: {suite}")
+    grid = suite in {"chunking", "all"}
+    if strategy is not None and strategy not in STRATEGIES:
+        raise ValueError("Unknown chunk strategy")
+    if max_chars is None:
+        sizes = (400, 800, 1200) if grid else (800,)
+    else:
+        sizes = tuple(dict.fromkeys(int(n) for n in str(max_chars).split(",")))
+    if not grid and len(sizes) != 1:
+        raise ValueError("Use chunking or all for multiple chunk sizes")
+    if any(not 0 <= overlap < size for size in sizes):
+        raise ValueError("Require 0 <= overlap < every chunk size")
+    strategies = (*STRATEGIES, None) if grid and strategy is None else (strategy,)
+    # all shares its baseline with the grid, even for a user-specified layout.
+    anchor = (strategy, 800 if 800 in sizes else sizes[0])
+    return {(kind, size): (kind, size) == anchor and suite != "chunking"
+            for kind in strategies for size in sizes}
 
 
-def _readable_doc_counts(
-    principals: dict[str, Principal], docs: list[dict[str, Any]]
-) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for uid, principal in principals.items():
-        total = 0
-        for d in docs:
-            if d["classification"] == "restricted":
-                continue
-            acl = [
-                AclEntry(e["principal_type"], e["principal_id"], e["effect"])
-                for e in d["acl"]
-            ]
-            if can_read(principal, d["tenant_id"], acl, False).allowed:
-                total += 1
-        counts[uid] = total
-    return counts
+def _standard_modes(suite, anchor, candidates):
+    if anchor:
+        yield "keyword", SearchOptions(legs=frozenset({"keyword"}), candidates=candidates)
+        yield "vector", SearchOptions(legs=frozenset({"vector"}), candidates=candidates)
+    yield "vector+keyword", SearchOptions(candidates=candidates)
+    if anchor and suite in {"ranking", "all"}:
+        for alpha in (0.3, 0.5, 0.7):
+            yield f"weighted-{alpha}", SearchOptions(fusion="weighted", alpha=alpha, candidates=candidates)
+        yield "vector-exact", SearchOptions(legs=frozenset({"vector"}), exact=True, candidates=candidates)
 
 
-def _summarize_subset(rows: list[dict[str, float]]) -> dict[str, Any]:
-    if not rows:
-        return {"count": 0, "recall@5": 0.0, "mrr": 0.0, "hit@1": 0.0}
-    return {
-        "count": len(rows),
-        "hit@1": round(sum(r["hit@1"] for r in rows) / len(rows), 4),
-        "recall@5": round(sum(r["recall@5"] for r in rows) / len(rows), 4),
-        "mrr": round(sum(r["mrr"] for r in rows) / len(rows), 4),
-    }
+@contextmanager
+def _isolated_db(cfg, embedder):
+    name = f"nexus_eval_ret_{uuid4().hex}"
+    admin, engine, url = _create_isolated_db(cfg.database_url, name, embedder.dim)
+    try:
+        with session_scope(engine) as session:
+            yield session, cfg.model_copy(update={"database_url": url})
+    finally:
+        _drop_isolated_db(admin, engine, name)
+
+
+def _score_search(session, embedder, queries, users, allowed, options, k, reranker=None):
+    rows = []
+    for q in queries:
+        start = perf_counter()
+        hits = hybrid_search(session, users[q["user"]], q["query"], embedder, k=options.candidates,
+                             options=options, reranker=reranker)
+        elapsed = (perf_counter() - start) * 1000
+        docs = [h.document_id for h in hits]
+        row = diversity._score(q, docs, allowed[q["user"]], [elapsed], depth=options.candidates)
+        if k != 5:
+            row[f"recall@{k}"] = recall_at_k(docs, set(q["relevant_doc_ids"]), k)
+        rows.append(row)
+    return rows
+
+
+def _reranked(session, embedder, calibration, queries, users, allowed, candidates, k):
+    scorer = BgeScorer()
+    score = partial(scorer, max_tokens=128)
+    opts = SearchOptions(candidates=candidates)
+    examples = []
+    for q in calibration:
+        hits = hybrid_search(session, users[q["user"]], q["query"], embedder, k=4, options=opts)
+        examples.append((q["query"], [f"{h.title}\n{h.text}" for h in hits]))
+    calibrated = _calibrate(score, examples)
+    p95 = {n: row["p95"] for n, row in calibrated.items()}
+    decisions = Counter()
+
+    def observe(reason, size, ms):
+        decisions[reason] += 1
+
+    with SelectiveReranker(score, p95, limit=4, observe=observe) as worker:
+        rows = _score_search(session, embedder, queries, users, allowed, opts, k, worker)
+    if decisions["error"] or sum(decisions.values()) != len(queries):
+        raise RuntimeError("Incomplete selective reranking evaluation")
+    return rows, {"rerank_decisions": dict(decisions), "calibration_ms": calibrated}
 
 
 def run_retrieval(
@@ -89,206 +121,132 @@ def run_retrieval(
     k: int = 5,
     candidates: int = 20,
     strategy: ChunkStrategy | None = None,
-    max_chars: int = 800,
+    max_chars: int | str | None = None,
     overlap: int = 150,
     public_split: Literal["dev", "test"] = "dev",
     database_url: str | None = None,
     experiments_path: Path | None = Path("evals/experiments.jsonl"),
     report_path: Path | None = None,
-) -> dict[str, Any]:
-    if suite != "basic":
-        raise NotImplementedError(
-            f"Retrieval suite {suite!r} is deferred to Phase 2; Phase 1 implements 'basic'."
-        )
-
-    if not 0 <= overlap < max_chars or candidates < k or k <= 0:
-        raise ValueError("Require 0 <= overlap < max_chars and candidates >= k > 0")
+) -> dict:
+    if report_path and experiments_path and Path(report_path).resolve() == Path(experiments_path).resolve():
+        raise ValueError("Use separate paths for the report and experiment log")
+    layouts = _layouts(suite, strategy, max_chars, overlap)
+    if not 0 < k <= candidates:
+        raise ValueError("Require candidates >= k > 0")
+    if suite in {"ranking", "all"} and k != 5:
+        raise ValueError("The diversity comparison uses k=5")
+    if embedder_name not in ("hash", "bge-m3"):
+        raise ValueError("Unknown embedder")
     data_dir = Path(data_dir)
     manifest_path = data_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     corpus = manifest.get("corpus", "synthetic")
     seed = manifest.get("seed", 20261210)
-    queries = read_jsonl(data_dir / "golden" / "retrieval.jsonl")
-    queries = [q for q in queries if "split" not in q or q["split"] == public_split]
+    gold = read_jsonl(data_dir / "golden/retrieval.jsonl")
+    selected = [q for q in gold if q.get("split", public_split) == public_split]
+    has_public = any("split" in q for q in selected)
+    if not selected or (corpus == "synthetic+public" and not has_public):
+        raise ValueError("Missing questions for selected split")
+    if len({q["id"] for q in selected}) != len(selected):
+        raise ValueError("Duplicate retrieval question IDs")
+    # Never calibrate on the public test split.
+    calibration = [q for q in gold if q.get("split") == "dev"] or [q for q in gold if "split" not in q][:20]
+    users = _build_principals(json.loads((data_dir / "org.json").read_text()))
+    docs = json.loads((data_dir / "documents.json").read_text())
+    categories = {d["id"]: d["meta"].get("category", "general") for d in docs}
+    mode = "fake" if embedder_name == "hash" else "live"
+    embedder = HashEmbedder() if mode == "fake" else BgeM3Embedder()
+    base = Settings()
+    cfg = base.model_copy(update={"database_url": database_url or base.database_url,
+                                  "demo_mode": mode, "embed_dim": embedder.dim})
     search_hash = hashlib.sha256(Path(search.__file__).read_bytes()).hexdigest()[:12]
-    if corpus == "synthetic+public" and not any("split" in q for q in queries):
-        raise ValueError("Missing public questions for selected split")
-    mode: Literal["fake", "live"] = "fake" if embedder_name == "hash" else "live"
-    embed_dim = expected_embed_dim(mode)
-    embedder: Embedder = HashEmbedder(256) if embedder_name == "hash" else BgeM3Embedder()
-    base_settings = Settings()
-    base_url = make_url(database_url or base_settings.database_url)
-    db_name = f"nexus_eval_ret_{os.getpid()}"
-
-    admin_engine = create_db_engine(
-        base_url.set(database="postgres").render_as_string(hide_password=False)
-    )
-    eval_engine: Engine | None = None
-    try:
-        with admin_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-            conn.execute(text(f'DROP DATABASE IF EXISTS "{db_name}" WITH (FORCE)'))
-            conn.execute(text(f'CREATE DATABASE "{db_name}"'))
-        eval_url_str = base_url.set(database=db_name).render_as_string(hide_password=False)
-        eval_engine = create_db_engine(eval_url_str)
-        eval_settings = base_settings.model_copy(
-            update={"database_url": eval_url_str, "demo_mode": mode, "embed_dim": embed_dim}
-        )
-        init_schema(eval_engine, embed_dim=embed_dim, settings=eval_settings)
-
-        with session_scope(eval_engine) as session:
-            load_start = time.perf_counter()
-            load_dataset(session, data_dir, embedder, eval_settings, strategy=strategy,
-                         max_chars=max_chars, overlap=overlap)
-            load_seconds = round(time.perf_counter() - load_start, 3)
+    shared = {
+        "parser": "builtin", "embedder": embedder.name, "k": k, "llm": "none",
+        "corpus": corpus, "public_split": public_split if has_public else None,
+        "search_hash": search_hash, "seed": seed, "candidates": candidates,
+        "hardware": default_hardware_label(),
+    }
+    report = {
+        "header": report_header(seed, {"mode": mode, "embedder": embedder.name}),
+        "suite": suite, "search_hash": search_hash, "corpus": corpus,
+        "public_split": shared["public_split"], "dataset_hash": dataset_hash(data_dir),
+        "k": k, "candidate_budget": candidates,
+        "dedup_rule": "first_chunk_appearance_per_document",
+        "short_result_policy": "evaluate_returned_without_padding",
+        "results": {}, "configs": {},
+    }
+    for (kind, size), anchor in layouts.items():
+        layout = chunk_config(kind, size, overlap)
+        prefix = f"{kind or 'category'}-{size}/" if len(layouts) > 1 else ""
+        with _isolated_db(cfg, embedder) as (session, settings):
+            start = perf_counter()
+            load_dataset(session, data_dir, embedder, settings, strategy=kind, max_chars=size, overlap=overlap)
+            load_seconds = round(perf_counter() - start, 3)
             copies = duplicate_map(session)
-            queries = canonical_gold(queries, copies)
-            chunk_count = int(session.execute(text("SELECT count(*) FROM chunks")).scalar_one())
+            queries = canonical_gold(selected, copies)
+            allowed = readable_ids({d["id"]: d for d in docs if d["id"] not in copies}, users)
+            count = session.scalar(text("SELECT count(*) FROM chunks"))
+            if len(layouts) == 1:
+                report.update(layout, merged_documents=len(copies))
 
-        org = json.loads((data_dir / "org.json").read_text(encoding="utf-8"))
-        docs = json.loads((data_dir / "documents.json").read_text(encoding="utf-8"))
-        principals = _build_principals(org)
-        readable_counts = _readable_doc_counts(principals, [d for d in docs if d["id"] not in copies])
-        categories = {d["id"]: d["meta"].get("category", "general") for d in docs}
-
-        modes: list[tuple[str, frozenset[Literal["vector", "keyword"]]]] = [
-            ("keyword", frozenset({"keyword"})),
-            ("vector", frozenset({"vector"})),
-            ("vector+keyword", frozenset({"vector", "keyword"})),
-        ]
-
-        results_by_mode: dict[str, Any] = {}
-        with session_scope(eval_engine) as session:
-            for legs_label, legs in modes:
-                opts = SearchOptions(legs=legs, fusion="rrf", candidates=candidates)
-                all_rows: list[dict[str, Any]] = []
-                by_category: dict[str, list[dict[str, float]]] = {}
-                public_rows = []
-                synthetic_rows = []
-                public_terms = []
-                public_paraphrases = []
-                low_doc_rows: list[dict[str, float]] = []
-                id_rows: list[dict[str, float]] = []
-                paraphrase_rows: list[dict[str, float]] = []
-                latencies_ms: list[float] = []
-
-                for item in queries:
-                    principal = principals[item["user"]]
-                    relevant = set(item["relevant_doc_ids"])
-                    t0 = time.perf_counter()
-                    # Keep the candidate budget fixed while varying chunk sizes.
-                    hits = hybrid_search(
-                        session,
-                        principal,
-                        item["query"],
-                        embedder,
-                        k=candidates,
-                        options=opts,
-                    )
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    latencies_ms.append(elapsed_ms)
-
-                    ranked_docs = [h.document_id for h in hits]
-                    score_row = {
-                        "hit@1": float(bool(ranked_docs) and ranked_docs[0] in relevant),
-                        "recall@5": recall_at_k(ranked_docs, relevant, k),
-                        "mrr": mrr(ranked_docs, relevant),
-                    }
-                    all_rows.append(score_row)
-                    for category in {categories[doc_id] for doc_id in relevant}:
-                        by_category.setdefault(category, []).append(score_row)
-                    if readable_counts.get(item["user"], 0) <= 10:
-                        low_doc_rows.append(score_row)
-                    qtype = item.get("query_type", "standard")
-                    if "split" in item:
-                        public_rows.append(score_row)
-                        if qtype == "api_term":
-                            public_terms.append(score_row)
-                        elif qtype == "korean_paraphrase":
-                            public_paraphrases.append(score_row)
-                    else:
-                        synthetic_rows.append(score_row)
-                    if qtype == "id_query":
-                        id_rows.append(score_row)
-                    elif qtype == "korean_paraphrase":
-                        paraphrase_rows.append(score_row)
-
-                metrics = {
-                    "mode": mode,
-                    **_summarize_subset(all_rows),
-                    "by_category": {k: _summarize_subset(v) for k, v in by_category.items()},
-                    "synthetic": _summarize_subset(synthetic_rows),
-                    "public": _summarize_subset(public_rows),
-                    "public_terms": _summarize_subset(public_terms),
-                    "public_paraphrases": _summarize_subset(public_paraphrases),
-                    "p95_latency_ms": round(percentile(latencies_ms, 95), 3),
-                    "avg_latency_ms": round(sum(latencies_ms) / len(latencies_ms), 3),
-                    "chunk_count": chunk_count,
-                    "load_seconds": load_seconds,
-                    "candidate_budget": candidates,
-                    "short_result_policy": "evaluate_returned_without_padding",
-                    "low_doc_le_10": _summarize_subset(low_doc_rows),
-                    "id_query": _summarize_subset(id_rows),
-                    "korean_paraphrase": _summarize_subset(paraphrase_rows),
+            def record(label, opts, rows, *, cap=1, probe=None, bounded=False, rerank=None):
+                name = prefix + label
+                config = {
+                    **shared, **layout,
+                    "legs": "vector+keyword" if len(opts.legs) == 2 else next(iter(opts.legs)),
+                    "protocol": "diversity" if bounded else "standard",
+                    "fusion": opts.fusion, "alpha": opts.alpha if opts.fusion == "weighted" else None,
+                    "reranker": "selective4" if rerank else "none",
+                    "mmr_lambda": opts.mmr_lambda, "exact": opts.exact,
+                    "per_document": cap, "mrr_depth": 5 if bounded else candidates,
+                    "latency_scope": "vector_sql" if probe else "search",
+                    "vector_plan": (probe or ("exact" if opts.exact else "auto"))
+                                   if "vector" in opts.legs else None,
                 }
-                results_by_mode[legs_label] = metrics
+                if rerank:
+                    config.update(reranker_model=BgeScorer.name, reranker_revision=BgeScorer.revision,
+                                  reranker_tokens=128)
+                summary = diversity._summary(rows)
+                metrics = {
+                    **summary, **breakdown(queries, rows, categories),
+                    "low_doc_le_10": diversity._summary([row for row in rows if row["low"]]),
+                    "mode": mode, "p95_latency_ms": summary["p95_ms"],
+                    "chunk_count": count, "load_seconds": load_seconds, "candidate_budget": candidates,
+                    "merged_documents": len(copies), "short_result_policy": report["short_result_policy"],
+                    **(rerank or {}),
+                }
+                if k != 5:
+                    metrics[f"recall@{k}"] = round(sum(row[f"recall@{k}"] for row in rows) / len(rows), 4)
+                report["results"][name] = metrics
+                report["configs"][name] = config
 
-                if experiments_path is not None:
-                    append_experiment(
-                        experiments_path,
-                        eval_name="retrieval",
-                        config={
-                            "parser": "builtin",
-                            **chunk_config(strategy, max_chars, overlap),
-                            "embedder": embedder.name,
-                            "legs": legs_label,
-                            "fusion": "rrf",
-                            "alpha": None,
-                            "reranker": "none",
-                            "mmr_lambda": None,
-                            "exact": False,
-                            "k": k,
-                            "llm": "none",
-                            "corpus": corpus,
-                            "public_split": public_split if public_rows else None,
-                            "search_hash": search_hash,
-                            "seed": seed,
-                            "candidates": candidates,
-                            "hardware": default_hardware_label(),
-                        },
-                        metrics=metrics,
-                        data_dir=data_dir,
-                    )
+            for label, opts in _standard_modes(suite, anchor, candidates):
+                rows = _score_search(session, embedder, queries, users, allowed, opts, k)
+                record(label, opts, rows)
+            if anchor and suite in {"ranking", "all"}:
+                if mode == "live":
+                    rows, info = _reranked(session, embedder, calibration, queries, users, allowed, candidates, k)
+                    record("selective4", SearchOptions(candidates=candidates), rows, rerank=info)
+                samples = diversity.collect_samples(session, embedder, 1, queries, users, allowed, candidates)
+                for plan in diversity.SCANS:
+                    opts = SearchOptions(legs=frozenset({"vector"}), exact=plan == "exact", candidates=candidates)
+                    record(f"sql-{plan}", opts, samples[plan], probe=plan, bounded=True)
+                for label, weight in diversity.HYBRID.items():
+                    for cap in (1, 2):
+                        key = f"{label}_cap{cap}"
+                        record(key, SearchOptions(mmr_lambda=weight, candidates=candidates),
+                               samples[key], cap=cap, bounded=True)
 
-        report = {
-            **chunk_config(strategy, max_chars, overlap),
-            "header": report_header(
-                seed=seed,
-                models={"mode": mode, "embedder": embedder.name},
-            ),
-            "suite": suite,
-            "search_hash": search_hash,
-            "corpus": corpus,
-            "public_split": public_split if public_rows else None,
-            "k": k,
-            "candidate_budget": candidates,
-            "dedup_rule": "first_chunk_appearance_per_document",
-            "merged_documents": len(copies),
-            "short_result_policy": "evaluate_returned_without_padding",
-            "results": results_by_mode,
-        }
-        if report_path is not None:
-            Path(report_path).parent.mkdir(parents=True, exist_ok=True)
-            Path(report_path).write_text(
-                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-        return report
-    finally:
-        if eval_engine is not None:
-            eval_engine.dispose()
-        with admin_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-            conn.execute(text(f'DROP DATABASE IF EXISTS "{db_name}" WITH (FORCE)'))
-        admin_engine.dispose()
+    # Publish only after every requested layout succeeded.
+    if experiments_path is not None:
+        for name, metrics in report["results"].items():
+            append_experiment(experiments_path, eval_name="retrieval", config=report["configs"][name],
+                              metrics=metrics, data_dir=data_dir, data_hash=report["dataset_hash"])
+    if report_path is not None:
+        report_path = Path(report_path)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return report
 
 
 def _main(argv: list[str] | None = None) -> int:
@@ -298,7 +256,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--suite", choices=("basic", "chunking", "ranking", "all"), default="basic")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidates", type=int, default=20)
-    parser.add_argument("--chunk-max", type=int, default=800)
+    parser.add_argument("--chunk-max", help="Single size or comma-separated grid for chunking and all")
     parser.add_argument("--chunk-overlap", type=int, default=150)
     parser.add_argument("--public-split", choices=("dev", "test"), default="dev")
     parser.add_argument("--database-url", default=None)
@@ -321,7 +279,15 @@ def _main(argv: list[str] | None = None) -> int:
         experiments_path=args.experiments,
         report_path=args.report,
     )
-    print(json.dumps(report["results"], ensure_ascii=False, indent=2))
+    if args.suite == "basic":
+        print(json.dumps(report["results"], ensure_ascii=False, indent=2))
+    else:
+        print("setting\tcount\tHit@1\tRecall@5\tMRR(depth)\t<=10 R@5\tavg_ms\tchunks")
+        for name, row in report["results"].items():
+            depth = report["configs"][name]["mrr_depth"]
+            low = row["low_doc_le_10"]
+            print(name, row["count"], row["hit@1"], row["recall@5"], f"{row['mrr']}({depth})",
+                  low["recall@5"] if low["count"] else "-", row["avg_latency_ms"], row["chunk_count"], sep="\t")
     return 0
 
 

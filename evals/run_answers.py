@@ -21,7 +21,7 @@ from evals.common import (
     read_jsonl,
     report_header,
 )
-from evals.run_retrieval import _build_principals
+from evals.retrieval_metrics import _build_principals
 from scripts.load_dataset import load_dataset
 from securenexus.agent.graph import NO_EVIDENCE_MESSAGE, AgentDeps, build_graph
 from securenexus.config import Settings, expected_embed_dim

@@ -11,7 +11,7 @@ from uuid import uuid4
 from datasets.business.generate import GUIDE, KINDS, REVIEW, VISIBLE, generate
 from evals.common import chunk_config, dataset_hash, read_jsonl
 from evals.rrf_holdout import _normalize, readable_ids
-from evals.run_retrieval import _build_principals
+from evals.retrieval_metrics import _build_principals
 from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
 from securenexus.agent.context import MAX_CONTEXT_CHARS, expand_context

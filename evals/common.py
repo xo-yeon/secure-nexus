@@ -153,6 +153,7 @@ def append_experiment(
     config: dict[str, Any],
     metrics: dict[str, Any],
     data_dir: Path,
+    data_hash: str | None = None,
 ) -> dict[str, Any]:
     missing = REQUIRED_CONFIG_KEYS - set(config.keys())
     if missing:
@@ -165,7 +166,7 @@ def append_experiment(
         "git_dirty": dirty,
         "eval_name": eval_name,
         "config": dict(config),
-        "dataset_hash": dataset_hash(data_dir),
+        "dataset_hash": data_hash or dataset_hash(data_dir),
         "metrics": dict(metrics),
     }
     path = Path(path)

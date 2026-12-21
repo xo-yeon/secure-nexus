@@ -121,6 +121,12 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
       llm: 'live:local+loopback:local',
       vector_weight: 0.3,
     }],
+    retrieval: [{
+      ...baseSummary.retrieval[0],
+      experiment_label: 'category 800/150 · MMR λ=0.7 · 문서당 2 · MRR@5',
+      same_doc_pairs: 37,
+      low_doc_le_10: { count: 11, recall_at_5: 1, mrr: 1 },
+    }],
     answers: [{
       ...baseSummary.answers[0],
       mode: 'live',
@@ -131,6 +137,10 @@ test('updates dashboard from replaced evaluation JSON without source edits and s
     }],
   }
   await page.reload()
+  const search = page.getByRole('region', { name: '검색 품질 평가' })
+  await expect(search).toContainText('MMR λ=0.7 · 문서당 2 · MRR@5')
+  await expect(search).toContainText('동일 문서 37쌍')
+  await expect(search).toContainText('열람 10문서 이하 11건 · R@5 1.000')
   await expect(sec).toContainText('벡터 가중치 0.3')
   await expect(sec).toContainText('로컬 모델로 보낸 횟수')
   await expect(sec).not.toContainText('LIVE 보안 평가 미측정')

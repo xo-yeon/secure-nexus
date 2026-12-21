@@ -16,7 +16,7 @@ from sqlalchemy import text
 from evals.benchmark_http import _mark, _run_condition, _WARMUP
 from evals.common import dataset_hash, default_hardware_label, read_jsonl, recall_at_k, report_header
 from evals.rrf_holdout import FIXTURES, _normalize, load_identifiers, prepare_holdout, readable_ids
-from evals.run_retrieval import _build_principals
+from evals.retrieval_metrics import _build_principals
 from evals.run_security import _create_isolated_db, _drop_isolated_db, run_security
 from scripts.load_dataset import load_dataset
 from securenexus.api.app import create_app

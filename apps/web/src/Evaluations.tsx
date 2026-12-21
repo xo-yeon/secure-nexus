@@ -115,6 +115,19 @@ function SecuritySection({ rows, hasLive }: { rows: SecurityEvalRow[]; hasLive: 
   </section>
 }
 
+function RetrievalMethod({ row }: { row: RetrievalEvalRow }) {
+  const low = row.low_doc_le_10
+  return <>
+    <code>{fmtText(row.legs)}</code>
+    {row.experiment_label && <small>{row.experiment_label}</small>}
+    {row.public_split && <small>공개 분할 {row.public_split}</small>}
+    {!!low?.count && <small>열람 10문서 이하 {low.count}건 · R@5 {fmtNum(low.recall_at_5)}</small>}
+    {row.same_doc_pairs != null && <small>동일 문서 {row.same_doc_pairs}쌍</small>}
+    {row.chunk_recall_vs_exact != null && <small>후보 재현율 {fmtNum(row.chunk_recall_vs_exact)}</small>}
+    {row.rerank_applied != null && <small>재정렬 적용 {row.rerank_applied}건</small>}
+  </>
+}
+
 function RetrievalSection({
   rows, hasLiveSynthetic, hasLiveMixed,
 }: { rows: RetrievalEvalRow[]; hasLiveSynthetic: boolean; hasLiveMixed: boolean }) {
@@ -126,7 +139,7 @@ function RetrievalSection({
 
   return <section className="panel" aria-label="검색 품질 평가">
     <h2><BarChart3 size={19} />검색 품질 평가</h2>
-    <p>문서 단위 첫 등장 중복 제거(`k=5`) 기준으로 세 검색 방식(`keyword`, `vector`, `vector+keyword`)을 비교합니다.</p>
+    <p>문서가 처음 등장한 순위로 평가합니다. MRR은 표시된 순위까지 계산하며 후보 SQL 지연은 벡터 후보 조회에 걸린 시간만 포함합니다.</p>
 
     <h3 className="subhead">합성 문서</h3>
     {synthetic.length ? <div className="table-wrap">
@@ -142,7 +155,7 @@ function RetrievalSection({
           {synthetic.map((row, idx) => <tr key={idx}>
             <td><ModeBadge mode={row.mode} /></td>
             <td><code>{fmtText(row.embedder)}</code></td>
-            <td><code>{fmtText(row.legs)}</code></td>
+            <td className="meta-cell"><RetrievalMethod row={row} /></td>
             <td>{fmtInt(row.count)}건 / {fmtInt(row.chunk_count)}청크</td>
             <td>{fmtNum(row.recall_at_5)}</td>
             <td>{fmtNum(row.mrr)}</td>
@@ -183,7 +196,7 @@ function RetrievalSection({
           {visibleMixed.map((row, idx) => <tr key={idx}>
             <td><ModeBadge mode={row.mode} /></td>
             <td><code>{fmtText(row.embedder)}</code></td>
-            <td><code>{fmtText(row.legs)}</code></td>
+            <td className="meta-cell"><RetrievalMethod row={row} /></td>
             <td>{fmtChunk(row)}</td>
             <td>{fmtInt(row.count)} / {fmtInt(row.public?.count)} / {fmtInt(row.chunk_count)}</td>
             <td>{fmtNum(row.public?.hit_at_1)}</td>
