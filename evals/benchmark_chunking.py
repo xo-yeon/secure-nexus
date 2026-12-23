@@ -14,7 +14,10 @@ from uuid import uuid4
 from sqlalchemy import text
 
 from evals.benchmark_http import _mark, _run_condition, _WARMUP
-from evals.common import dataset_hash, default_hardware_label, read_jsonl, recall_at_k, report_header
+from evals.common import (
+    canonical_gold, dataset_hash, default_hardware_label, duplicate_map, read_jsonl,
+    recall_at_k, report_header,
+)
 from evals.rrf_holdout import FIXTURES, _normalize, load_identifiers, prepare_holdout, readable_ids
 from evals.retrieval_metrics import _build_principals
 from evals.run_security import _create_isolated_db, _drop_isolated_db, run_security
@@ -78,8 +81,16 @@ def quality(queries, rankings):
                 mrr5=round(sum(1/r for r in ranks.values() if r) / len(queries), 6))
 
 
-def measure(data, model, embedder, principals, prepared, seed, size, overlap, repeats, rounds):
+def _indexed_cases(prepared, copies):
+    # Use each load's actual representatives. A returned copy must still fail the scope check.
     questions, dev, regression, allowed, expanded = prepared
+    return (canonical_gold(questions, copies), canonical_gold(dev, copies),
+            canonical_gold(regression, copies),
+            {uid: ids - copies.keys() for uid, ids in allowed.items()},
+            {uid: ids - copies.keys() for uid, ids in expanded.items()})
+
+
+def measure(data, model, embedder, principals, prepared, seed, size, overlap, repeats, rounds):
     cfg = Settings(jwt_secret=token_hex(32), external_llm_enabled=False,
                    private_llm_available=False, external_embedding_enabled=False)
     db_name = f"nexus_chunk_{uuid4().hex}"
@@ -92,6 +103,9 @@ def measure(data, model, embedder, principals, prepared, seed, size, overlap, re
             stats = load_dataset(session, data, embedder, cfg, max_chars=size, overlap=overlap)
         stats["load_s"] = round(perf_counter() - start, 3)
         with session_scope(engine) as session:
+            copies = duplicate_map(session)
+            stats["merged_documents"] = len(copies)
+            questions, dev, regression, allowed, expanded = _indexed_cases(prepared, copies)
             stats["chunks_total_bytes"] = session.scalar(text("SELECT pg_total_relation_size('chunks')"))
         print(size, overlap, stats, flush=True)
         headers = {user: {"Authorization": "Bearer " + issue_dev_token(

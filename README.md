@@ -209,6 +209,12 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 프로젝트 루트에서 위 데모의 Python 개발 의존성과 PostgreSQL을 준비한 뒤 실행한다. 혼합 자료는 `datasets/mixed`에 별도로 생성한다. 기본 검색 실험은 공개 개발 질문 20개와 합성 질문 44개를 사용한다. 공개 test 20개는 BGE-M3 순위 비교에 사용했다. [새 질문 52개를 이용한 가중치 검증](docs/retrieval-experiments.md#독립-질문-비교)은 별도 옵션으로 실행한다. 이전 24문항 버전의 혼합본이 있으면 `--out`으로 새 디렉터리를 지정하고 평가 명령의 `--data`에도 같은 경로를 쓴다. [검색 함수](docs/retrieval-experiments.md#재정렬-비용-비교)와 [인증된 검색 API 지연](docs/retrieval-experiments.md#검색-api-지연-측정)은 각각 별도 임시 DB에서 측정한다. [선택적 재정렬 비교](docs/retrieval-experiments.md#선택적-재정렬-비교)는 고정된 로컬 모델로 상위 2~4개 문서의 순위와 응답 지연을 확인한다. 서비스 기본 설정에서는 재정렬을 생략한다.
 
+## B9 최종 독립 검증
+
+[실행 방법과 결과](docs/final-validation.md)에서 [고정한 새 질문](datasets/final/questions.yaml)으로 검색과 답변을 비교한다. 검색에는 공개 문서가 포함된 86개 문서, 로컬 Qwen 답변에는 합성 66개 문서를 사용한다. 기본 RRF는 40문항 모두에서 정답을 상위 5위 안에 찾았다. Qwen은 답변 가능한 32문항 전부에서 정답 문서를 인용했지만, 지정한 v2를 삭제한 뒤 4건 중 3건에서 v1을 인용했다. [거부 실패와 검증 한계](docs/final-validation.md#답변과-삭제-후-재질의)를 참고한다.
+
+[검증 도구](evals/final_validation.py)의 `answers`는 근거와 인용 위치, 지정한 버전을 삭제한 뒤의 거부를 검사한다. `search`는 네 가지 검색 조건을 비교한다. `regression`은 기존 검색 API 회귀, `security`는 두 자료의 모의 보안 검증이다. 보고서 경로는 `--report`로 지정하며 실행마다 임시 DB를 만든다.
+
 ## 검색 평가 자동화
 
 [평가기](evals/run_retrieval.py)의 `--suite`는 기본 검색 3종(`basic`), 전략·크기별 재수집(`chunking`), 순위 비교(`ranking`), 두 비교의 합집합(`all`)을 지원한다. 아래 명령은 임시 DB에서 합성 44문항과 해시 임베더로 30개 설정을 검증하고 기존 시연 기록과 분리해 저장한다.

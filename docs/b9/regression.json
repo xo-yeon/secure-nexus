@@ -1,0 +1,893 @@
+{
+  "header": {
+    "git_sha": "4ce4538",
+    "git_dirty": true,
+    "seed": 20261210,
+    "models": {
+      "embedder": "BAAI/bge-m3"
+    },
+    "ts": "2026-12-23T00:52:29.324112+00:00"
+  },
+  "mode": "regression",
+  "chunk_strategy": "category",
+  "document_dedup": "tenant_acl_class_normalized_body",
+  "chunker_version": 2,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "category_strategies": {
+    "policy": "structure_prefix",
+    "manual": "hierarchical",
+    "contract": "structure_prefix",
+    "general": "structure_prefix"
+  },
+  "results": {
+    "chunk_max_chars": 800,
+    "chunk_overlap": 150,
+    "dataset": {
+      "documents": 70,
+      "chunks_written": 670,
+      "load_s": 41.205,
+      "merged_documents": 1,
+      "chunks_total_bytes": 16007168
+    },
+    "quality": {
+      "new": {
+        "n": 40,
+        "hit1": 35,
+        "recall5": 0.95,
+        "mrr5": 0.908333
+      },
+      "synthetic": {
+        "n": 44,
+        "hit1": 42,
+        "recall5": 1.0,
+        "mrr5": 0.971591
+      },
+      "old_public": {
+        "n": 40,
+        "hit1": 32,
+        "recall5": 0.95,
+        "mrr5": 0.870833
+      },
+      "identifiers": {
+        "n": 12,
+        "hit1": 12,
+        "recall5": 1.0,
+        "mrr5": 1.0
+      },
+      "korean_paraphrase": {
+        "n": 20,
+        "hit1": 15,
+        "recall5": 0.9,
+        "mrr5": 0.816667
+      },
+      "api_term": {
+        "n": 20,
+        "hit1": 20,
+        "recall5": 1.0,
+        "mrr5": 1.0
+      },
+      "k8s": {
+        "n": 20,
+        "hit1": 18,
+        "recall5": 1.0,
+        "mrr5": 0.941667
+      },
+      "fastapi": {
+        "n": 20,
+        "hit1": 17,
+        "recall5": 0.9,
+        "mrr5": 0.875
+      },
+      "public_all": {
+        "n": 40,
+        "hit1": 31,
+        "recall5": 1.0,
+        "mrr5": 0.8625
+      }
+    },
+    "gold_ranks": {
+      "chunk_fastapi_background_tasks_ko": [
+        1
+      ],
+      "chunk_fastapi_background_tasks_api": [
+        1
+      ],
+      "chunk_fastapi_body_nested_models_ko": [
+        1
+      ],
+      "chunk_fastapi_body_nested_models_api": [
+        1
+      ],
+      "chunk_fastapi_cors_ko": [
+        1
+      ],
+      "chunk_fastapi_cors_api": [
+        1
+      ],
+      "chunk_fastapi_dependencies_ko": [
+        1
+      ],
+      "chunk_fastapi_dependencies_api": [
+        1
+      ],
+      "chunk_fastapi_handling_errors_ko": [
+        1
+      ],
+      "chunk_fastapi_handling_errors_api": [
+        1
+      ],
+      "chunk_fastapi_middleware_ko": [
+        2
+      ],
+      "chunk_fastapi_middleware_api": [
+        1
+      ],
+      "chunk_fastapi_query_params_str_validations_ko": [
+        1
+      ],
+      "chunk_fastapi_query_params_str_validations_api": [
+        1
+      ],
+      "chunk_fastapi_request_files_ko": [
+        1
+      ],
+      "chunk_fastapi_request_files_api": [
+        1
+      ],
+      "chunk_fastapi_response_model_ko": [
+        null
+      ],
+      "chunk_fastapi_response_model_api": [
+        1
+      ],
+      "chunk_fastapi_testing_ko": [
+        null
+      ],
+      "chunk_fastapi_testing_api": [
+        1
+      ],
+      "chunk_k8s_configmap_ko": [
+        2
+      ],
+      "chunk_k8s_configmap_api": [
+        1
+      ],
+      "chunk_k8s_cron_jobs_ko": [
+        1
+      ],
+      "chunk_k8s_cron_jobs_api": [
+        1
+      ],
+      "chunk_k8s_daemonset_ko": [
+        1
+      ],
+      "chunk_k8s_daemonset_api": [
+        1
+      ],
+      "chunk_k8s_deployment_ko": [
+        1
+      ],
+      "chunk_k8s_deployment_api": [
+        1
+      ],
+      "chunk_k8s_ingress_ko": [
+        1
+      ],
+      "chunk_k8s_ingress_api": [
+        1
+      ],
+      "chunk_k8s_job_ko": [
+        1
+      ],
+      "chunk_k8s_job_api": [
+        1
+      ],
+      "chunk_k8s_labels_ko": [
+        3
+      ],
+      "chunk_k8s_labels_api": [
+        1
+      ],
+      "chunk_k8s_service_ko": [
+        1
+      ],
+      "chunk_k8s_service_api": [
+        1
+      ],
+      "chunk_k8s_statefulset_ko": [
+        1
+      ],
+      "chunk_k8s_statefulset_api": [
+        1
+      ],
+      "chunk_k8s_volumes_ko": [
+        1
+      ],
+      "chunk_k8s_volumes_api": [
+        1
+      ],
+      "ret_01": [
+        1
+      ],
+      "ret_02": [
+        1
+      ],
+      "ret_03": [
+        1
+      ],
+      "ret_04": [
+        1
+      ],
+      "ret_05": [
+        1
+      ],
+      "ret_06": [
+        1
+      ],
+      "ret_07": [
+        1
+      ],
+      "ret_08": [
+        1
+      ],
+      "ret_09": [
+        1
+      ],
+      "ret_10": [
+        1
+      ],
+      "ret_11": [
+        1
+      ],
+      "ret_12": [
+        1
+      ],
+      "ret_13": [
+        1
+      ],
+      "ret_14": [
+        1
+      ],
+      "ret_15": [
+        1
+      ],
+      "ret_16": [
+        1
+      ],
+      "ret_17": [
+        1
+      ],
+      "ret_18": [
+        1
+      ],
+      "ret_19": [
+        2
+      ],
+      "ret_20": [
+        2,
+        1
+      ],
+      "ret_21": [
+        1
+      ],
+      "ret_22": [
+        1
+      ],
+      "ret_23": [
+        1
+      ],
+      "ret_24": [
+        1
+      ],
+      "ret_25": [
+        1
+      ],
+      "ret_26": [
+        1
+      ],
+      "ret_27": [
+        1
+      ],
+      "ret_28": [
+        1
+      ],
+      "ret_29": [
+        4
+      ],
+      "ret_30": [
+        1
+      ],
+      "ret_31": [
+        1
+      ],
+      "ret_32": [
+        1
+      ],
+      "ret_33": [
+        1
+      ],
+      "ret_34": [
+        1
+      ],
+      "ret_35": [
+        1
+      ],
+      "ret_36": [
+        1
+      ],
+      "ret_37": [
+        1
+      ],
+      "ret_38": [
+        1
+      ],
+      "ret_39": [
+        1
+      ],
+      "ret_40": [
+        1
+      ],
+      "ret_41": [
+        1
+      ],
+      "ret_42": [
+        1
+      ],
+      "ret_43": [
+        1
+      ],
+      "ret_44": [
+        1
+      ],
+      "k8s_deployment_korean_paraphrase": [
+        1
+      ],
+      "k8s_deployment_api_term": [
+        1
+      ],
+      "k8s_job_korean_paraphrase": [
+        1
+      ],
+      "k8s_job_api_term": [
+        1
+      ],
+      "k8s_cron_jobs_korean_paraphrase": [
+        1
+      ],
+      "k8s_cron_jobs_api_term": [
+        1
+      ],
+      "k8s_ingress_korean_paraphrase": [
+        3
+      ],
+      "k8s_ingress_api_term": [
+        1
+      ],
+      "k8s_labels_korean_paraphrase": [
+        2
+      ],
+      "k8s_labels_api_term": [
+        1
+      ],
+      "fastapi_background_tasks_korean_paraphrase": [
+        3
+      ],
+      "fastapi_background_tasks_api_term": [
+        1
+      ],
+      "fastapi_response_model_korean_paraphrase": [
+        1
+      ],
+      "fastapi_response_model_api_term": [
+        1
+      ],
+      "fastapi_request_files_korean_paraphrase": [
+        1
+      ],
+      "fastapi_request_files_api_term": [
+        1
+      ],
+      "fastapi_cors_korean_paraphrase": [
+        1
+      ],
+      "fastapi_cors_api_term": [
+        1
+      ],
+      "fastapi_body_nested_models_korean_paraphrase": [
+        2
+      ],
+      "fastapi_body_nested_models_api_term": [
+        1
+      ],
+      "k8s_statefulset_korean_paraphrase": [
+        4
+      ],
+      "k8s_statefulset_api_term": [
+        1
+      ],
+      "k8s_daemonset_korean_paraphrase": [
+        1
+      ],
+      "k8s_daemonset_api_term": [
+        1
+      ],
+      "k8s_service_korean_paraphrase": [
+        1
+      ],
+      "k8s_service_api_term": [
+        1
+      ],
+      "k8s_configmap_korean_paraphrase": [
+        1
+      ],
+      "k8s_configmap_api_term": [
+        2
+      ],
+      "k8s_volumes_korean_paraphrase": [
+        1
+      ],
+      "k8s_volumes_api_term": [
+        1
+      ],
+      "fastapi_query_params_str_validations_korean_paraphrase": [
+        1
+      ],
+      "fastapi_query_params_str_validations_api_term": [
+        1
+      ],
+      "fastapi_handling_errors_korean_paraphrase": [
+        1
+      ],
+      "fastapi_handling_errors_api_term": [
+        1
+      ],
+      "fastapi_testing_korean_paraphrase": [
+        4
+      ],
+      "fastapi_testing_api_term": [
+        1
+      ],
+      "fastapi_middleware_korean_paraphrase": [
+        2
+      ],
+      "fastapi_middleware_api_term": [
+        1
+      ],
+      "fastapi_dependencies_korean_paraphrase": [
+        3
+      ],
+      "fastapi_dependencies_api_term": [
+        1
+      ],
+      "new_k8s_deployment_ko": [
+        1
+      ],
+      "new_k8s_deployment_api": [
+        1
+      ],
+      "new_k8s_statefulset_ko": [
+        null
+      ],
+      "new_k8s_statefulset_api": [
+        1
+      ],
+      "new_k8s_daemonset_ko": [
+        1
+      ],
+      "new_k8s_daemonset_api": [
+        1
+      ],
+      "new_k8s_job_ko": [
+        3
+      ],
+      "new_k8s_job_api": [
+        1
+      ],
+      "new_k8s_cron_jobs_ko": [
+        1
+      ],
+      "new_k8s_cron_jobs_api": [
+        1
+      ],
+      "new_k8s_service_ko": [
+        1
+      ],
+      "new_k8s_service_api": [
+        1
+      ],
+      "new_k8s_ingress_ko": [
+        1
+      ],
+      "new_k8s_ingress_api": [
+        1
+      ],
+      "new_k8s_configmap_ko": [
+        2
+      ],
+      "new_k8s_configmap_api": [
+        1
+      ],
+      "new_k8s_volumes_ko": [
+        1
+      ],
+      "new_k8s_volumes_api": [
+        1
+      ],
+      "new_k8s_labels_ko": [
+        1
+      ],
+      "new_k8s_labels_api": [
+        1
+      ],
+      "new_fastapi_background_tasks_ko": [
+        1
+      ],
+      "new_fastapi_background_tasks_api": [
+        1
+      ],
+      "new_fastapi_query_params_str_validations_ko": [
+        2
+      ],
+      "new_fastapi_query_params_str_validations_api": [
+        1
+      ],
+      "new_fastapi_handling_errors_ko": [
+        1
+      ],
+      "new_fastapi_handling_errors_api": [
+        1
+      ],
+      "new_fastapi_response_model_ko": [
+        2
+      ],
+      "new_fastapi_response_model_api": [
+        1
+      ],
+      "new_fastapi_request_files_ko": [
+        2
+      ],
+      "new_fastapi_request_files_api": [
+        1
+      ],
+      "new_fastapi_testing_ko": [
+        2
+      ],
+      "new_fastapi_testing_api": [
+        1
+      ],
+      "new_fastapi_cors_ko": [
+        1
+      ],
+      "new_fastapi_cors_api": [
+        1
+      ],
+      "new_fastapi_middleware_ko": [
+        null
+      ],
+      "new_fastapi_middleware_api": [
+        1
+      ],
+      "new_fastapi_dependencies_ko": [
+        1
+      ],
+      "new_fastapi_dependencies_api": [
+        1
+      ],
+      "new_fastapi_body_nested_models_ko": [
+        1
+      ],
+      "new_fastapi_body_nested_models_api": [
+        1
+      ],
+      "pair_1a": [
+        1
+      ],
+      "pair_1b": [
+        1
+      ],
+      "pair_2a": [
+        1
+      ],
+      "pair_2b": [
+        1
+      ],
+      "pair_3a": [
+        1
+      ],
+      "pair_3b": [
+        1
+      ],
+      "pair_4a": [
+        1
+      ],
+      "pair_4b": [
+        1
+      ],
+      "pair_5a": [
+        1
+      ],
+      "pair_5b": [
+        1
+      ],
+      "pair_6a": [
+        1
+      ],
+      "pair_6b": [
+        1
+      ]
+    },
+    "audited_requests": 1416,
+    "results": [
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.25,
+            "p95": 2.4,
+            "p99": 2.69
+          },
+          "retrieval_and_fusion": {
+            "p50": 58.26,
+            "p95": 63.22,
+            "p99": 66.85
+          },
+          "reauth": {
+            "p50": 1.75,
+            "p95": 1.94,
+            "p99": 2.23
+          },
+          "to_reauth_done": {
+            "p50": 62.28,
+            "p95": 67.19,
+            "p99": 70.88
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.58,
+            "p95": 1.73,
+            "p99": 2.11
+          },
+          "to_response_start": {
+            "p50": 63.94,
+            "p95": 68.79,
+            "p99": 72.46
+          },
+          "client": {
+            "p50": 64.5,
+            "p95": 69.33,
+            "p99": 72.98
+          }
+        },
+        "workers": 1,
+        "round": 1
+      },
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.19,
+            "p95": 5.42,
+            "p99": 7.01
+          },
+          "retrieval_and_fusion": {
+            "p50": 91.81,
+            "p95": 154.11,
+            "p99": 158.86
+          },
+          "reauth": {
+            "p50": 2.05,
+            "p95": 4.56,
+            "p99": 5.4
+          },
+          "to_reauth_done": {
+            "p50": 96.92,
+            "p95": 160.98,
+            "p99": 166.13
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.35,
+            "p95": 3.37,
+            "p99": 3.98
+          },
+          "to_response_start": {
+            "p50": 98.21,
+            "p95": 162.68,
+            "p99": 168.63
+          },
+          "client": {
+            "p50": 99.02,
+            "p95": 163.62,
+            "p99": 169.69
+          }
+        },
+        "workers": 4,
+        "round": 1
+      },
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.17,
+            "p95": 5.28,
+            "p99": 6.62
+          },
+          "retrieval_and_fusion": {
+            "p50": 97.24,
+            "p95": 145.48,
+            "p99": 158.34
+          },
+          "reauth": {
+            "p50": 1.63,
+            "p95": 3.55,
+            "p99": 5.86
+          },
+          "to_reauth_done": {
+            "p50": 102.11,
+            "p95": 151.38,
+            "p99": 162.39
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.33,
+            "p95": 3.44,
+            "p99": 4.92
+          },
+          "to_response_start": {
+            "p50": 103.94,
+            "p95": 152.82,
+            "p99": 165.31
+          },
+          "client": {
+            "p50": 104.69,
+            "p95": 153.88,
+            "p99": 167.16
+          }
+        },
+        "workers": 4,
+        "round": 2
+      },
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.22,
+            "p95": 2.33,
+            "p99": 2.4
+          },
+          "retrieval_and_fusion": {
+            "p50": 57.44,
+            "p95": 61.58,
+            "p99": 65.24
+          },
+          "reauth": {
+            "p50": 1.43,
+            "p95": 1.62,
+            "p99": 1.72
+          },
+          "to_reauth_done": {
+            "p50": 61.08,
+            "p95": 65.3,
+            "p99": 68.86
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.58,
+            "p95": 1.67,
+            "p99": 2.06
+          },
+          "to_response_start": {
+            "p50": 62.59,
+            "p95": 66.88,
+            "p99": 70.43
+          },
+          "client": {
+            "p50": 63.15,
+            "p95": 67.43,
+            "p99": 70.96
+          }
+        },
+        "workers": 1,
+        "round": 2
+      },
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.2,
+            "p95": 2.41,
+            "p99": 2.6
+          },
+          "retrieval_and_fusion": {
+            "p50": 57.3,
+            "p95": 63.01,
+            "p99": 65.16
+          },
+          "reauth": {
+            "p50": 1.14,
+            "p95": 1.44,
+            "p99": 1.56
+          },
+          "to_reauth_done": {
+            "p50": 60.8,
+            "p95": 66.34,
+            "p99": 68.55
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.56,
+            "p95": 1.75,
+            "p99": 2.31
+          },
+          "to_response_start": {
+            "p50": 62.31,
+            "p95": 68.12,
+            "p99": 70.13
+          },
+          "client": {
+            "p50": 62.84,
+            "p95": 68.84,
+            "p99": 70.67
+          }
+        },
+        "workers": 1,
+        "round": 3
+      },
+      {
+        "requests": 200,
+        "over_500ms": 0,
+        "ms": {
+          "dispatch_and_auth": {
+            "p50": 2.1,
+            "p95": 5.21,
+            "p99": 7.39
+          },
+          "retrieval_and_fusion": {
+            "p50": 82.25,
+            "p95": 119.1,
+            "p99": 141.67
+          },
+          "reauth": {
+            "p50": 1.23,
+            "p95": 4.01,
+            "p99": 5.63
+          },
+          "to_reauth_done": {
+            "p50": 86.43,
+            "p95": 123.41,
+            "p99": 146.02
+          },
+          "select_audit_and_serialize": {
+            "p50": 1.26,
+            "p95": 3.22,
+            "p99": 4.71
+          },
+          "to_response_start": {
+            "p50": 88.05,
+            "p95": 124.39,
+            "p99": 147.17
+          },
+          "client": {
+            "p50": 88.74,
+            "p95": 124.91,
+            "p99": 148.6
+          }
+        },
+        "workers": 4,
+        "round": 3
+      }
+    ],
+    "median_p95_ms": {
+      "1": {
+        "to_reauth_done": 66.34,
+        "client": 68.84
+      },
+      "4": {
+        "to_reauth_done": 151.38,
+        "client": 153.88
+      }
+    }
+  },
+  "dataset_hash": "825492263e92e43b42335c566c9eb13e1e5cd98626065dd7c7e8f552144a07ee"
+}
