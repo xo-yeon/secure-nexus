@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-23 로컬 [격리 웹 데모](../README.md#demo)를 FAKE 모드로 시작했다. 기동 당시 PostgreSQL은 정상이고 웹(`5173`)과 격리 API(`18154`)가 응답했다. 재접속할 때는 웹의 `/healthz`로 실행 상태를 확인한다.
+
 [README](../README.md#demo)를 격리 웹 데모 중심으로 정리했다. [5분 시연 대본](demo.md)과 [발표자 노트가 있는 슬라이드 5장](demo/SecureNexus.pptx)을 추가했다. [시연 화면](demo/permissions.png)은 직전 Chrome 점검의 FAKE 결과이고, 마지막 장의 수치는 별도 [B9 로컬 모델 회귀](b9/answers-tables.json) 결과다. 일반 API와 실험 명령은 [실행과 실험 가이드](setup.md)로 옮겼다.
 
 2026-12-23 `ad4647a`에서 핵심 기능을 점검했다. 격리 DB와 실제 API에 모의 모델을 연결해 API 18건과 Chrome 4건을 모두 통과했다. 확인한 시연 흐름에서 차단되는 기능은 없었다. 사용자 요청에 따라 데이터 보완과 장시간 모델 평가를 중단했다.
@@ -47,7 +49,7 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**다음 시연은 [세 역할 연결](demo.md#accounts) 후 [5분 대본](demo.md#script)에 따라 진행한다.** 시연 후 초기 시드를 재적재한다. 기능 문제 제보나 변경이 있을 때 해당 경로만 확인한다. `i02` 색상 답변 점검은 보류했다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 추가 문항과 [기존 C1–C3 검증](remaining-work.md)은 별도 요청 시 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
+**다음 시연은 웹에서 API 연결됨과 FAKE를 확인하고 [세 역할 연결](demo.md#accounts) 후 [5분 대본](demo.md#script)에 따라 진행한다.** 시연 후 초기 시드를 재적재한다. 기능 문제 제보나 변경이 있을 때 해당 경로만 확인한다. `i02` 색상 답변 점검은 보류했다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 추가 문항과 [기존 C1–C3 검증](remaining-work.md)은 별도 요청 시 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
 [API 시연](setup.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](setup.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 문항도 이제 회귀용이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 이후 독립 평가에는 이전 공개 test 20개와 B9를 포함한 기존 질문을 제외한다.
 
@@ -150,3 +152,4 @@
 | 2026-12-23 | 표의 행 이름 복원 완료 | [행 확인](../services/api/securenexus/agent/context.py)·[셀 대조](../services/api/securenexus/agent/tables.py)·[인용 처리](../services/api/securenexus/agent/graph.py)·[테스트](../tests/agent/test_tables.py) 및 [회귀](final-validation.md#표의-행-이름과-값-회귀). 표 1/4→4/4, 종합 28/32→31/32 | 문장형 답변·모호한 행은 유지. 다음은 `i02` 정답 색상 누락 확인. 실측 브라우저·외부 모델·독립 검토 미실행 |
 | 2026-12-23 | 핵심 기능 점검 완료 | [API](../tests/api/test_app.py) 등 `pytest -q tests/api -m 'not live'` 18건, [Chrome 통합](../apps/web/tests/isolated-api.spec.ts) 4건 통과. 인증·검색·채팅·인용·권한 회수·삭제·초기화·감사 확인. [기존 CI](https://github.com/xo-yeon/secure-nexus/actions/runs/51262123639) 성공도 확인 | 모델 실측·실기기·운영 환경 미확인. 데이터 보완 중단, 기능 변경 시 해당 경로만 재확인 |
 | 2026-12-23 | README와 시연 자료 정리 완료 | [빠른 시작](../README.md#demo)·[실행 가이드](setup.md)·[대본](demo.md)·[슬라이드](demo/SecureNexus.pptx). 로컬 링크와 실행 명령 이관, 기존 Chrome 캡처와 B9 수치 대조, 5장 렌더링과 발표자 노트 확인 | PowerPoint 앱에서의 재생은 미확인. 문서 작업으로 API·브라우저·모델 평가 재실행 없음. 다음 시연은 격리 API 사용 |
+| 2026-12-23 | 로컬 서비스 기동 완료 | Colima와 Compose DB, [격리 API](../scripts/web_test_api.py), [웹 개발 서버](../apps/web/vite.config.ts) 실행. DB healthy, API 상태 ok, 웹의 `/`·`/src/main.tsx`·`/healthz`·`/v1/demo` HTTP 200 확인 | 브라우저 제어 연결 실패로 화면 미확인. [시연 세션](demo.md#accounts)은 연결하지 않음 |
