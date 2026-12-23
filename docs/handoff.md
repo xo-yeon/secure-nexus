@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+[표의 행 이름 복원](flow.md#표의-행-이름-복원)을 마쳤다. [B9 회귀](final-validation.md#표의-행-이름과-값-회귀)에서 `t01·t02·t04`의 누락을 해결해 표 **4/4**, 전체 종합 **31/32**를 기록했다. 원본 행과 인용을 검증한 뒤 정확한 셀 발췌에만 행 이름을 붙인다. 누락된 값이나 단위는 추정하지 않는다. 인용 32/32와 거부 10/10을 유지했다.
+
 [지정 버전·식별자 불일치 거부 보완](final-validation.md#버전과-식별자-거부-회귀)을 마쳤다. [채팅 근거 제한](search-ranking.md#지정-버전과-식별자에-따른-답변-거부) 후 B9 회귀에서 답변 불가 **6/6**, 지정한 v2 삭제 뒤 **4/4**를 거부했다. 삭제 후 네 건 모두 구판은 검색에만 남았다. Qwen의 정답 인용 32/32와 종합 28/32는 유지됐다. 아래 B9 수치는 보완 전 기록이다.
 
 [B9 최종 독립 검증](final-validation.md)을 마쳤다. 새 검색 40문항 중 기본 RRF는 1위 37건·5위 이내 40건이었다. Qwen의 정답 인용은 32/32, 필수 구절 포함 종합 판정은 28/32였다. **답변 불가 거부 5/6, 지정한 v2 삭제 후 거부 1/4**였다. 차단·삭제 문서가 모델에 전달된 사례는 없었으나 접근 가능한 유사 문서나 구판으로 답했다. 평가 과정에서 서비스 설정과 지시문은 변경하지 않았다.
@@ -29,7 +31,7 @@
 | [핵심 기능 1–13](superpowers/plans/2026-12-10-secure-nexus-core.md) | 권한 필터, 검색, 답변·인용, 감사와 [로컬 Qwen 실측](live-evaluation.md) 완료. 정답 문서 인용 20/20, 답변 불가 거부 6/6. [A2 전 문항 대조](live-evaluation.md#a2-답변-완전성-검증) 완료 | Claude 경로, 사람의 독립 근거 검토 |
 | [웹 14–18](superpowers/plans/2026-12-12-secure-nexus-web.md) | 14–18 완료. 역할별 메모리 세션, 질문·인용, 격리 합성 DB 권한 변경·재시연 데모, 평가·감사·사용량 대시보드(`/evaluations`), CI 연결, 새 체크아웃 시연 절차 검증과 [Chrome·로컬 Qwen 실측](live-evaluation.md#a3-브라우저-실측) 완료 | 휴대전화 실기기 확인 |
 | [데이터](../datasets/public/README.md) | 데모 합성 50개, 공개 문서 포함 혼합 70개, 식별자 회귀 82개, B9 합성 66개·혼합 86개 | [B1 별도 합성 52개](../datasets/business/README.md)와 [B9 문항](../datasets/final/questions.yaml)은 회귀용으로 유지 |
-| [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지. [청커 4종](../services/api/securenexus/ingestion/chunker.py)과 매뉴얼 계층형 기본값 적용. [문맥 확장](../services/api/securenexus/agent/context.py) 시 현재 권한 재검증, 최대 3개 섹션·본문 4,000자 | B9 매뉴얼 4건 모두 확장 후 한 조각에 양쪽 근거 포함. 표의 응답 품질 개선 필요 |
+| [임베딩·청킹](retrieval-experiments.md) | [A1 독립 40문항](retrieval-experiments.md#a1-청킹-독립-비교)에서 800/150·400/150·800/0의 1위 정답 35·34·34건. 기본 800/150 유지. [청커 4종](../services/api/securenexus/ingestion/chunker.py)과 매뉴얼 계층형 기본값 적용. [문맥 확장](../services/api/securenexus/agent/context.py) 시 현재 권한 재검증, 최대 3개 섹션·본문 4,000자 | B9 매뉴얼 4건 모두 확장 후 한 조각에 양쪽 근거 포함. 표 4건의 행 이름과 값 확인 완료 |
 | [검색 순위](search-ranking.md) | 권한 필터 → 벡터·키워드 RRF와 구판 감점·식별자 우선순위 → 권한·최신판 재검증. 검색은 문서당 1개, 답변 근거는 최대 2개. [식별자 6쌍](../datasets/holdout/identifiers.jsonl) 양방향 12/12 모두 1위. | B1 동일 코드 4쌍은 BGE-M3 8/8 1위. 표 근거 누락 1건 추적 |
 | [선택적 재정렬](search-ranking.md) | [구현](../services/api/securenexus/retrieval/selective.py)과 [실측](retrieval-experiments.md#선택적-재정렬-비교) 완료. 가중치 0.7에서 조건부 2·3·4개 단일 요청 1위 정답은 회귀 52개 중 46·45·46개, 꺼짐 46개. 기본 RRF와 재정렬 꺼짐 유지 | 독립 질문에서 개선과 지연 목표를 함께 확인하기 전까지 실험용으로 유지 |
 
@@ -41,13 +43,15 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**다음 권장 작업은 필수 구절 누락 점검**이다. [회귀 결과](final-validation.md#버전과-식별자-거부-회귀)에서 `i02`의 색상 표현과 `t01·t02·t04`의 행·값을 확인한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 새 문항으로 계열 판단과 오거부를 함께 점검한다. [기존 C1–C3 검증](remaining-work.md)은 준비되는 순서로 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
+**다음 권장 작업은 `i02` 색상 답변 점검**이다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 새 문항으로 계열 판단과 오거부를 함께 점검한다. [기존 C1–C3 검증](remaining-work.md)은 준비되는 순서로 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
 [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 문항도 이제 회귀용이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 이후 독립 평가에는 이전 공개 test 20개와 B9를 포함한 기존 질문을 제외한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama에 `qwen2.5:14b`와 `gemma3:12b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 기존 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-23 [표 보완 후 Qwen 42건](b9/answers-tables.json)에서 표 4/4, 전체 종합 31/32. [추가 확인](final-validation.md#표-답변-추가-확인)에서 다른 행 3/4, 기존 `ans_03·ans_11` 2/2. 비실측 Python 396건, Chrome 모의 20건 통과. 재개 후 같은 Qwen으로 표 4건과 Python 관련 99건을 다시 확인했다. 합성 50문서 모의 인용 17/20·거부 6/6, 모의 보안 42건과 정상 22건에서 유출·실행 오류·오거부 0건. 자동 요약 두 파일 재생성본 일치.
 
 - 2026-12-23 [거부 회귀 42건](b9/answers-filtered.json) 중 `n01·n03`과 삭제 후 4건은 모델 미호출. [모의 보안](b9/security-filtered.json) 합성·혼합 각각 42+22건 이상 없음. 기본 50문서 Qwen 인용 20/20·거부 6/6, 모의 17/20·6/6. 비실측 Python 359건, Chrome 모의 20건·Qwen 4건 통과. 실측 채팅 18건 중 내부 호출 11건. 자동 요약 두 파일 재생성본 일치.
 
@@ -139,3 +143,4 @@
 | 2026-12-21 | B8 로컬 모델 선정 완료 | [비교 도구](../evals/benchmark_models.py)·[지표 테스트](../tests/evals/test_benchmark_models.py)·[브라우저 모델 선택](../scripts/web_test_api.py) 추가. [104건 비교와 삭제 후 거부](live-evaluation.md#b8-로컬-모델-선정)로 Qwen 유지. Python 333건·모의 웹 19건·Qwen 4건 통과 | Gemma는 v2 삭제 후 v1 인용으로 웹 1건 실패. 반복 문항이며 독립 검토·Claude 미실행. 다음은 [B9 최종 독립 검증](remaining-work.md) |
 | 2026-12-23 | B9 최종 독립 검증 완료 | [새 문항](../datasets/final/questions.yaml)·[평가기](../evals/final_validation.py)·[검색 회귀 채점](../evals/benchmark_chunking.py) 및 [결과](final-validation.md). 기본 RRF 5위 이내 40/40, Qwen 인용 32/32·종합 28/32. Python 340건 통과. 21일 Chrome 모의 19건·Qwen 4건 통과 | 삭제 후 구판 인용 3건, 접근 불가 식별자 대체 1건. 일치 근거 없는 답변 거부를 우선 보완 권장. C1–C3 미실행 |
 | 2026-12-23 | 지정 버전·식별자 불일치 거부 보완 완료 | [근거 선별](../services/api/securenexus/agent/context.py)·[인용 재검사](../services/api/securenexus/agent/graph.py)·[그래프 테스트](../tests/agent/test_requested_evidence.py)·[시연](../apps/web/src/Demo.tsx) 및 [회귀 결과](final-validation.md#버전과-식별자-거부-회귀). 답변 불가 거부 6/6, 삭제 후 4/4 | `n02`는 모델 거부에 의존. 다음은 색상·표 항목 누락 점검. 새 질문·실기기·외부 모델·사람의 독립 검토 미실행 |
+| 2026-12-23 | 표의 행 이름 복원 완료 | [행 확인](../services/api/securenexus/agent/context.py)·[셀 대조](../services/api/securenexus/agent/tables.py)·[인용 처리](../services/api/securenexus/agent/graph.py)·[테스트](../tests/agent/test_tables.py) 및 [회귀](final-validation.md#표의-행-이름과-값-회귀). 표 1/4→4/4, 종합 28/32→31/32 | 문장형 답변·모호한 행은 유지. 다음은 `i02` 정답 색상 누락 확인. 실측 브라우저·외부 모델·독립 검토 미실행 |

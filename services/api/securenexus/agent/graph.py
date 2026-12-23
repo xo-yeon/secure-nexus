@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from securenexus.agent.context import expand_context, matching_evidence, select_versions
 from securenexus.agent.prompts import SYSTEM, build_user_prompt
+from securenexus.agent.tables import restore_row_label
 from securenexus.audit.log import record_audit
 from securenexus.embeddings.base import Embedder
 from securenexus.identity.auth import Principal
@@ -145,6 +146,8 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
         cited_hits = [hit for hit in hits if hit.document_id in cited_ids]
         if not matching_evidence(state["question"], cited_hits):
             return {"status": "insufficient"}
+        if len(cited_ids) == 1:
+            answer = restore_row_label(state["question"], answer, cited_hits)
 
         citations: list[dict[str, Any]] = []
         seen: set[str] = set()

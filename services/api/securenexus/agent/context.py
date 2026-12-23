@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
+import re
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -21,12 +22,14 @@ _CONTEXT = text(_allowed_docs_cte(for_context=True) + """
     SELECT c.id, c.document_id, c.text, c.location, c.section_ord,
            ad.title, ad.family_id, ad.version, ad.updated_at, ad.classification,
            c.classification AS chunk_class,
-           CASE WHEN char_length(s.text) <= :budget THEN s.text END AS parent
+           c.text = s.text AS whole_section,
+           CASE WHEN c.strategy = 'hierarchical' AND char_length(s.text) <= :budget
+                THEN s.text END AS parent
     FROM chunks c
     JOIN allowed_docs ad ON ad.id = c.document_id
     JOIN users u ON u.id = :user_id AND u.tenant_id = c.tenant_id
-    LEFT JOIN sections s ON c.strategy = 'hierarchical'
-        AND s.document_id = c.document_id AND s.ord = c.section_ord AND s.location = c.location
+    LEFT JOIN sections s ON s.document_id = c.document_id
+        AND s.ord = c.section_ord AND s.location = c.location
     WHERE c.tenant_id = :tenant_id AND c.id = ANY(:chunk_ids)
       AND c.classification IN ('internal', 'confidential')
 """)
@@ -130,9 +133,12 @@ def expand_context(
     emitted = set()
     for key, hit in accepted:
         classification = classifications[hit.document_id]
+        table = bool(re.fullmatch(r"표[0-9]+", hit.location.split(" > ")[-1]))
         if key not in selected:
-            result.append(replace(hit, classification=classification))
+            whole = current[hit.document_id, hit.chunk_id]["whole_section"]
+            result.append(replace(hit, classification=classification, is_table_row=table and bool(whole)))
         elif key not in emitted:
-            result.append(replace(hit, text=selected[key], classification=classification))
+            result.append(replace(hit, text=selected[key], classification=classification,
+                                  is_table_row=table))
             emitted.add(key)
     return result

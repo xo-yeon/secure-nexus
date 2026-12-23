@@ -5,7 +5,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from math import isfinite
 from time import perf_counter
@@ -41,6 +41,8 @@ class Hit:
     is_latest: bool
     score: float
     family_id: str | None = None
+    # Chat-only verification metadata. Marking an intact row does not change the evidence.
+    is_table_row: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)

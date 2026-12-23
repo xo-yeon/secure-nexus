@@ -164,3 +164,34 @@ def test_upgraded_classification_uses_private_model(manual, settings, graph_with
     out = ask(graph_with(private=private, external=external, cfg=cfg))
     assert out["hits"][0].classification == Classification.CONFIDENTIAL
     assert len(private.calls) == 1 and not external.calls
+
+
+@pytest.mark.parametrize("strategy", ["fixed", "structure", "structure_prefix", "hierarchical"])
+def test_complete_table_cell_keeps_exact_label_units_and_citation(manual, graph_with, strategy):
+    manual("event", "| 구분 | 할인율 | 참고 |\n| --- | --- | --- |\n| EVENT_42 | 0.5% | 기타 |", strategy)
+    llm = FakeLLM(scripted=['"할인율: 0.5%" [doc:event]'])
+    out = ask(graph_with(llm))
+    assert out["status"] == "answered"
+    assert out["answer"] == 'EVENT_42 — "할인율: 0.5%" [doc:event]'
+    assert [c["location"] for c in out["citations"]] == ["표1"]
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.parametrize("strategy,expected", [("structure", False), ("hierarchical", True)])
+def test_only_complete_section_can_restore_a_label(manual, graph_with, strategy, expected):
+    # The first fragment ends in a plausible but incomplete numeric value.
+    size = len("코드: EVENT_42 | 수량: 12")
+    manual("event", "| 코드 | 수량 |\n| --- | --- |\n| EVENT_42 | 120개 |", strategy, size)
+    value = "120개" if expected else "12"
+    out = ask(graph_with(FakeLLM(scripted=[f"{value} [doc:event]"])))
+    assert out["hits"][0].is_table_row is expected
+    assert out["answer"] == ("EVENT_42 — " if expected else "") + f"{value} [doc:event]"
+
+
+def test_revoked_table_cannot_supply_a_missing_label(manual, graph_with, after_auth):
+    manual("event", "| 코드 | 안내 |\n| --- | --- |\n| EVENT_42 | 안내실 |")
+    manual("other", "# 공지\nEVENT_42 안내실")
+    after_auth("INSERT INTO document_acl VALUES ('event','user','u_dev1','deny')")
+    out = ask(graph_with(FakeLLM(scripted=["안내실 [doc:other]"])))
+    assert [h.document_id for h in out["hits"]] == ["other"]
+    assert out["answer"] == "안내실 [doc:other]"

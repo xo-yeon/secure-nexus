@@ -215,6 +215,8 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 [실행 방법과 결과](docs/final-validation.md)에서 [고정한 새 질문](datasets/final/questions.yaml)으로 검색과 답변을 비교한다. 검색에는 공개 문서가 포함된 86개 문서, 로컬 Qwen 답변에는 합성 66개 문서를 사용한다. 기본 RRF는 40문항 모두에서 정답을 상위 5위 안에 찾았다. Qwen은 답변 가능한 32문항 전부에서 정답 문서를 인용했지만, 지정한 v2를 삭제한 뒤 4건 중 3건에서 v1을 인용했다. 이후 [같은 질문으로 회귀 검증](docs/final-validation.md#버전과-식별자-거부-회귀)한 결과, 답변 불가 6건과 삭제 후 4건을 모두 거부했다. 필수 구절까지 충족한 답변은 보완 전후 28/32였다.
 
+이후 [표의 행 이름 복원](docs/flow.md#표의-행-이름-복원)을 적용했다. 질문에서 지정한 행과 인용한 셀을 정확히 대조할 수 있을 때 값 앞에 빠진 행 이름을 붙인다. [표 회귀](docs/final-validation.md#표의-행-이름과-값-회귀)에서 표 문항은 1/4에서 4/4로, 전체 종합 통과는 28/32에서 31/32로 개선됐다.
+
 [검증 도구](evals/final_validation.py)의 `answers`는 근거와 인용 위치, 지정한 버전을 삭제한 뒤의 거부를 검사한다. `search`는 네 가지 검색 조건을 비교한다. `regression`은 기존 검색 API 회귀, `security`는 두 자료의 모의 보안 검증이다. 보고서 경로는 `--report`로 지정하며 실행마다 임시 DB를 만든다.
 
 ## 검색 평가 자동화
