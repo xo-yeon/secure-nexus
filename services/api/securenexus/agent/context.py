@@ -10,14 +10,17 @@ from sqlalchemy.orm import Session
 
 from securenexus.identity.auth import Principal
 from securenexus.policy.classification import Classification, max_classification
-from securenexus.retrieval.search import Hit, _allowed_docs_cte
+from securenexus.retrieval.search import (
+    Hit, _allowed_docs_cte, _identifiers, _tokens, requested_versions,
+)
 
 MAX_SECTIONS = 3
 MAX_CONTEXT_CHARS = 4000
 
 _CONTEXT = text(_allowed_docs_cte(for_context=True) + """
     SELECT c.id, c.document_id, c.text, c.location, c.section_ord,
-           ad.title, ad.version, ad.updated_at, ad.classification, c.classification AS chunk_class,
+           ad.title, ad.family_id, ad.version, ad.updated_at, ad.classification,
+           c.classification AS chunk_class,
            CASE WHEN char_length(s.text) <= :budget THEN s.text END AS parent
     FROM chunks c
     JOIN allowed_docs ad ON ad.id = c.document_id
@@ -27,6 +30,42 @@ _CONTEXT = text(_allowed_docs_cte(for_context=True) + """
     WHERE c.tenant_id = :tenant_id AND c.id = ANY(:chunk_ids)
       AND c.classification IN ('internal', 'confidential')
 """)
+
+
+def select_versions(question: str, hits: list[Hit]) -> list[Hit]:
+    """Pin the subject before dropping editions or rechecking access."""
+    versions = requested_versions(question)
+    if not hits or not versions:
+        return hits
+    # Without an explicit identifier, another family's v2 cannot replace
+    # the top result's missing v2. Standalone documents are their own family.
+    if not _identifiers(question):
+        first = hits[0]
+        if first.family_id is None:
+            hits = [h for h in hits if h.document_id == first.document_id]
+        else:
+            hits = [h for h in hits if h.family_id == first.family_id]
+    return [h for h in hits if str(h.version) in versions]
+
+
+def matching_evidence(question: str, hits: list[Hit]) -> list[Hit]:
+    """Require complete coverage in the final context and again in cited documents."""
+    identifiers = _identifiers(question)
+    if identifiers:
+        found = set()
+        documents = set()
+        for hit in hits:
+            matches = identifiers & (_tokens(hit.title) | _tokens(hit.text))
+            if matches:
+                found.update(matches)
+                documents.add(hit.document_id)
+        if found != identifiers:
+            return []
+        # Keep other authorized locations from the same document for multi-part answers.
+        hits = [h for h in hits if h.document_id in documents]
+    if not requested_versions(question) <= {str(h.version) for h in hits}:
+        return []
+    return hits
 
 
 def expand_context(
@@ -54,7 +93,7 @@ def expand_context(
         row = current.get((hit.document_id, hit.chunk_id))
         # Reindexing can reuse chunk IDs. Do not splice new text into an old citation.
         if row is None or any(row[k] != getattr(hit, k) for k in (
-            "title", "version", "updated_at", "location", "text"
+            "title", "family_id", "version", "updated_at", "location", "text"
         )):
             dropped.add(hit.document_id)
             continue

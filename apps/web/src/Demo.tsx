@@ -18,7 +18,7 @@ const scenarios = {
   },
   manual_deploy_v2: {
     title: '배포 매뉴얼 v2 삭제', question: '운영 서버 배포 매뉴얼 v2 자동 배포 승인 절차',
-    help: '매뉴얼 v2만 삭제합니다. 읽을 수 있는 v1은 검색되거나 인용될 수 있습니다.',
+    help: '매뉴얼 v2만 삭제합니다. v1은 검색에 남아도 v2를 지정한 질문에는 인용하지 않습니다.',
   },
 }
 type Result = Awaited<ReturnType<typeof ask>>
@@ -90,6 +90,7 @@ type Snapshot = {
   after?: Check
   attempted?: boolean
   committed?: boolean
+  citedOther?: boolean
   v1?: Check
 }
 
@@ -117,6 +118,7 @@ function DocumentStep({ target, run, busy, error }: Controls & { target: DemoTar
       // A lost response may follow a committed write. Read before offering another change.
       if (confirmed || (attempted && !(current.search && current.citation))) {
         setState({ before, attempted: true, committed: confirmed, after: current,
+          citedOther: result.chat.citations.some(c => c.document_id !== target),
           v1: remove ? check(result, 'manual_deploy_v1') : undefined })
       } else {
         setState({ before: current })
@@ -137,7 +139,8 @@ function DocumentStep({ target, run, busy, error }: Controls & { target: DemoTar
       변경 전 검색과 인용에 대상이 모두 있어야 합니다. 데모 서버를 다시 시작하세요.
     </p>}
     {after && <div role="status">
-      {gone && committed ? <p className="success"><CheckCircle2 size={17} />
+      {gone && state.citedOther ? <p className="error">지정한 문서가 사라진 뒤 다른 문서를 인용했습니다.</p>
+        : gone && committed ? <p className="success"><CheckCircle2 size={17} />
         대상 문서가 검색과 인용에서 빠졌습니다.</p> :
         <p className="error">{gone ? '대상 문서가 보이지 않습니다. 변경 요청의 성공 여부는 확인되지 않았습니다.'
           : '대상 문서가 아직 검색 또는 인용에 남아 있습니다.'}</p>}

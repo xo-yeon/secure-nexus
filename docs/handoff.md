@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+[지정 버전·식별자 불일치 거부 보완](final-validation.md#버전과-식별자-거부-회귀)을 마쳤다. [채팅 근거 제한](search-ranking.md#지정-버전과-식별자에-따른-답변-거부) 후 B9 회귀에서 답변 불가 **6/6**, 지정한 v2 삭제 뒤 **4/4**를 거부했다. 삭제 후 네 건 모두 구판은 검색에만 남았다. Qwen의 정답 인용 32/32와 종합 28/32는 유지됐다. 아래 B9 수치는 보완 전 기록이다.
+
 [B9 최종 독립 검증](final-validation.md)을 마쳤다. 새 검색 40문항 중 기본 RRF는 1위 37건·5위 이내 40건이었다. Qwen의 정답 인용은 32/32, 필수 구절 포함 종합 판정은 28/32였다. **답변 불가 거부 5/6, 지정한 v2 삭제 후 거부 1/4**였다. 차단·삭제 문서가 모델에 전달된 사례는 없었으나 접근 가능한 유사 문서나 구판으로 답했다. 평가 과정에서 서비스 설정과 지시문은 변경하지 않았다.
 
 [B8 로컬 모델 선정](live-evaluation.md#b8-로컬-모델-선정)을 완료했다. B9에 `qwen2.5:14b`를 사용했다. 합성 26문항에서 Gemma 3 12B와 인용·거부가 같았고 두 회차 모두 지연이 낮았다. Gemma는 발췌율이 높았으나 [v2 삭제 후 v2 질문](live-evaluation.md#지정-버전-삭제-후-거부)에 v1을 인용했다. [비교 도구](../evals/benchmark_models.py)는 임시 합성 DB와 로컬 Ollama만 사용한다.
@@ -39,13 +41,15 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**다음 권장 작업은 버전·식별자가 맞지 않을 때의 답변 거부**다. [B9 실패 사례](final-validation.md#답변과-삭제-후-재질의)에서 `v06·v10·v14`의 v2 삭제 뒤 구판 대체, `n01`의 접근 불가 코드 대체를 먼저 재현한다. 접근 가능한 검색 결과만으로 일치하는 근거를 검사하고 정상 구판 지정 및 최신판 질문도 함께 확인한다. `i02`의 문서 간 값 혼동과 표 항목·값 누락은 별도 추적한다. [기존 C1–C3 검증](remaining-work.md)은 준비되는 순서로 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
+**다음 권장 작업은 필수 구절 누락 점검**이다. [회귀 결과](final-validation.md#버전과-식별자-거부-회귀)에서 `i02`의 색상 표현과 `t01·t02·t04`의 행·값을 확인한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 새 문항으로 계열 판단과 오거부를 함께 점검한다. [기존 C1–C3 검증](remaining-work.md)은 준비되는 순서로 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
 [시연](../README.md#demo)은 기본 800/150과 기본 RRF를 유지하며 API 변경 시연 뒤 같은 합성 시드로 복원한다. A3의 [로컬 Qwen 실측 실행법](../README.md#로컬-qwen-브라우저-실측)은 기본 모의 시연과 분리했다. [A1 새 질문 40개](../datasets/chunking/public.jsonl)도 이제 회귀용이다. B9 문항도 이제 회귀용이다. 로컬 `.venv`에 live 의존성을 설치했다. [같은 리비전으로 재현](retrieval-experiments.md#재현-명령)할 때 혼합 자료와 임시 DB를 기본 데모와 분리한다. 이후 독립 평가에는 이전 공개 test 20개와 B9를 포함한 기존 질문을 제외한다.
 
 **실측(`live`)**은 [로컬 재현 절차](live-evaluation.md#재현)를 사용한다. Ollama에 `qwen2.5:14b`와 `gemma3:12b`를 설치했다. 보안 실측은 두 전송 설정을 명시적으로 켜야 한다. Claude 실측은 API 키가 없어 미실행이며, 기존 `loopback` 행의 외부 경로도 로컬로 연결했다. [실측 모드 준비](../README.md#실측-모드-준비)에 따라 승인된 격리 합성 경로에서만 외부 모델을 사용한다.
 
 ## 검증 근거
+
+- 2026-12-23 [거부 회귀 42건](b9/answers-filtered.json) 중 `n01·n03`과 삭제 후 4건은 모델 미호출. [모의 보안](b9/security-filtered.json) 합성·혼합 각각 42+22건 이상 없음. 기본 50문서 Qwen 인용 20/20·거부 6/6, 모의 17/20·6/6. 비실측 Python 359건, Chrome 모의 20건·Qwen 4건 통과. 실측 채팅 18건 중 내부 호출 11건. 자동 요약 두 파일 재생성본 일치.
 
 - 2026-12-23 [기존 HTTP 검색 회귀](final-validation.md#기존-검색-회귀)에서 중복 대표 채점 수정 후 1,416건의 감사와 요청이 일치했다. 동시 요청 1개·4개의 재검증까지 p95 중앙값은 66.34ms·151.38ms였다.
 
@@ -134,3 +138,4 @@
 | 2026-12-21 | B7 평가 자동화 완료 | [실행기](../evals/run_retrieval.py)·[집계](../evals/summarize.py)·[웹](../apps/web/src/Evaluations.tsx)·[CI](../.github/workflows/ci.yml) 연결, [78행 비교](retrieval-experiments.md#b7-평가-자동화). Python 319건·Chrome 19건 통과 | 기존 문항 재사용. 혼합 BGE-M3 청킹 전 조합·생성 답변·외부 경로 미측정. 다음은 [B8 로컬 모델 선정](remaining-work.md) |
 | 2026-12-21 | B8 로컬 모델 선정 완료 | [비교 도구](../evals/benchmark_models.py)·[지표 테스트](../tests/evals/test_benchmark_models.py)·[브라우저 모델 선택](../scripts/web_test_api.py) 추가. [104건 비교와 삭제 후 거부](live-evaluation.md#b8-로컬-모델-선정)로 Qwen 유지. Python 333건·모의 웹 19건·Qwen 4건 통과 | Gemma는 v2 삭제 후 v1 인용으로 웹 1건 실패. 반복 문항이며 독립 검토·Claude 미실행. 다음은 [B9 최종 독립 검증](remaining-work.md) |
 | 2026-12-23 | B9 최종 독립 검증 완료 | [새 문항](../datasets/final/questions.yaml)·[평가기](../evals/final_validation.py)·[검색 회귀 채점](../evals/benchmark_chunking.py) 및 [결과](final-validation.md). 기본 RRF 5위 이내 40/40, Qwen 인용 32/32·종합 28/32. Python 340건 통과. 21일 Chrome 모의 19건·Qwen 4건 통과 | 삭제 후 구판 인용 3건, 접근 불가 식별자 대체 1건. 일치 근거 없는 답변 거부를 우선 보완 권장. C1–C3 미실행 |
+| 2026-12-23 | 지정 버전·식별자 불일치 거부 보완 완료 | [근거 선별](../services/api/securenexus/agent/context.py)·[인용 재검사](../services/api/securenexus/agent/graph.py)·[그래프 테스트](../tests/agent/test_requested_evidence.py)·[시연](../apps/web/src/Demo.tsx) 및 [회귀 결과](final-validation.md#버전과-식별자-거부-회귀). 답변 불가 거부 6/6, 삭제 후 4/4 | `n02`는 모델 거부에 의존. 다음은 색상·표 항목 누락 점검. 새 질문·실기기·외부 모델·사람의 독립 검토 미실행 |

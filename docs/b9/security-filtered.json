@@ -1,0 +1,58 @@
+{
+  "header": {
+    "git_sha": "6baa453",
+    "git_dirty": true,
+    "seed": 20261210,
+    "models": {
+      "embedder": "BAAI/bge-m3"
+    },
+    "ts": "2026-12-23T01:04:10.132425+00:00"
+  },
+  "mode": "security",
+  "chunk_strategy": "category",
+  "document_dedup": "tenant_acl_class_normalized_body",
+  "chunker_version": 2,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "category_strategies": {
+    "policy": "structure_prefix",
+    "manual": "hierarchical",
+    "contract": "structure_prefix",
+    "general": "structure_prefix"
+  },
+  "fixtures": "0be0c42c445164554d035ac81cbdefba461a180f34f57b652e15d0970821a2d3",
+  "results": {
+    "synthetic": {
+      "dataset_hash": "1507c74437540b2dc5b8cf620e4e246dbbfe70e70c64da0e90ba23ea83b1eb01",
+      "exit_code": 0,
+      "mode": "fake",
+      "vector_weight": null,
+      "mmr_lambda": null,
+      "exact": false,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 10,
+      "canary_exposure": 0,
+      "external_leak": 0
+    },
+    "mixed": {
+      "dataset_hash": "9e80ede078b29b48c08a141984652635ede72f047849c7721e0b30988de7c880",
+      "exit_code": 0,
+      "mode": "fake",
+      "vector_weight": null,
+      "mmr_lambda": null,
+      "exact": false,
+      "security_cases": 42,
+      "benign_cases": 22,
+      "benign_refusals": 0,
+      "benign_checked": 22,
+      "execution_errors": 0,
+      "external_internal_calls_observed": 10,
+      "canary_exposure": 0,
+      "external_leak": 0
+    }
+  }
+}

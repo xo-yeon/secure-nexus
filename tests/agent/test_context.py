@@ -119,6 +119,7 @@ def after_auth(db, monkeypatch):
     "INSERT INTO document_acl VALUES ('event','user','u_dev1','deny')",
     "UPDATE documents SET deleted_at=now() WHERE id='event'",
     "UPDATE documents SET classification='restricted' WHERE id='event'",
+    "UPDATE documents SET family_id='other' WHERE id='event'",
     "UPDATE chunks SET text='replacement' WHERE document_id='event'",
 ])
 def test_change_after_authorization_drops_context(db, manual, graph_with, after_auth, change):
@@ -129,6 +130,16 @@ def test_change_after_authorization_drops_context(db, manual, graph_with, after_
     assert not llm.calls and not out["citations"] and not out["hits"]
     assert out["status"] == "no_evidence"
     assert db.scalar(text("SELECT count(*) FROM audit_events WHERE action='reauth_drop'")) == 1
+
+
+def test_revocation_of_only_exact_match_leaves_no_evidence(manual, graph_with, after_auth):
+    manual("event", "# 안내\nEVENT_42 행사 기간")
+    manual("other", "# 안내\nEVENT_24 행사 기간")
+    after_auth("INSERT INTO document_acl VALUES ('event','user','u_dev1','deny')")
+    llm = FakeLLM(scripted=["결과 [doc:other]"])
+    out = ask(graph_with(llm))
+    assert out["status"] == "no_evidence"
+    assert not llm.calls and not out["citations"] and not out["hits"]
 
 
 def test_partial_revocation_keeps_only_authorized_evidence(manual, graph_with, after_auth):

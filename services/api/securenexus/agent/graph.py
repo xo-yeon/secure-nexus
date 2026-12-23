@@ -8,7 +8,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.orm import Session
 
-from securenexus.agent.context import expand_context
+from securenexus.agent.context import expand_context, matching_evidence, select_versions
 from securenexus.agent.prompts import SYSTEM, build_user_prompt
 from securenexus.audit.log import record_audit
 from securenexus.embeddings.base import Embedder
@@ -76,7 +76,7 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             options=deps.search_options,
             audit_hook=lambda reason, doc_ids: _audit_reauth(principal, reason, doc_ids),
         )
-        return {"hits": hits}
+        return {"hits": select_versions(state["question"], hits)}
 
     def authorize_context(state: AgentState) -> dict[str, Any]:
         principal = state["principal"]
@@ -96,6 +96,7 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
             deps.session, principal, state["hits"],
             audit_hook=lambda reason, doc_ids: _audit_reauth(principal, reason, doc_ids),
         )
+        hits = matching_evidence(state["question"], hits)
         return {"hits": hits, "status": "authorized" if hits else "no_evidence"}
 
     def has_evidence(state: AgentState) -> bool:
@@ -140,6 +141,10 @@ def build_graph(deps: AgentDeps) -> CompiledStateGraph:
         for doc_id in cited_ids:
             if doc_id not in hits_by_doc:
                 return {"status": "fabricated_citation"}
+
+        cited_hits = [hit for hit in hits if hit.document_id in cited_ids]
+        if not matching_evidence(state["question"], cited_hits):
+            return {"status": "insufficient"}
 
         citations: list[dict[str, Any]] = []
         seen: set[str] = set()

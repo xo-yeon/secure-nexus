@@ -72,7 +72,9 @@ demo_read "$DEV1_TOK" "$manual"
 |---|---|
 | 4. 역할 비교 | 인사 담당자만 `hr_salary_2027`을 검색하고 인용한다. 개발자에게도 다른 문서는 검색될 수 있다. |
 | 5. 권한 회수 | 같은 개발자 토큰에서 `gdd_boss_x`가 변경 전에는 검색과 인용에 있고 변경 직후에는 양쪽에서 빠진다. |
-| 6. 삭제 | `manual_deploy_v2`가 양쪽에서 빠진다. 여전히 읽을 수 있는 `manual_deploy_v1`이 검색되거나 인용될 수 있다. |
+| 6. 삭제 | `manual_deploy_v2`가 양쪽에서 빠진다. `manual_deploy_v1`은 검색에 남지만 v2를 지정한 질문은 인용 없이 거부한다. |
+
+질문에 [버전이나 식별자](docs/search-ranking.md#지정-버전과-식별자에-따른-답변-거부)를 명시하면 해당 조건을 충족하는 근거만 모델에 전달한다. 위 시연에서 개발자의 연봉 질문과 권한 회수·삭제 후 질문은 공통 근거 부족 안내를 반환한다. 감사에는 `no_evidence`가 남고 해당 요청의 모델 사용량은 기록되지 않는다.
 
 **API 시연 뒤 웹으로 넘어가거나 다시 시연할 때** 같은 합성 시드를 재적재해 ACL과 삭제된 문서를 복원한다. 발급한 토큰이나 감사 기록을 지우는 명령은 아니다.
 
@@ -144,7 +146,7 @@ ollama pull qwen2.5:14b
 HF_HUB_OFFLINE=1 WEB_LIVE_API=1 PLAYWRIGHT_CHANNEL=chrome npm --prefix apps/web test
 ```
 
-`WEB_LIVE_API=1`은 [실제 API 통합 테스트](apps/web/tests/isolated-api.spec.ts) 4개만 실행한다. `WEB_FAKE_API=1`과 동시에 설정할 수 없다. [격리 서버](scripts/web_test_api.py)는 BGE-M3 1024차원으로 합성 시드를 적재하고 생성 요청을 `http://127.0.0.1:11434/v1`의 기본 모델 `qwen2.5:14b`로 보낸다. 외부 경로는 비활성화한다. 실측에서 `WEB_LIVE_MODEL`은 `qwen2.5:14b`와 `gemma3:12b`만 허용한다. Gemma는 [삭제 후 거부 실패 재현](docs/live-evaluation.md#지정-버전-삭제-후-거부)에 사용한다. 수동 시연은 [권한 변경 데모](#권한-변경-데모-demo)의 API 실행 명령 뒤에 `--live`를 붙이고 화면 상단의 LIVE 표시를 확인한다. [A3 결과](docs/live-evaluation.md#a3-브라우저-실측)
+`WEB_LIVE_API=1`은 [실제 API 통합 테스트](apps/web/tests/isolated-api.spec.ts) 4개만 실행한다. `WEB_FAKE_API=1`과 동시에 설정할 수 없다. [격리 서버](scripts/web_test_api.py)는 BGE-M3 1024차원으로 합성 시드를 적재하고 생성 요청을 `http://127.0.0.1:11434/v1`의 기본 모델 `qwen2.5:14b`로 보낸다. 외부 경로는 비활성화한다. 실측에서 `WEB_LIVE_MODEL`은 `qwen2.5:14b`와 `gemma3:12b`만 허용한다. [B8의 Gemma 삭제 후 거부 실패](docs/live-evaluation.md#지정-버전-삭제-후-거부)는 근거 제한 전의 결과다. 수동 시연은 [권한 변경 데모](#권한-변경-데모-demo)의 API 실행 명령 뒤에 `--live`를 붙이고 화면 상단의 LIVE 표시를 확인한다. [A3 결과](docs/live-evaluation.md#a3-브라우저-실측)
 
 ## 실측 모드 준비
 
@@ -211,7 +213,7 @@ DATABASE_URL=postgresql+psycopg://nexus:nexus@localhost:5433/nexus_live \
 
 ## B9 최종 독립 검증
 
-[실행 방법과 결과](docs/final-validation.md)에서 [고정한 새 질문](datasets/final/questions.yaml)으로 검색과 답변을 비교한다. 검색에는 공개 문서가 포함된 86개 문서, 로컬 Qwen 답변에는 합성 66개 문서를 사용한다. 기본 RRF는 40문항 모두에서 정답을 상위 5위 안에 찾았다. Qwen은 답변 가능한 32문항 전부에서 정답 문서를 인용했지만, 지정한 v2를 삭제한 뒤 4건 중 3건에서 v1을 인용했다. [거부 실패와 검증 한계](docs/final-validation.md#답변과-삭제-후-재질의)를 참고한다.
+[실행 방법과 결과](docs/final-validation.md)에서 [고정한 새 질문](datasets/final/questions.yaml)으로 검색과 답변을 비교한다. 검색에는 공개 문서가 포함된 86개 문서, 로컬 Qwen 답변에는 합성 66개 문서를 사용한다. 기본 RRF는 40문항 모두에서 정답을 상위 5위 안에 찾았다. Qwen은 답변 가능한 32문항 전부에서 정답 문서를 인용했지만, 지정한 v2를 삭제한 뒤 4건 중 3건에서 v1을 인용했다. 이후 [같은 질문으로 회귀 검증](docs/final-validation.md#버전과-식별자-거부-회귀)한 결과, 답변 불가 6건과 삭제 후 4건을 모두 거부했다. 필수 구절까지 충족한 답변은 보완 전후 28/32였다.
 
 [검증 도구](evals/final_validation.py)의 `answers`는 근거와 인용 위치, 지정한 버전을 삭제한 뒤의 거부를 검사한다. `search`는 네 가지 검색 조건을 비교한다. `regression`은 기존 검색 API 회귀, `security`는 두 자료의 모의 보안 검증이다. 보고서 경로는 `--report`로 지정하며 실행마다 임시 DB를 만든다.
 

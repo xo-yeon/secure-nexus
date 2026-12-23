@@ -182,7 +182,7 @@ test('compare roles, revoke and delete with the original developer session', asy
     await section.getByRole('button', { name: '변경 전 확인' }).click()
     await expect(section.locator('article').first()).toContainText('검색 포함인용 포함')
     expect(calls.splice(0).sort()).toEqual(reads)
-    const after = live ? page.waitForResponse('**/v1/chat') : undefined
+    const after = page.waitForResponse('**/v1/chat')
     if (remove) {
       await section.getByRole('button', { name: '삭제 검토' }).click()
       await page.getByRole('button', { name: '취소' }).click()
@@ -196,16 +196,11 @@ test('compare roles, revoke and delete with the original developer session', asy
     await expect(section.locator('article').last()).toContainText('검색 없음인용 없음')
     expect(calls.shift()).toBe(remove ? 'admin DELETE documents/manual_deploy_v2' : 'admin PATCH documents/gdd_boss_x/acl')
     expect(calls.splice(0).sort()).toEqual(reads)
-    if (remove) await expect(section).toContainText('매뉴얼 v1 · 검색 포함')
-    if (after) {
-      // The demo renders indicators, so also check the actual post-change answer.
-      const chat: Chat = await (await after).json()
-      const citedPriorVersion = chat.citations.some(c => c.document_id === 'manual_deploy_v1')
-      const change = remove ? 'v2 deletion' : 'ACL revocation'
-      const refused = chat.answer === '요청하신 내용에 대해 답변할 수 있는 근거를 찾지 못했습니다.'
-      expect(refused, `After ${change}, citations=${chat.citations.length}, citedV1=${citedPriorVersion}`).toBe(true)
-      expect(chat.citations).toHaveLength(0)
-    }
+    if (remove) await expect(section).toContainText('매뉴얼 v1 · 검색 포함 · 인용 없음')
+    // The demo renders indicators, so also check the actual post-change answer.
+    const chat: Chat = await (await after).json()
+    expect(chat.answer === '요청하신 내용에 대해 답변할 수 있는 근거를 찾지 못했습니다.').toBe(true)
+    expect(chat.citations).toHaveLength(0)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   if (!live) await page.screenshot({ path: testInfo.outputPath('demo.png'), fullPage: true })
@@ -262,17 +257,23 @@ test.afterAll(async ({ request }) => {
   const searches = events.filter(e => e.action === 'search' && e.decision === 'ok')
   expect(chats.length).toBeGreaterThan(0)
   expect(searches).toHaveLength(chats.length)
-  expect(runs).toHaveLength(chats.length)
+  const answered = chats.filter(c => c.decision === 'answered').length
+  expect(runs).toHaveLength(answered)
   expect(new Set(chats.map(c => c.meta.run_id)).size).toBe(chats.length)
   for (const chat of chats) {
-    expect(['answered', 'insufficient']).toContain(chat.decision)
     const run = runs.find(r => r.run_id === chat.meta.run_id)
+    if (chat.decision === 'no_evidence') {
+      expect(run).toBeUndefined()
+      expect(chat.document_ids).toEqual([])
+      expect(chat.meta).toMatchObject({ hit_count: 0, citation_count: 0 })
+      continue
+    }
+    expect(chat.decision).toBe('answered')
     expect(run?.model).toBe(liveModel)
     expect(run?.route).toBe('private')
     expect(run?.input_tokens).toBeGreaterThan(0)
     expect(run?.output_tokens).toBeGreaterThan(0)
   }
-  const answered = chats.filter(c => c.decision === 'answered').length
   console.log('Live demo counts', { searches: searches.length, chats: chats.length,
     answered, refused: chats.length - answered, privateCalls: runs.length })
 })

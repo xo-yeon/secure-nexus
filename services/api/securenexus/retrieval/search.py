@@ -40,6 +40,7 @@ class Hit:
     updated_at: datetime
     is_latest: bool
     score: float
+    family_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,7 @@ def _row_to_hit(row: dict, score: float) -> Hit:
         updated_at=row["updated_at"],
         is_latest=row["is_latest"],
         score=score,
+        family_id=row["family_id"],
     )
 
 
@@ -152,17 +154,21 @@ def _priority(hit: Hit, identifiers: set[str]) -> tuple[int, int]:
 _VERSION = re.compile(r"(?<![A-Z0-9_-])V([0-9]+)(?![A-Z0-9_-]|\.[0-9])")
 
 
+def requested_versions(query: str) -> set[str]:
+    return set(_VERSION.findall(unicodedata.normalize("NFKC", query).upper()))
+
+
 def _prefer_requested_version(
-    query: str, hits: list[Hit], rows: dict[str, dict], identifiers: set[str],
+    query: str, hits: list[Hit], identifiers: set[str],
 ) -> None:
     """Reorder only sibling slots in the same identifier tier, never add candidates."""
-    versions = set(_VERSION.findall(unicodedata.normalize("NFKC", query).upper()))
+    versions = requested_versions(query)
     if len(versions) != 1:
         return
     requested = versions.pop()
     slots: dict[tuple[str, tuple[int, int]], list[int]] = defaultdict(list)
     for i, hit in enumerate(hits):
-        family = rows[hit.chunk_id]["family_id"]
+        family = hit.family_id
         if family is not None:
             tier = _priority(hit, identifiers) if identifiers else (1, 0)
             slots[family, tier].append(i)
@@ -567,7 +573,7 @@ def hybrid_search(
     if options.mmr_lambda is not None and options.mmr_lambda < 1 and k > 1:
         ordered = fused.copy()
         if hybrid:
-            _prefer_requested_version(query, ordered, rows_by_chunk, identifiers)
+            _prefer_requested_version(query, ordered, identifiers)
         pool = _limit_chunks(ordered, per_document)[:candidate_budget]
         similarities = _pair_similarities(session, principal, pool)
         # A missing pair indicates a change during the ACL-filtered similarity query.
@@ -594,7 +600,7 @@ def hybrid_search(
         by_id = {h.chunk_id: h for h in verified}
         verified = [by_id[h.chunk_id] for h in diversified]
     if hybrid:
-        _prefer_requested_version(query, verified, rows_by_chunk, identifiers)
+        _prefer_requested_version(query, verified, identifiers)
     if on_stage is not None:
         on_stage("reauth_done")
     return _limit_chunks(verified, per_document)[:k]

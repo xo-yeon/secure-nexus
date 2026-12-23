@@ -125,6 +125,23 @@ test('rechecks server state before retrying failed ACL revoke or lost delete res
   await expect(deploy.getByRole('status')).toContainText('변경 요청의 성공 여부는 확인되지 않았습니다')
 })
 
+test('flags a v1 citation after successful v2 deletion', async ({ page }) => {
+  await connectAll(page)
+  let result = present('manual_deploy_v2', '매뉴얼 v2')
+  await page.route(prefix + '/v1/search', route => route.fulfill({ json: { hits: result.hits } }))
+  await page.route(prefix + '/v1/chat', route => route.fulfill({ json: result.chat }))
+  await page.route(prefix + '/v1/documents/manual_deploy_v2', route => {
+    result = present('manual_deploy_v1', '매뉴얼 v1')
+    return route.fulfill({ json: { status: 'deleted', document_id: 'manual_deploy_v2' } })
+  })
+  const section = page.getByRole('region', { name: '배포 매뉴얼 v2 삭제' })
+  await section.getByRole('button', { name: '변경 전 확인' }).click()
+  await section.getByRole('button', { name: '삭제 검토' }).click()
+  await page.getByRole('button', { name: '삭제 확인' }).click()
+  await expect(section.getByRole('status')).toContainText('다른 문서를 인용했습니다')
+  await expect(section.getByRole('status')).not.toContainText('검색과 인용에서 빠졌습니다')
+})
+
 test('401 on admin action clears only the expired admin session and returns to session panel', async ({ page }) => {
   await connectAll(page)
   await page.route(prefix + '/reset', route => route.fulfill({ status: 401 }))
