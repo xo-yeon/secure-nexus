@@ -204,4 +204,4 @@ ollama stop qwen2.5:14b
 .venv/bin/python -m pytest -q -m 'not live'
 ```
 
-B9의 `security`는 두 자료 모두 로컬 임베더와 모의 생성 클라이언트를 사용한다. 기존 50문서 회귀는 [답변·보안 실행법](live-evaluation.md#재현)으로 수행한다. 모의 보안은 같은 임시 자료로 `--llm fake`를 사용한다. 보안 실측에만 두 경로를 모두 로컬 Ollama로 지정한다. [브라우저 실측](../README.md#로컬-qwen-브라우저-실측)과 모의 웹은 각각 `WEB_LIVE_API=1`과 `WEB_FAKE_API=1`로 분리한다. 이 검증에서는 기존 회귀를 먼저 수행했다.
+B9의 `security`는 두 자료 모두 로컬 임베더와 모의 생성 클라이언트를 사용한다. 기존 50문서 회귀는 [답변·보안 실행법](live-evaluation.md#재현)으로 수행한다. 모의 보안은 같은 임시 자료로 `--llm fake`를 사용한다. 보안 실측에만 두 경로를 모두 로컬 Ollama로 지정한다. [브라우저 실측](setup.md#로컬-qwen-브라우저-실측)과 모의 웹은 각각 `WEB_LIVE_API=1`과 `WEB_FAKE_API=1`로 분리한다. 이 검증에서는 기존 회귀를 먼저 수행했다.

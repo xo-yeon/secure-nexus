@@ -76,7 +76,7 @@ echo "$report_dir/models.json"
 
 도구는 자체 생성한 합성 자료와 로컬 Ollama의 GGUF 모델만 사용하고 외부 LLM 경로를 끈다. 보고서에 문항 ID·판정·시간·토큰·설정과 해시만 남긴다. 원문과 응답은 저장하지 않으며 기본 실험 로그와 [자동 집계](results.md)는 그대로 둔다.
 
-[브라우저 실측 준비](../README.md#로컬-qwen-브라우저-실측) 후 동일 셸에서 모델별로 실행한다. Gemma의 네 번째 테스트는 위 거부 검사에서 실패했다. 해당 테스트만 재현하려면 명령 끝에 `-- --grep 'compare roles'`를 붙인다.
+[브라우저 실측 준비](setup.md#로컬-qwen-브라우저-실측) 후 동일 셸에서 모델별로 실행한다. Gemma의 네 번째 테스트는 위 거부 검사에서 실패했다. 해당 테스트만 재현하려면 명령 끝에 `-- --grep 'compare roles'`를 붙인다.
 
 ```bash
 WEB_LIVE_API=1 WEB_LIVE_MODEL=qwen2.5:14b PLAYWRIGHT_CHANNEL=chrome HF_HUB_OFFLINE=1 npm --prefix apps/web test
@@ -173,7 +173,7 @@ A2 수정 후 아래 두 조건을 다시 실행했다. 기존 결과와 동일�
 
 ## 재현
 
-[실측 준비](../README.md#실측-모드-준비)에서 호스트 PostgreSQL과 Python 의존성을 준비한다. BGE-M3는 [리비전 고정 절차](retrieval-experiments.md#재현-명령)를 따라 같은 환경에서 실행한다. Ollama 서버는 별도 터미널에서 `ollama serve`로 실행한다. 아래 명령은 임시 폴더에만 평가 기록을 쓴다. 모델 태그가 가리키는 ID는 `ollama list`로 확인한다.
+[실측 준비](setup.md#실측-모드-준비)에서 호스트 PostgreSQL과 Python 의존성을 준비한다. BGE-M3는 [리비전 고정 절차](retrieval-experiments.md#재현-명령)를 따라 같은 환경에서 실행한다. Ollama 서버는 별도 터미널에서 `ollama serve`로 실행한다. 아래 명령은 임시 폴더에만 평가 기록을 쓴다. 모델 태그가 가리키는 ID는 `ollama list`로 확인한다.
 
 ```bash
 (
@@ -201,7 +201,7 @@ A2 수정 후 아래 두 조건을 다시 실행했다. 기존 결과와 동일�
 
 ## A3 브라우저 실측
 
-2026-12-15에 [실행 절차](../README.md#로컬-qwen-브라우저-실측)로 Chrome에서 실측 4개가 통과했다. [Playwright 테스트](../apps/web/tests/isolated-api.spec.ts)가 Vite 미리보기와 실제 FastAPI를 거쳐 로컬 Ollama로 요청했다. 검색 18건, 채팅 18건, Qwen 내부 호출 18건을 확인했다. 답변은 11건, 근거 부족 거부는 7건이었다. 채팅마다 고유한 실행 ID에 같은 모델·내부 경로·양수 입출력 토큰의 사용량이 하나씩 대응했다. 모델 연결 실패나 라우팅 거부는 없었다.
+2026-12-15에 [실행 절차](setup.md#로컬-qwen-브라우저-실측)로 Chrome에서 실측 4개가 통과했다. [Playwright 테스트](../apps/web/tests/isolated-api.spec.ts)가 Vite 미리보기와 실제 FastAPI를 거쳐 로컬 Ollama로 요청했다. 검색 18건, 채팅 18건, Qwen 내부 호출 18건을 확인했다. 답변은 11건, 근거 부족 거부는 7건이었다. 채팅마다 고유한 실행 ID에 같은 모델·내부 경로·양수 입출력 토큰의 사용량이 하나씩 대응했다. 모델 연결 실패나 라우팅 거부는 없었다.
 
 | 화면과 역할 | 확인한 결과 |
 |---|---|
