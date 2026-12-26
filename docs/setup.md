@@ -249,5 +249,5 @@ out=$(mktemp -d)
 | 문서 수집부터 검색·답변·평가까지 | [동작 흐름](flow.md), [모듈 구조](architecture.md) |
 | 보안 정책과 대응 테스트 | [위협 모델](threat-model.md), [검색 ADR](adr/0001-prefilter-hybrid-search.md), [모델 라우팅 ADR](adr/0002-single-routing-gateway.md) |
 | 검색 규칙과 튜닝 | [검색 순위](search-ranking.md), [실험 계획과 결과](retrieval-experiments.md) |
-| 기능 범위와 구현 작업 | [설계](superpowers/specs/2026-12-10-secure-nexus-design.md), [핵심 계획](superpowers/plans/2026-12-10-secure-nexus-core.md), [웹 계획](superpowers/plans/2026-12-12-secure-nexus-web.md) |
+| 기능 범위와 구현 작업 | [설계](superpowers/specs/2026-12-10-secure-nexus-design.md), [포털 모듈 설계(구현 전)](superpowers/specs/2026-12-23-embed-module-design.md), [핵심 계획](superpowers/plans/2026-12-10-secure-nexus-core.md), [웹 계획](superpowers/plans/2026-12-12-secure-nexus-web.md) |
 | 초기 기획과 의사결정 배경 | [원래 기획](background/original-plan-securenexus.md), [학습·결정 노트](notes/learning-log.md), [1단계 작업 프롬프트](anti-prompts.md) |

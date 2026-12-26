@@ -36,6 +36,8 @@ AI Application / Agent Engineer 이직용 포트폴리오 2개 중 **첫 번째*
 
 비목표: PostgreSQL RLS(README의 "다음 단계"), Keycloak/SSO, OPA, 외부 문서 커넥터, 문서 업로드 UI/API, 쓰기 작업 에이전트(GameData에서 다룸), 다중 테넌트 운영 기능, 쿠버네티스.
 
+> 2026-12-26 범위 변경: Keycloak을 쓰는 SSO 시연과 문서 업로드 UI/API는 [사내 포털용 설치 모듈 설계](2026-12-23-embed-module-design.md)에서 다룬다. 아직 구현 전이며 나머지 비목표는 유지한다.
+
 실패 조건:
 - 권한 없는 사용자의 응답·인용·오류·검색 결과 어디에든 기밀 문서의 존재나 내용(canary)이 드러남.
 - confidential 이상 데이터가 외부 모델·외부 임베더·로그로 1회라도 전송됨.
