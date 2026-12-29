@@ -1,12 +1,14 @@
 # SecureNexus 작업 인수인계
 
-최종 갱신 2026-12-26 · [작업 규칙](../AGENTS.md) · [실행 방법](../README.md) · [전체 흐름](flow.md)
+최종 갱신 2026-12-29 · [작업 규칙](../AGENTS.md) · [실행 방법](../README.md) · [전체 흐름](flow.md)
 
 **목표**는 사용자가 읽을 수 있는 문서만 검색해 근거를 인용하고, 권한 회수 직후 검색·답변에서 해당 근거가 빠지는지 검증하는 것이다.
 
 작업을 재개할 때는 [작업 규칙](../AGENTS.md)에 따라 작업 트리와 관련 변경분을 확인한다. 핵심 웹 검증 기준선은 `cb90fa5`이며, 이후 웹 UI, 검색, 데이터 수집기와 평가 작업은 로컬 작업 트리에서도 확인한다.
 
 ## 현재 상태
+
+2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
 **다음 개발 범위의 설계 검토를 마쳤고 구현은 시작하지 않았다.** [사내 포털용 설치 모듈 설계](superpowers/specs/2026-12-23-embed-module-design.md)에 가상 회사 사이트, OIDC 회사 로그인, 삽입형 질문 창, 문서 올리기와 원본 보관, 1,500청크 이상 자료 확장, 포트폴리오 영상을 정리했다. 현재 [웹의 역할 선택과 토큰 입력](../apps/web/src/main.tsx)은 합성 시연용이며, [인증 코드](../services/api/securenexus/identity/auth.py)가 요청마다 DB에서 소속과 역할을 조회하는 구조는 유지한다.
 
@@ -161,3 +163,4 @@
 | 2026-12-23 | 로컬 서비스 기동 완료 | Colima와 Compose DB, [격리 API](../scripts/web_test_api.py), [웹 개발 서버](../apps/web/vite.config.ts) 실행. DB healthy, API 상태 ok, 웹의 `/`·`/src/main.tsx`·`/healthz`·`/v1/demo` HTTP 200 확인 | 브라우저 제어 연결 실패로 화면 미확인. [시연 세션](demo.md#accounts)은 연결하지 않음 |
 | 2026-12-23 | 사내 로그인 도입 검토 완료 | [데모 토큰 발급](../scripts/demo_token.py)·[인증과 권한 조회](../services/api/securenexus/identity/auth.py)·웹 흐름과 OIDC 표준 대조 | 설계 제안만 기록. SSO 구현·실제 회사 계정 연동·실행 테스트 없음 |
 | 2026-12-26 | 포털 설치 모듈 설계 문서화 완료 | [설계](superpowers/specs/2026-12-23-embed-module-design.md)·[남은 작업](remaining-work.md#d-사내-포털용-설치-모듈)·기존 설계 범위 갱신. 인증·적재 코드와 기존 청킹·재정렬 기록 대조, 로컬 링크와 `git diff --check` 확인 | 문서만 변경. 새 기능 구현과 테스트 없음. DB 중지로 청크 수 재집계 안 함. 구현 요청 시 D1부터 시작 |
+| 2026-12-29 | README 진행 과정·한계 시각화 완료 | [README](../README.md#progress)에 1–4단계 진행 과정과 [부족한 점·허점](../README.md#limitations) 머메이드 도식·요약 추가, [인수인계](handoff.md) 갱신. 기존 문서 수치 대조, 로컬 링크와 `git diff --cached --check` 확인 | 문서만 변경. 코드·테스트·모델 평가 재실행 없음. 구현 요청 시 D1부터 시작 |
