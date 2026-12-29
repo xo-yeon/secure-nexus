@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-29 웹 프론트엔드(`http://127.0.0.1:5173/`)를 기동하고 Orca 브라우저에서 화면 렌더링(HTTP 200)을 확인했다. 다만 현재 Mac에 Docker·PostgreSQL과 Python 3.12가 설치되어 있지 않아 백엔드 API(`18154`)는 미기동 상태이며 화면 상단에 `API 연결 실패`가 표시된다.
+
 2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
 **다음 개발 범위의 설계 검토를 마쳤고 구현은 시작하지 않았다.** [사내 포털용 설치 모듈 설계](superpowers/specs/2026-12-23-embed-module-design.md)에 가상 회사 사이트, OIDC 회사 로그인, 삽입형 질문 창, 문서 올리기와 원본 보관, 1,500청크 이상 자료 확장, 포트폴리오 영상을 정리했다. 현재 [웹의 역할 선택과 토큰 입력](../apps/web/src/main.tsx)은 합성 시연용이며, [인증 코드](../services/api/securenexus/identity/auth.py)가 요청마다 DB에서 소속과 역할을 조회하는 구조는 유지한다.
@@ -164,3 +166,4 @@
 | 2026-12-23 | 사내 로그인 도입 검토 완료 | [데모 토큰 발급](../scripts/demo_token.py)·[인증과 권한 조회](../services/api/securenexus/identity/auth.py)·웹 흐름과 OIDC 표준 대조 | 설계 제안만 기록. SSO 구현·실제 회사 계정 연동·실행 테스트 없음 |
 | 2026-12-26 | 포털 설치 모듈 설계 문서화 완료 | [설계](superpowers/specs/2026-12-23-embed-module-design.md)·[남은 작업](remaining-work.md#d-사내-포털용-설치-모듈)·기존 설계 범위 갱신. 인증·적재 코드와 기존 청킹·재정렬 기록 대조, 로컬 링크와 `git diff --check` 확인 | 문서만 변경. 새 기능 구현과 테스트 없음. DB 중지로 청크 수 재집계 안 함. 구현 요청 시 D1부터 시작 |
 | 2026-12-29 | README 진행 과정·한계 시각화 완료 | [README](../README.md#progress)에 1–4단계 진행 과정과 [부족한 점·허점](../README.md#limitations) 머메이드 도식·요약 추가, [인수인계](handoff.md) 갱신. 기존 문서 수치 대조, 로컬 링크와 `git diff --cached --check` 확인 | 문서만 변경. 코드·테스트·모델 평가 재실행 없음. 구현 요청 시 D1부터 시작 |
+| 2026-12-29 | 로컬 웹 화면 기동 (프론트엔드 전용) | `npm --prefix apps/web ci` 및 Vite 개발 서버(`http://127.0.0.1:5173/`) 기동, Orca 브라우저 HTTP 200·스냅샷 확인 | 현재 Mac에 Docker·PostgreSQL·Python 3.12 미설치로 백엔드 API(`18154`) 미기동(`API 연결 실패`). 설치 후 DB·API 기동 필요 |
