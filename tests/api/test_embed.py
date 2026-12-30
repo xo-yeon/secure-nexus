@@ -100,3 +100,25 @@ def test_exchange_errors_are_generic_and_audited_without_subject(company):
         ("anonymous", "deny", "invalid_request"),
     }
     assert all(row.meta == {} for row in rows)
+
+
+@pytest.mark.db
+def test_module_pages_are_restricted(company, tmp_path):
+    cfg, engine, _ = company
+    for name in ("embed.html", "callback.html", "embed.js"):
+        (tmp_path / name).write_text("fixture", encoding="utf-8")
+    with TestClient(create_app(cfg, engine=engine, module_dir=tmp_path)) as client:
+        widget = client.get("/embed.html")
+        assert widget.status_code == 200
+        assert "frame-ancestors https://portal.example.test" in widget.headers["content-security-policy"]
+        assert "x-frame-options" not in widget.headers
+        callback = client.get("/callback.html", params={"code": "fixture"})
+        assert callback.status_code == 200
+        assert "frame-ancestors 'none'" in callback.headers["content-security-policy"]
+        assert callback.headers["x-frame-options"] == "DENY"
+        assert callback.headers["cache-control"] == "no-store"
+        assert callback.headers["referrer-policy"] == "no-referrer"
+        loader = client.get("/embed.js")
+        assert loader.status_code == 200
+        assert loader.headers["content-type"].startswith("application/javascript")
+        assert client.get("/evaluations.json").status_code == 404

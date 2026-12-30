@@ -1,0 +1,29 @@
+.module-shell {
+  min-height: 100dvh;
+  background: #f6f9f8;
+}
+.module-header, .module-session {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(14px, 4vw, 28px);
+}
+.module-header {
+  border-bottom: 1px solid #d6e3df;
+  background: #fff;
+  color: #054840;
+}
+.module-header button, .module-session button { min-height: 34px; }
+.module-session { padding-block: 8px 0; font-size: 0.875rem; }
+.module-session button { margin-left: auto; }
+.module-login {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: clamp(30px, 10vw, 64px) 20px;
+}
+.module-login h1 { margin: 0 0 18px; font-size: 1.65rem; }
+.module-shell .questions { width: 100%; padding: 14px clamp(14px, 4vw, 28px) 28px; }
+.module-shell .question-title h1 { font-size: clamp(1.4rem, 4vw, 1.8rem); }
+.module-shell .panels { grid-template-columns: minmax(0, 1fr); }
+.module-shell .panel { overflow-wrap: anywhere; }

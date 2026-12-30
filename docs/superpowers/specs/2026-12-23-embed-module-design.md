@@ -127,6 +127,7 @@ flowchart TD
 - 새 `apps/web/embed.html`, `callback.html`, `src/embed.tsx`, `src/callback.ts`를 만든다. 로그인 전, 확인 중, 팝업 차단, 미등록 사용자, 만료 상태를 다룬다.
 - `src/Questions.tsx`의 `Questions`를 재사용한다. `roleName`과 `manage`는 선택값으로 바꾸고 기존 화면은 유지한다. 답변·인용 코드는 복제하지 않는다.
 - 새 `vite.embed.config.ts`로 모듈 화면만 따로 빌드한다. 역할 선택, 권한 변경 데모, 평가 화면은 포함하지 않는다.
+- `npm --prefix apps/web run build:module`의 출력은 `apps/web/dist-module/`이다. 로컬 API에 `MODULE_WEB_DIR`로 지정한다. 포털과 모듈은 다른 출처에 두고, 허용 출처는 API가 `frame-ancestors`에 적용한다.
 
 ### 3. 문서 올리기와 관리
 

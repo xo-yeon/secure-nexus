@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 import re
 from time import perf_counter
 from typing import Any, Literal
 import uuid
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from securenexus.agent.graph import AgentDeps, build_graph
+from securenexus.api.module_web import serve_module
 from securenexus.api.oidc import auth_router
 from securenexus.audit.log import record_audit, record_usage
 from securenexus.config import Settings, get_settings
@@ -133,6 +136,7 @@ def create_app(
     search_observer: SearchObserver | None = None,
     reranker: SelectiveReranker | None = None,
     validate_db: bool = True,
+    module_dir: Path | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
     eng = engine or get_engine(cfg)
@@ -445,4 +449,10 @@ def create_app(
                 ]
             }
 
+    directory = module_dir or (Path(cfg.module_web_dir) if cfg.module_web_dir else None)
+    if directory is not None:
+        app.include_router(serve_module(cfg, directory))
+        assets = directory / "assets"
+        if assets.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets), name="module-assets")
     return app

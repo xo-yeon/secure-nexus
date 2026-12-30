@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     oidc_tenant_id: str = ""
     public_url: str = ""
     embed_allowed_origins: str = ""
+    module_web_dir: str = ""
     session_ttl_s: int = Field(default=1800, gt=0, le=1800)
     embed_dim: int = Field(default=FAKE_EMBED_DIM, gt=0)
     external_llm_enabled: bool = False
@@ -101,9 +102,11 @@ class Settings(BaseSettings):
             except ValueError:
                 raise ValueError(f"{field.upper()} must be a valid HTTPS URL or an allowed loopback HTTP URL") from None
         try:
-            self.allowed_origins
+            allowed = self.allowed_origins
         except ValueError:
             raise ValueError("EMBED_ALLOWED_ORIGINS must be a comma-separated list of exact web origins") from None
+        if canonical_origin(self.public_url) in allowed:
+            raise ValueError("Serve the portal on a different origin from PUBLIC_URL")
         return self
 
     @property

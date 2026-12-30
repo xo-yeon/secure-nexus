@@ -4,8 +4,8 @@ import { ApiError, ask, type Chat, type Hit } from './api'
 
 type Props = {
   token: string
-  roleName: string
-  manage: () => void
+  roleName?: string
+  manage?: () => void
   expire: (message: string) => void
   inspectRun?: (runId: string) => void
 }
@@ -98,12 +98,12 @@ export function Questions({ token, roleName, manage, expire, inspectRun }: Props
   return <main className="questions">
     <div className="question-title">
       <h1>문서에 질문하기</h1>
-      <button onClick={() => { request.current?.abort(); manage() }}>
+      {manage && <button onClick={() => { request.current?.abort(); manage() }}>
         <Settings2 size={17} />{roleName} · 세션 관리
-      </button>
+      </button>}
     </div>
     <form onSubmit={submit} className="composer">
-      <label htmlFor="question">현재 역할로 읽을 수 있는 문서에서 답변을 찾습니다.</label>
+      <label htmlFor="question">읽을 수 있는 문서에서 답변을 찾습니다.</label>
       <div className="input">
         <textarea rows={1} id="question" aria-label="질문" placeholder="궁금한 내용을 입력하세요"
           autoComplete="off" spellCheck={false} value={draft} readOnly={pending}

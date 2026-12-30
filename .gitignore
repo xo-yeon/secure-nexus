@@ -9,6 +9,7 @@ datasets/public/raw/
 .DS_Store
 apps/web/node_modules/
 apps/web/dist/
+apps/web/dist-module/
 apps/web/test-results/
 apps/web/playwright-report/
 datasets/mixed/

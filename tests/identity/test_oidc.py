@@ -43,6 +43,7 @@ def signing_keys():
     ("embed_allowed_origins", "https://*.example.test"),
     ("embed_allowed_origins", "https://portal.example.test/path"),
     ("embed_allowed_origins", "https://portal.example.test; script-src *"),
+    ("embed_allowed_origins", "https://NEXUS.example.test:443"),
     ("session_ttl_s", 1801),
 ])
 def test_oidc_settings_fail_closed(oidc_settings, field, value):
