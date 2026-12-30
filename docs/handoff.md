@@ -1,6 +1,6 @@
 # SecureNexus 작업 인수인계
 
-최종 갱신 2026-12-29 · [작업 규칙](../AGENTS.md) · [실행 방법](../README.md) · [전체 흐름](flow.md)
+최종 갱신 2026-12-30 · [작업 규칙](../AGENTS.md) · [실행 방법](../README.md) · [전체 흐름](flow.md)
 
 **목표**는 사용자가 읽을 수 있는 문서만 검색해 근거를 인용하고, 권한 회수 직후 검색·답변에서 해당 근거가 빠지는지 검증하는 것이다.
 
@@ -8,7 +8,9 @@
 
 ## 현재 상태
 
-2026-12-29 웹 프론트엔드(`http://127.0.0.1:5173/`)를 기동하고 Orca 브라우저에서 화면 렌더링(HTTP 200)을 확인했다. 다만 현재 Mac에 Docker·PostgreSQL과 Python 3.12가 설치되어 있지 않아 백엔드 API(`18154`)는 미기동 상태이며 화면 상단에 `API 연결 실패`가 표시된다.
+2026-12-30 Windows 11에서 Docker Desktop 4.103.0을 사용자 범위로 설치하고 WSL 2로 실행했다. 엔진 29.10.2와 Compose 5.8.1을 확인했다. 격리 검증 컨테이너의 PostgreSQL 16.12가 `127.0.0.1:15433`에서 연결을 받는다. 다음은 D1 인증 구현과 DB 검증이다.
+
+2026-12-29 Mac에서는 웹 프론트엔드(`http://127.0.0.1:5173/`) 렌더링까지 확인했다. 당시 백엔드 런타임이 설치되지 않아 API는 실행하지 않았다.
 
 2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
@@ -167,3 +169,4 @@
 | 2026-12-26 | 포털 설치 모듈 설계 문서화 완료 | [설계](superpowers/specs/2026-12-23-embed-module-design.md)·[남은 작업](remaining-work.md#d-사내-포털용-설치-모듈)·기존 설계 범위 갱신. 인증·적재 코드와 기존 청킹·재정렬 기록 대조, 로컬 링크와 `git diff --check` 확인 | 문서만 변경. 새 기능 구현과 테스트 없음. DB 중지로 청크 수 재집계 안 함. 구현 요청 시 D1부터 시작 |
 | 2026-12-29 | README 진행 과정·한계 시각화 완료 | [README](../README.md#progress)에 1–4단계 진행 과정과 [부족한 점·허점](../README.md#limitations) 머메이드 도식·요약 추가, [인수인계](handoff.md) 갱신. 기존 문서 수치 대조, 로컬 링크와 `git diff --cached --check` 확인 | 문서만 변경. 코드·테스트·모델 평가 재실행 없음. 구현 요청 시 D1부터 시작 |
 | 2026-12-29 | 로컬 웹 화면 기동 (프론트엔드 전용) | `npm --prefix apps/web ci` 및 Vite 개발 서버(`http://127.0.0.1:5173/`) 기동, Orca 브라우저 HTTP 200·스냅샷 확인 | 현재 Mac에 Docker·PostgreSQL·Python 3.12 미설치로 백엔드 API(`18154`) 미기동(`API 연결 실패`). 설치 후 DB·API 기동 필요 |
+| 2026-12-30 | Windows 환경 준비 완료 | [Docker 설치 절차](https://docs.docker.com/desktop/setup/install/windows-install/)에 따라 설치 파일의 SHA-256과 서명을 확인. 사용자 범위 Docker Desktop 4.103.0, WSL 2, 엔진 29.10.2, Compose 5.8.1, `pg_isready` 및 PostgreSQL 16.12 확인 | DB는 별도 검증 컨테이너. Keycloak 로그인과 포털은 D6에서 검증 |
