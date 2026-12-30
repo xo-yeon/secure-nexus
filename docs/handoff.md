@@ -197,3 +197,4 @@
 | 2026-12-30 | 합성 문서 예시 제시 완료 | [합성 생성기](../datasets/synthetic/generate.py)의 원문 정의에서 보스 X·배포 v2·드롭 확률표·연봉 정책·출장비 v1·v2·악성 지시 공지·당직 연락망을 읽어 내용과 열람 그룹을 설명 | 서비스 변경·검색 검증 없음. 다음 행동은 웹 화면 시연 |
 | 2026-12-30 | 출장비 정산 규정 v1·v2 파일 열기 완료 | [합성 생성기](../datasets/synthetic/generate.py)로 저장소 밖 임시 폴더에 `policy_travel_v1.md`·`policy_travel_v2.pdf`를 만들어 `open` 실행. macOS `sips` 렌더링에서 v2 PDF 한글 표시 확인 | 앱 창은 직접 확인하지 않음. PDF는 `HYGothic-Medium` 글꼴을 내장하지 않아 다른 뷰어에서는 한글이 빠질 수 있음 |
 | 2026-12-30 | 시연 임베딩 모드 확인 완료 | `18154`의 `/healthz`가 `fake`임을 확인하고 [임베더](../services/api/securenexus/embeddings/base.py)·[선택 코드](../services/api/securenexus/api/app.py) 대조. FAKE는 `HashEmbedder`(문자 3-gram, 256차원), LIVE는 `BAAI/bge-m3`(1024차원) | LIVE 모드는 실행하지 않음 |
+| 2026-12-30 | 사용 DB 확인 완료 | Mac `127.0.0.1:5433`의 PostgreSQL 버전과 `nexus*` DB 목록을 조회하고 Compose 이미지 설정 확인. 격리 시연 API는 [`web_test_api`](../scripts/web_test_api.py)에서 임시 DB `nexus_web_<id>`를 생성 | 조회만 수행 |
