@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-30 Mac 작업 트리를 원격 `origin/main`(`3f9d8da`, D1–D7 완료본)으로 동기화하고 웹 프론트엔드(`http://127.0.0.1:5173/`, Vite dev 서버)를 재기동했다. `/`, `/evaluations.json`, `/embed.html`, `/admin.html` HTTP 200과 Orca 브라우저 렌더링을 확인했으며, 서비스 기능·보안 파이프라인·검증 지표·남은 작업(D8, C1–C3, 운영 확장)을 채팅 인라인 시각화로 정리했다. 이 Mac에는 Docker·PostgreSQL·Python 3.12가 미설치여서 백엔드 API(`18154`/`8010`)와 Keycloak은 미기동 상태(`API 연결 실패` 표시)다.
+
 2026-12-30 Windows 11에서 Docker Desktop 4.103.0을 사용자 범위로 설치하고 WSL 2로 실행했다. 엔진 29.10.2와 Compose 5.8.1을 확인했다. 격리 검증 컨테이너의 PostgreSQL 16.12가 `127.0.0.1:15433`에서 연결을 받는다.
 
 2026-12-29 Mac에서는 웹 프론트엔드(`http://127.0.0.1:5173/`) 렌더링까지 확인했다. 당시 백엔드 런타임이 설치되지 않아 API는 실행하지 않았다.
@@ -177,3 +179,4 @@
 | 2026-12-30 | D5 완료 | [운영용 Compose](../deploy/module/compose.yaml)·[통합 이미지](../Dockerfile)·[doctor](../services/api/securenexus/doctor.py). Compose 설정·빌드·스키마 초기화 통과, DB·API healthy 및 로더·위젯·콜백·관리 HTTP 200. 미등록 사용자와 미연결 로그인 서버를 시험 설정으로 두고 doctor가 두 항목을 실패로 표시하는지 확인. 인증 및 관련 회귀 확인 | 실제 제공자 접속은 D6에서 확인. 운영 HTTPS와 live 이미지 프로필 미검증 |
 | 2026-12-30 | D6 완료 | [Acme Compose](../deploy/module/compose.demo.yaml)에서 Keycloak 26.8.4, 문서·원본 50개와 55청크, 계정 연결 3개 확인. 초기화 및 `doctor` 6항목 통과. [Chromium 4건](../apps/web/tests/embed.spec.ts)에서 업로드 → 개발·인사 비교 → 동일 세션 권한 회수와 재질문, 미연결 계정, 허용 밖 삽입 및 팝업 차단 확인. 기존 웹 20건과 OIDC·Windows 평가 자료 지문 회귀 26건 통과. [별도 CI 잡](../.github/workflows/ci.yml)에 연결 | 운영 제공자와 실기기 검증은 범위 밖. 다음 D7 새 복제본 설치 검증 |
 | 2026-12-30 | D7 완료 | [설치 가이드](embed.md)·[흐름](flow.md)·[아키텍처](architecture.md)·[위협 모델](threat-model.md)·[README](../README.md) 갱신. 원격 `e3029ab`의 새 복제본에서 Compose 설치, `doctor` 6항목, Chromium 4건 통과. Windows Python 비실측 442건·기존 웹 20건 통과, 생성 평가표와 JSON 재생성본 일치, 로컬 링크 및 스테이징 검사 통과. [GitHub Actions](https://github.com/xo-yeon/secure-nexus/actions/runs/52704289960)에서 `verify`와 `portal` 성공 | 시연은 Keycloak과 모의 AI, 확장 검색은 Hash-256으로 검증했다. 실제 회사 IdP·운영 TLS·live 모델 프로필·모바일 실기기는 미검증. 사용자 요청 범위는 D1–D7 |
+| 2026-12-30 | Mac 로컬 웹 재기동 및 기능·현황 시각화 완료 | 원격 `origin/main`(`3f9d8da`) 동기화 후 Vite 개발 서버(`http://127.0.0.1:5173/`) 기동, `/`·`/evaluations.json`·`/embed.html`·`/admin.html` HTTP 200 및 Orca 브라우저 스냅샷 확인, D1–D7 포함 서비스 기능·파이프라인·지표·남은 작업 로드맵 인라인 시각화 작성, [인수인계](handoff.md) 갱신 | 현재 Mac에 Docker·PostgreSQL·Python 3.12 미설치로 백엔드 API·Keycloak 미기동. 풀스택 실행은 Docker 설치 후 가능하며, 프로젝트 잔여 작업은 D8(포트폴리오 영상) 및 C1–C3 검증 |
