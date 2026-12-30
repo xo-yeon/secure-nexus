@@ -86,6 +86,7 @@ function DocumentAdmin({ token, expire }: { token: string; expire: () => void })
     void mutate(async signal => {
       const result = await adminRequest<UploadResult>('/v1/admin/documents', token, signal, { method: 'POST', body: data })
       form.reset()
+      setOffset(0)
       return result.classification_upgraded
         ? `개인정보 유형을 감지해 등급을 ‘${classifications[result.classification]}’으로 올렸습니다. ${statuses[result.status]}`
         : `문서를 올렸습니다. ${statuses[result.status]}`

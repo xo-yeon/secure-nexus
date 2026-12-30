@@ -32,3 +32,10 @@ USER nexus
 EXPOSE 8000
 
 CMD ["uvicorn", "securenexus.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+FROM runtime AS demo-seed
+USER root
+RUN pip install --no-cache-dir 'reportlab>=4.2,<5.0'
+USER nexus
+
+FROM runtime AS default

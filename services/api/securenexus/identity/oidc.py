@@ -108,9 +108,9 @@ def exchange_code(settings: Settings, exchange: Exchange, client: httpx.Client) 
             options={"require": ["iss", "sub", "aud", "iat", "exp", "nonce"]},
         )
         audience = claims["aud"]
-        if ((isinstance(audience, list) and len(audience) > 1) or "azp" in claims) and (
-            claims.get("azp") != settings.oidc_client_id
-        ):
+        if isinstance(audience, list) and audience != [settings.oidc_client_id]:
+            raise ValueError("untrusted additional audience")
+        if claims.get("azp", settings.oidc_client_id) != settings.oidc_client_id:
             raise ValueError("authorized party mismatch")
         nonce = claims["nonce"]
         if not isinstance(nonce, str) or not compare_digest(nonce.encode(), exchange.nonce.encode()):

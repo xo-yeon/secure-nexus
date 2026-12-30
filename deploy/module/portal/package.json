@@ -1,0 +1,5 @@
+{
+  "name": "acme-games-portal",
+  "private": true,
+  "dependencies": {"keycloak-js": "26.2.5"}
+}

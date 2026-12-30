@@ -1,0 +1,99 @@
+name: securenexus-portal-demo
+
+x-demo-api: &demo-api
+  image: securenexus-module:demo
+  build:
+    context: ../..
+    target: runtime
+  environment:
+    AUTH_MODE: oidc
+    OIDC_ISSUER: http://localhost:8180/realms/acme-games
+    OIDC_CLIENT_ID: securenexus-module
+    OIDC_CLIENT_SECRET: acme-local-module-client-only
+    OIDC_TENANT_ID: acme_games
+    PUBLIC_URL: http://localhost:8010
+    EMBED_ALLOWED_ORIGINS: http://localhost:8090
+    JWT_SECRET: acme-local-demo-session-signing-key-do-not-use-in-production
+    DATABASE_URL: postgresql+psycopg://nexus:acme_local_db_only@db:5432/nexus_embed_demo
+    DEMO_MODE: fake
+    EMBED_DIM: "256"
+    EXTERNAL_LLM_ENABLED: "false"
+    EXTERNAL_EMBEDDING_ENABLED: "false"
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_DB: nexus_embed_demo
+      POSTGRES_PASSWORD: acme_local_db_only
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, nexus, -d, nexus_embed_demo]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command: [start-dev, --import-realm, --hostname=http://localhost:8180, --http-port=8180]
+    environment:
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+    ports:
+      - "127.0.0.1:8180:8180"
+      - "127.0.0.1:8010:8000"
+    volumes:
+      - ./acme-games-realm.json:/opt/keycloak/data/import/acme-games-realm.json:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8180;
+          printf "GET /realms/acme-games/.well-known/openid-configuration HTTP/1.0\r\nHost: localhost:8180\r\n\r\n" >&3;
+          grep -q "HTTP/1.[01] 200" <&3'
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  seed:
+    <<: *demo-api
+    image: securenexus-module:demo-seed
+    build:
+      context: ../..
+      target: demo-seed
+    command: [python, -m, scripts.embed_demo]
+    volumes:
+      - ../../scripts:/app/scripts:ro
+      - ../../datasets/synthetic:/app/datasets/synthetic:ro
+      - ../../datasets/__init__.py:/app/datasets/__init__.py:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *demo-api
+    # The loopback issuer is identical for the browser and the API.
+    network_mode: service:keycloak
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  portal:
+    build: ./portal
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  demo-data:

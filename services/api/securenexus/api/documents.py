@@ -144,7 +144,7 @@ def documents_router(
                          ELSE 'needs_reindex' END AS status
                 FROM documents d LEFT JOIN document_files f ON f.document_id=d.id
                 WHERE d.tenant_id=:tenant AND d.deleted_at IS NULL
-                ORDER BY d.title, d.id LIMIT :limit OFFSET :offset
+                ORDER BY d.updated_at DESC NULLS LAST, d.title, d.id LIMIT :limit OFFSET :offset
             """), {"tenant": principal.tenant_id, "limit": limit + 1, "offset": offset}).mappings().all()
             return {"documents": [dict(row) for row in rows[:limit]],
                     "next_offset": offset + limit if len(rows) > limit else None}

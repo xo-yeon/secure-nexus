@@ -1,11 +1,12 @@
 import { defineConfig } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { delimiter, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
-const venvPython = resolve(root, '.venv/bin/python')
-const pythonBin = process.env.PYTHON_BIN || (existsSync(venvPython) ? venvPython : 'python3')
+const windows = process.platform === 'win32'
+const venvPython = resolve(root, windows ? '.venv/Scripts/python.exe' : '.venv/bin/python')
+const pythonBin = process.env.PYTHON_BIN || (existsSync(venvPython) ? venvPython : windows ? 'python' : 'python3')
 process.env.PYTHON_BIN = pythonBin
 
 const live = process.env.WEB_LIVE_API === '1'
@@ -23,6 +24,7 @@ if (integration) {
 
 export default defineConfig({
   testDir: 'tests',
+  testIgnore: 'embed.spec.ts',
   ...(live && {
     testMatch: 'isolated-api.spec.ts',
     workers: 1,
@@ -36,7 +38,9 @@ export default defineConfig({
   },
   webServer: [
     ...(integration ? [{
-      command: `cd ../.. && PYTHONPATH=services/api:. exec "${pythonBin}" -m scripts.web_test_api${live ? ' --live' : ''}`,
+      command: `${windows ? '' : 'exec '}"${pythonBin}" -m scripts.web_test_api${live ? ' --live' : ''}`,
+      cwd: root,
+      env: { PYTHONPATH: [resolve(root, 'services/api'), root].join(delimiter), PYTHONUTF8: '1' },
       timeout: live ? 180_000 : 60_000,
       url: 'http://127.0.0.1:18154/healthz',
       gracefulShutdown: { signal: 'SIGINT' as const, timeout: 10000 },

@@ -22,8 +22,9 @@ DELETE = ("v02", "v06", "v10", "v14")
 
 
 def fingerprint():
-    return sha256(b"\0".join((ROOT / name).read_bytes()
-                             for name in ("documents.yaml", "questions.yaml"))).hexdigest()
+    sources = ((ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+               for name in ("documents.yaml", "questions.yaml"))
+    return sha256(b"\0".join(sources)).hexdigest()
 
 
 def _sources():

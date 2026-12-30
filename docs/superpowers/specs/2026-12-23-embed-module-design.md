@@ -1,7 +1,7 @@
 # SecureNexus 사내 포털용 설치 모듈 설계
 
 - 작성일: 2026-12-26 (논의 시작 2026-12-23)
-- 상태: **설계 검토를 마쳤고 구현 전이다.** 아래 새 기능은 아직 동작하지 않는다. 구현은 사용자가 따로 요청할 때 시작한다.
+- 상태: 2026-12-30 D1–D6 구현 및 로컬 검증 완료. D7 설치 문서를 별도 검증 중이다.
 - 관련 문서: [기존 설계](2026-12-10-secure-nexus-design.md) · [남은 작업](../../remaining-work.md) · [인수인계](../../handoff.md)
 
 ## 1. 무슨 프로젝트인가
@@ -173,6 +173,7 @@ flowchart TD
 - Keycloak의 공개 주소와 컨테이너 내부 주소가 달라도 발급자가 일치하도록 호스트 설정을 고정한다.
 - realm 파일에 합성 문서 관리자, 개발자, 인사 담당자, 미등록 사용자를 고정 ID로 넣는다. 비밀번호는 로컬 시연용임을 표시한다.
 - 새 `scripts/embed_demo.py`: 스키마 초기화, `datasets.synthetic.generate`와 `load_dataset` 실행, 사용자 연결, 시연 상태 복원을 처리한다. 권한 회수는 관리 화면에서 한다. 로컬 전용 DB 이름이 아니면 실행을 거부한다.
+- `docker compose -f deploy/module/compose.demo.yaml up -d --build --wait`로 시연을 시작하고 `npm --prefix apps/web run test:module`로 실제 Keycloak 흐름을 검사한다. `seed` 서비스가 합성 원본 50개와 사용자 연결 3개를 준비한다. [시연 Compose](../../../deploy/module/compose.demo.yaml) · [브라우저 테스트](../../../apps/web/tests/embed.spec.ts)
 
 ### 7. 문서
 - 새 `docs/embed.md`: 비전문가용 설명을 먼저 두고 설치 순서, 로그인 서버에 등록할 값, 설정표, 문제 해결, 한계.

@@ -52,7 +52,7 @@ def test_oidc_settings_fail_closed(oidc_settings, field, value):
 
 
 @pytest.mark.parametrize("variant", [
-    "ok", "signature", "issuer", "audience", "authorized_party", "nonce", "expired", "symmetric",
+    "ok", "signature", "issuer", "audience", "additional_audience", "authorized_party", "nonce", "expired", "symmetric",
     "discovery_issuer", "redirect", "missing_subject", "missing_key", "no_pkce",
 ])
 def test_exchange_validates_provider_and_claims(oidc_settings, signing_keys, variant):
@@ -67,7 +67,8 @@ def test_exchange_validates_provider_and_claims(oidc_settings, signing_keys, var
     }
     claims.update({
         "issuer": {"iss": "https://another.example.test"},
-        "audience": {"aud": "different"}, "authorized_party": {"aud": ["nexus", "another"], "azp": "another"},
+        "audience": {"aud": "different"}, "additional_audience": {"aud": ["nexus", "another"], "azp": "nexus"},
+        "authorized_party": {"azp": "another"},
         "nonce": {"nonce": "b" * 43}, "expired": {"exp": int(time.time()) - 10},
     }.get(variant, {}))
     if variant == "missing_subject":

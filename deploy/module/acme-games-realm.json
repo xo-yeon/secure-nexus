@@ -1,0 +1,80 @@
+{
+  "realm": "acme-games",
+  "displayName": "Acme Games · 로컬 시연",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "clients": [
+    {
+      "clientId": "securenexus-module",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "acme-local-module-client-only",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8010/callback.html"],
+      "webOrigins": [],
+      "attributes": {"pkce.code.challenge.method": "S256"}
+    },
+    {
+      "clientId": "acme-portal",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8090/"],
+      "webOrigins": ["http://localhost:8090"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8090/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "8418b0b7-ba21-49d7-91d2-f23c4891cb01",
+      "username": "sujin",
+      "firstName": "수진",
+      "lastName": "김",
+      "email": "sujin@acme.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "acme-portal-local", "temporary": false}]
+    },
+    {
+      "id": "8418b0b7-ba21-49d7-91d2-f23c4891cb02",
+      "username": "minsu",
+      "firstName": "민수",
+      "lastName": "이",
+      "email": "minsu@acme.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "acme-portal-local", "temporary": false}]
+    },
+    {
+      "id": "8418b0b7-ba21-49d7-91d2-f23c4891cb03",
+      "username": "jiyoung",
+      "firstName": "지영",
+      "lastName": "박",
+      "email": "jiyoung@acme.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "acme-portal-local", "temporary": false}]
+    },
+    {
+      "id": "8418b0b7-ba21-49d7-91d2-f23c4891cb04",
+      "username": "guest",
+      "firstName": "게스트",
+      "lastName": "시연",
+      "email": "guest@acme.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "acme-portal-local", "temporary": false}]
+    }
+  ]
+}

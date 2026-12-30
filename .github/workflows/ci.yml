@@ -109,3 +109,30 @@ jobs:
         with:
           name: web-test-results
           path: apps/web/test-results/
+
+  portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install Chromium
+        run: |
+          npm --prefix apps/web ci
+          npx --prefix apps/web playwright install --with-deps chromium
+      - name: Start the portal, PostgreSQL and Keycloak
+        run: docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-timeout 150
+      - name: Check the deployed module
+        run: docker compose -f deploy/module/compose.demo.yaml exec -T api python -m securenexus.doctor --probe-url http://127.0.0.1:8000
+      - name: Verify portal sign-in, document access and revocation
+        run: npm --prefix apps/web run test:module
+      - name: Show demo service logs on failure
+        if: failure()
+        run: docker compose -f deploy/module/compose.demo.yaml logs --no-color
+      - name: Stop the disposable demo stack
+        if: always()
+        run: docker compose -f deploy/module/compose.demo.yaml down --volumes

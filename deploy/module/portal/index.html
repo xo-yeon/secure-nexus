@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Acme Games 업무 포털</title>
+    <link rel="stylesheet" href="/portal.css">
+    <script src="/portal.js" type="module"></script>
+    <script src="http://localhost:8010/embed.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="/" class="brand"><span class="mark" aria-hidden="true">A</span>Acme Games</a>
+      <div class="account">
+        <span id="employee" role="status">회사 계정 확인 중</span>
+        <button type="button" id="login" hidden>포털 로그인</button>
+        <button type="button" id="logout" hidden>로그아웃</button>
+      </div>
+    </header>
+    <main>
+      <header class="intro">
+        <p>가상 회사 · 합성 문서 · 모의 AI</p>
+        <h1>업무 포털</h1>
+      </header>
+      <div class="workspace">
+        <section aria-labelledby="notices">
+          <h2 id="notices">공지</h2>
+          <article><h3>새 게임 기획서 열람 안내</h3><p>화면 아래 문서 질문 창에서 기획 내용과 근거 문서를 확인하세요.</p></article>
+          <article><h3>릴리스 점검</h3><p>빌드 검수 결과를 팀 회의 전에 공유해 주세요.</p></article>
+        </section>
+        <section aria-labelledby="calendar">
+          <h2 id="calendar">팀 일정</h2>
+          <ul><li><time datetime="10:00">10:00</time> 개발 스탠드업</li>
+            <li><time datetime="14:00">14:00</time> 출시 검수</li></ul>
+        </section>
+        <nav aria-label="업무 메뉴">
+          <h2>업무 메뉴</h2>
+          <a href="http://localhost:8010/admin.html" target="_blank" rel="noopener noreferrer">문서 관리 ↗</a>
+        </nav>
+      </div>
+    </main>
+  </body>
+</html>
