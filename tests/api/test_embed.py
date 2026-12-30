@@ -2,6 +2,7 @@ from contextlib import nullcontext
 import json
 
 from fastapi.testclient import TestClient
+import httpx
 import jwt
 import pytest
 from sqlalchemy import text
@@ -9,6 +10,7 @@ from sqlalchemy import text
 from securenexus.api.app import create_app
 from securenexus.config import Settings
 from securenexus.db import session_scope
+from securenexus.doctor import check_module
 from securenexus.identity.auth import AuthError
 from securenexus.identity.link import link_identity, unlink_identity
 from securenexus.identity.oidc import Provider
@@ -125,3 +127,29 @@ def test_module_pages_are_restricted(company, tmp_path):
         assert loader.status_code == 200
         assert loader.headers["content-type"].startswith("application/javascript")
         assert client.get("/evaluations.json").status_code == 404
+
+
+@pytest.mark.db
+def test_doctor_checks_database_deployed_headers_and_provider(company, monkeypatch, capsys):
+    cfg, engine, _ = company
+
+    def respond(request):
+        if request.url.host == "login.example.test":
+            return httpx.Response(200, json={
+                "issuer": cfg.oidc_issuer, "authorization_endpoint": cfg.oidc_issuer + "/auth",
+                "token_endpoint": cfg.oidc_issuer + "/token", "jwks_uri": cfg.oidc_issuer + "/keys",
+                "id_token_signing_alg_values_supported": ["RS256"],
+            })
+        ancestors = "'none'" if request.url.path == "/callback.html" else cfg.embed_allowed_origins
+        return httpx.Response(200, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                          "Content-Security-Policy": "frame-ancestors " + ancestors})
+
+    monkeypatch.setattr("securenexus.doctor.provider_client", lambda: httpx.Client(transport=httpx.MockTransport(respond)))
+    assert check_module(cfg, cfg.public_url) == 1
+    assert "FAIL Linked users" in capsys.readouterr().out
+    with session_scope(engine) as session:
+        link_identity(session, cfg, "fixture-doctor-subject", "u_dev1")
+    assert check_module(cfg, cfg.public_url) == 0
+    output = capsys.readouterr().out
+    assert "OK Database" in output and "OK Portal origins" in output
+    assert cfg.oidc_client_secret not in output and cfg.jwt_secret not in output

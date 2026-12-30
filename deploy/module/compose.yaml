@@ -1,0 +1,73 @@
+name: securenexus-module
+
+x-module: &module
+  image: securenexus-module:local
+  build:
+    context: ../..
+    target: runtime
+    args:
+      INSTALL_LIVE: ${INSTALL_LIVE:-false}
+  environment:
+    AUTH_MODE: oidc
+    PUBLIC_URL: ${PUBLIC_URL:?Set the public SecureNexus origin}
+    EMBED_ALLOWED_ORIGINS: ${EMBED_ALLOWED_ORIGINS:?Set the allowed portal origins}
+    OIDC_ISSUER: ${OIDC_ISSUER:?Set the issuer URL}
+    OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the company login client ID}
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the company login client secret}
+    OIDC_TENANT_ID: ${OIDC_TENANT_ID:?Set the internal tenant ID}
+    JWT_SECRET: ${JWT_SECRET:?Generate a unique signing secret}
+    SESSION_TTL_S: ${SESSION_TTL_S:-1800}
+    DATABASE_URL: postgresql+psycopg://nexus:${POSTGRES_PASSWORD:?Generate the PostgreSQL password}@db:5432/nexus
+    DEMO_MODE: ${DEMO_MODE:-fake}
+    EMBED_DIM: ${EMBED_DIM:-256}
+    PRIVATE_LLM_BASE_URL: ${PRIVATE_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+    PRIVATE_LLM_MODEL: ${PRIVATE_LLM_MODEL:-}
+    EXTERNAL_EMBEDDING_ENABLED: "false"
+    EXTERNAL_LLM_ENABLED: "false"
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_DB: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate the PostgreSQL password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, pg_isready, -U, nexus, -d, nexus]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  schema:
+    <<: *module
+    command: [python, -m, securenexus.db, init]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *module
+    ports:
+      - "127.0.0.1:${NEXUS_PORT:-8010}:8000"
+    volumes:
+      - models:/var/cache/huggingface
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+      schema:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  models:

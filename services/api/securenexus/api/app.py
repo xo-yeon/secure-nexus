@@ -162,6 +162,16 @@ def create_app(
     app = FastAPI(title="SecureNexus API", version="0.1.0")
     app.include_router(auth_router(cfg, eng))
 
+    if cfg.auth_mode == "oidc":
+        @app.middleware("http")
+        async def protect_api_responses(request: Request, call_next):
+            response = await call_next(request)
+            if request.url.path.startswith("/v1/"):
+                response.headers["Cache-Control"] = "no-store"
+                response.headers["Referrer-Policy"] = "no-referrer"
+                response.headers["X-Content-Type-Options"] = "nosniff"
+            return response
+
     if reranker is not None:
         @app.middleware("http")
         async def mark_received(request: Request, call_next):

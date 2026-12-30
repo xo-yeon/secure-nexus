@@ -12,6 +12,18 @@
 | 문서 적재와 검색 설정 | [청킹](#청킹-전략-선택) · [버전](#버전별-검색과-인용) · [중복 문서](#중복-문서와-재수집) |
 | 실험과 보고서 | [검색 평가 자동화](#검색-평가-자동화) · [평가 결과](#평가-결과) · [문서 목록](#문서-안내) |
 
+## 포털 모듈 이미지
+
+[모듈 Compose](../deploy/module/compose.yaml)는 PostgreSQL을 내부 네트워크에서 실행하고, 기본적으로 `127.0.0.1:8010`에서 API와 화면을 함께 제공한다. 운영 환경에서 공개 주소의 HTTPS는 리버스 프록시에서 처리한다. [설정 예시](../deploy/module/.env.example)를 `deploy/module/.env`로 복사한 뒤 회사 로그인 설정과 별도로 생성한 비밀값을 채운다.
+
+```sh
+docker compose --env-file deploy/module/.env -f deploy/module/compose.yaml config --quiet
+docker compose --env-file deploy/module/.env -f deploy/module/compose.yaml up -d --build --wait
+docker compose --env-file deploy/module/.env -f deploy/module/compose.yaml exec -T api python -m securenexus.doctor --probe-url http://127.0.0.1:8000
+```
+
+`doctor`는 벡터 차원, 회사 로그인 서버, 사용자 연결 수, 콜백 응답과 위젯의 허용 출처를 확인한다. 로그인 서버의 클라이언트 설정에는 `PUBLIC_URL`에 `/callback.html`을 붙인 주소를 등록한다. 실제 로그인으로 등록 여부를 확인할 수 있다.
+
 <a id="demo"></a>
 
 ## 일반 API에서 권한 회수와 삭제 재현

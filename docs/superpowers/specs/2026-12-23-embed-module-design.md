@@ -163,6 +163,7 @@ flowchart TD
 - 질문 화면은 CSP `frame-ancestors`로 등록된 포털에서만 열리고, 콜백은 iframe을 금지한다. `no-referrer`와 `no-store`를 적용하고, 인증 코드가 남지 않도록 접근 로그를 끈다.
 - 새 `deploy/module/compose.yaml`과 `.env.example`: 비밀값에 기본값을 두지 않는다.
 - 새 `securenexus/doctor.py`: 설정, DB·벡터 차원, 로그인 서버, 콜백 주소, 허용 출처, 연결된 사용자 수를 점검한다. 실패 항목과 조치를 출력하고 비밀값은 숨긴다.
+- 운영 Compose는 스키마 초기화 성공 후 API를 시작하고 API 포트를 호스트 루프백에 연다. 공개 HTTPS 주소와 TLS 프록시를 별도로 설정한다. [`doctor` 실행 방법](../../setup.md#포털-모듈-이미지)
 
 ### 6. 가상 포털 시연
 - 새 `deploy/module/portal/`: 공지, 일정, 업무 메뉴가 있는 가상 회사 **Acme Games** 사이트를 만든다. 포털은 별도 Keycloak 클라이언트로 직접 로그인하고 로그인한 직원 이름과 로그아웃을 보여준다. SecureNexus와는 `embed.js` 한 줄로만 연결하며 토큰을 넘기지 않는다.

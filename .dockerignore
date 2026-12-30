@@ -1,4 +1,4 @@
-# Only send inputs used by the API Dockerfile.
+# Send the Python package and module build inputs.
 **
 !Dockerfile
 !README.md
@@ -7,5 +7,22 @@
 !services/api/
 !services/api/securenexus/
 !services/api/securenexus/**
+!apps/
+!apps/web/
+!apps/web/package.json
+!apps/web/package-lock.json
+!apps/web/tsconfig.json
+!apps/web/vite.embed.config.ts
+!apps/web/embed.html
+!apps/web/admin.html
+!apps/web/callback.html
+!apps/web/public/
+!apps/web/public/embed.js
+!apps/web/src/
+!apps/web/src/**
+apps/web/node_modules/
+apps/web/dist*/
+apps/web/test-results/
+apps/web/playwright-report/
 **/__pycache__
 **/*.pyc
