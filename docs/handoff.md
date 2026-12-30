@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-30 Mac에서 개발자(`u_dev1`) 데모 토큰을 발급해 클립보드에 복사했고, 웹 프록시와 격리 API의 `/v1/me`에서 인증을 확인했다. 토큰은 발급 후 1시간 유효하며, 만료되면 [시연 대본](demo.md)의 명령으로 다시 발급한다. 다음 행동은 브라우저에서 토큰을 연결해 시연하는 것이다.
+
 2026-12-30 Mac에 Homebrew로 `python@3.12`(3.12.16), `postgresql@18`(18.7), `pgvector`(1.0.0)를 설치하고, 로컬 PostgreSQL(`127.0.0.1:5433`, `nexus` DB, `vector 1.0.0`·`pg_trgm 1.6`)과 `.venv`를 구성해 격리 시연 API(`127.0.0.1:18154`, FAKE 모드)를 웹(`http://127.0.0.1:5173/`)에 연결했다. 프록시 `/healthz`·`/v1/demo`·`/v1/me`·`/v1/chat`(`gdd_boss_x` 인용) 정상 응답 및 Orca 브라우저 상단 **`API 연결됨 · FAKE`**를 확인했다. Docker는 아직 미설치여서 Keycloak 포함 Acme 포털 Compose는 미기동 상태다.
 
 2026-12-30 Mac 작업 트리를 원격 `origin/main`(`3f9d8da`, D1–D7 완료본)으로 동기화하고 웹 프론트엔드(`http://127.0.0.1:5173/`, Vite dev 서버)를 재기동했다. `/`, `/evaluations.json`, `/embed.html`, `/admin.html` HTTP 200과 Orca 브라우저 렌더링을 확인했으며, 서비스 기능·보안 파이프라인·검증 지표·남은 작업(D8, C1–C3, 운영 확장)을 채팅 인라인 시각화로 정리했다. 이 Mac에는 Docker·PostgreSQL·Python 3.12가 미설치여서 백엔드 API(`18154`/`8010`)와 Keycloak은 미기동 상태(`API 연결 실패` 표시)다.
@@ -183,3 +185,4 @@
 | 2026-12-30 | D7 완료 | [설치 가이드](embed.md)·[흐름](flow.md)·[아키텍처](architecture.md)·[위협 모델](threat-model.md)·[README](../README.md) 갱신. 원격 `e3029ab`의 새 복제본에서 Compose 설치, `doctor` 6항목, Chromium 4건 통과. Windows Python 비실측 442건·기존 웹 20건 통과, 생성 평가표와 JSON 재생성본 일치, 로컬 링크 및 스테이징 검사 통과. [GitHub Actions](https://github.com/xo-yeon/secure-nexus/actions/runs/52704289960)에서 `verify`와 `portal` 성공 | 시연은 Keycloak과 모의 AI, 확장 검색은 Hash-256으로 검증했다. 실제 회사 IdP·운영 TLS·live 모델 프로필·모바일 실기기는 미검증. 사용자 요청 범위는 D1–D7 |
 | 2026-12-30 | Mac 로컬 웹 재기동 및 기능·현황 시각화 완료 | 원격 `origin/main`(`3f9d8da`) 동기화 후 Vite 개발 서버(`http://127.0.0.1:5173/`) 기동, `/`·`/evaluations.json`·`/embed.html`·`/admin.html` HTTP 200 및 Orca 브라우저 스냅샷 확인, D1–D7 포함 서비스 기능·파이프라인·지표·남은 작업 로드맵 인라인 시각화 작성, [인수인계](handoff.md) 갱신 | 현재 Mac에 Docker·PostgreSQL·Python 3.12 미설치로 백엔드 API·Keycloak 미기동. 풀스택 실행은 Docker 설치 후 가능하며, 프로젝트 잔여 작업은 D8(포트폴리오 영상) 및 C1–C3 검증 |
 | 2026-12-30 | Mac 로컬 PostgreSQL·격리 API 기동 및 웹 연결 완료 | Homebrew로 `python@3.12`(3.12.16)·`postgresql@18`(18.7)·`pgvector`(1.0.0) 설치, `127.0.0.1:5433` `nexus` DB(`vector 1.0.0`·`pg_trgm 1.6`) 및 `.venv` 구성, `.venv/bin/python -m scripts.web_test_api`(`18154`) 기동, 웹 프록시 `/healthz`·`/v1/demo`·`/v1/me`·`/v1/chat`(`gdd_boss_x` 인용) 및 Orca 브라우저 `API 연결됨 · FAKE` 확인, [인수인계](handoff.md) 갱신 | Mac에서 Docker(Keycloak 포털 Compose)와 로컬 LIVE 모델(Ollama)은 미기동. 브라우저에서 역할별 토큰 연결 후 시연 가능 |
+| 2026-12-30 | 개발자 데모 토큰 발급 완료 | [발급 명령](../scripts/demo_token.py)을 `u_dev1`로 실행해 클립보드에 복사. `5173` 프록시와 `18154` API의 `/v1/me` HTTP 200, `u_dev1`·`acme_games` 확인. 토큰 값은 기록하지 않음 | 브라우저 화면에서의 토큰 연결은 미검증. 만료(1시간) 후 재발급 필요 |
