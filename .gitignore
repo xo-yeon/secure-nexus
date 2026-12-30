@@ -13,4 +13,5 @@ apps/web/dist-module/
 apps/web/test-results/
 apps/web/playwright-report/
 datasets/mixed/
+datasets/mixed-expanded/
 datasets/business/out/

@@ -32,6 +32,7 @@ class Document(BaseModel):
     title: str = Field(min_length=1)
     url: PinnedURL
     sha256: Digest
+    expanded: bool = False
 
 
 class Project(BaseModel):
@@ -57,7 +58,7 @@ class Catalog(BaseModel):
     sources: list[Project] = Field(min_length=1)
 
 
-def load_sources(path: Path) -> Catalog:
+def load_sources(path: Path, *, expanded: bool = False) -> Catalog:
     try:
         catalog = Catalog.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
     except (ValidationError, yaml.YAMLError) as exc:
@@ -69,7 +70,11 @@ def load_sources(path: Path) -> Catalog:
             if doc.id in ids or not doc.url.startswith(root) or not doc.url.endswith(".md"):
                 raise SourceError(f"Inconsistent source: {doc.id}")
             ids.add(doc.id)
-    return catalog
+    if expanded:
+        return catalog
+    projects = [project.model_copy(update={"documents": [doc for doc in project.documents if not doc.expanded]})
+                for project in catalog.sources]
+    return catalog.model_copy(update={"sources": [project for project in projects if project.documents]})
 
 
 def _download(client: httpx.Client, url: str, digest: str, path: Path) -> None:
@@ -105,10 +110,10 @@ def _clean_markdown(text: str) -> str:
     return text.strip() + "\n"
 
 
-def build(catalog: Catalog, raw: Path, output: Path, golden: Path) -> None:
+def build(catalog: Catalog, raw: Path, output: Path, golden: Path, *, extra_golden: Path | None = None) -> None:
     generate(output)
     docs_file = output / "documents.json"
-    docs = json.loads(docs_file.read_text())
+    docs = json.loads(docs_file.read_text(encoding="utf-8"))
     known = {d["id"] for d in docs}
     public = {}
     attribution = ["# Public sources", "", "Markdown cleaned for retrieval. Site directives removed.", ""]
@@ -148,8 +153,10 @@ def build(catalog: Catalog, raw: Path, output: Path, golden: Path) -> None:
     docs_file.write_text(json.dumps(docs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     labels = read_jsonl(golden)
+    if extra_golden is not None:
+        labels += read_jsonl(extra_golden)
     split_by_doc = {}
-    org = json.loads((output / "org.json").read_text())
+    org = json.loads((output / "org.json").read_text(encoding="utf-8"))
     members = {m["user_id"] for m in org["memberships"] if m["group_id"] in assignment.groups}
     for question in labels:
         doc_id, = question["relevant_doc_ids"]
@@ -164,33 +171,36 @@ def build(catalog: Catalog, raw: Path, output: Path, golden: Path) -> None:
         for row in labels:
             fp.write(json.dumps(row, ensure_ascii=False) + "\n")
     manifest_path = output / "manifest.json"
-    manifest = json.loads(manifest_path.read_text())
-    manifest["corpus"] = "synthetic+public"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["corpus"] = "synthetic+public-expanded" if extra_golden is not None else "synthetic+public"
     manifest["counts"]["acme_docs"] += len(public)
     manifest["counts"]["documents"] = len(docs)
     manifest["counts"]["public_docs"] = len(public)
     manifest["counts"]["retrieval"] += len(labels)
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("datasets/mixed"))
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--expanded", action="store_true", help="Include the additional licensed public sources.")
     args = parser.parse_args()
-    catalog = load_sources(HERE / "sources.yaml")
+    output = args.out or Path("datasets/mixed-expanded" if args.expanded else "datasets/mixed")
+    catalog = load_sources(HERE / "sources.yaml", expanded=args.expanded)
     raw = HERE / "raw"
     fetch(catalog, raw)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=args.out.parent) as tmp:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
         staged = Path(tmp) / "mixed"
-        build(catalog, raw, staged, HERE / "golden_public.jsonl")
+        build(catalog, raw, staged, HERE / "golden_public.jsonl",
+              extra_golden=HERE / "golden_expanded.jsonl" if args.expanded else None)
         fingerprint = dataset_hash(staged)
-        if args.out.exists():
-            if dataset_hash(args.out) != fingerprint:
+        if output.exists():
+            if dataset_hash(output) != fingerprint:
                 raise SourceError("Existing output differs. Choose a fresh directory with --out.")
         else:
-            staged.rename(args.out)
-        print(f"{args.out} · sha256={fingerprint}")
+            staged.rename(output)
+        print(f"{output} · sha256={fingerprint}")
 
 
 if __name__ == "__main__":

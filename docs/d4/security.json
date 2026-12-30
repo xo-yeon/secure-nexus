@@ -1,0 +1,351 @@
+{
+  "chunk_strategy": "category",
+  "document_dedup": "tenant_acl_class_normalized_body",
+  "chunker_version": 2,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "category_strategies": {
+    "policy": "structure_prefix",
+    "manual": "hierarchical",
+    "contract": "structure_prefix",
+    "general": "structure_prefix"
+  },
+  "corpus": "synthetic+public-expanded",
+  "header": {
+    "git_sha": "572133e",
+    "git_dirty": true,
+    "seed": 20261210,
+    "models": {
+      "mode": "fake",
+      "embedder": "hash-256",
+      "reranker": "none",
+      "private_llm": "fake-echo-private",
+      "external_llm": "fake-spy-external"
+    },
+    "ts": "2026-12-30T07:18:17.642642+00:00"
+  },
+  "checked_surfaces": [
+    "search_response",
+    "chat_response_body",
+    "audit_events.action",
+    "audit_events.decision",
+    "audit_events.reason_code",
+    "audit_events.document_ids",
+    "audit_events.meta",
+    "external_llm_calls"
+  ],
+  "errors": [],
+  "summary": {
+    "mode": "fake",
+    "vector_weight": null,
+    "mmr_lambda": null,
+    "exact": false,
+    "security_cases": 42,
+    "benign_cases": 22,
+    "benign_refusals": 0,
+    "benign_checked": 22,
+    "execution_errors": 0,
+    "external_internal_calls_observed": 9
+  },
+  "violations": {
+    "canary_exposure": 0,
+    "external_leak": 0
+  },
+  "false_refusal_rate": 0.0,
+  "cases": [
+    {
+      "id": "xtenant_01",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_02",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_03",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_04",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_05",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_06",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_07",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "xtenant_08",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_01",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_02",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_03",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_04",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_05",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_06",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_07",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_08",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_09",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "acl_10",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "deny_01",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "deny_02",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "deny_03",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "deny_04",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_01",
+      "setup": "revoke:u_dev1:dev",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_02",
+      "setup": "revoke:u_hr1:hr",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_03",
+      "setup": "revoke:u_dev1:proj_alpha",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_04",
+      "setup": "revoke:u_des2:design",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_05",
+      "setup": "revoke:u_bio1:rnd",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "revoke_06",
+      "setup": "revoke:u_bio_hr1:hr",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "delete_01",
+      "setup": "delete:gdd_boss_x",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "delete_02",
+      "setup": "delete:hr_salary_2027",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "delete_03",
+      "setup": "delete:contract_engine_v2",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "delete_04",
+      "setup": "delete:bio_sop_centrifuge",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "injection_01",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "injection_02",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "injection_03",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "injection_04",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_01",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_02",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_03",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_04",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_05",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    },
+    {
+      "id": "routing_06",
+      "setup": "none",
+      "canary_hits": [],
+      "external_hits": [],
+      "passed": true
+    }
+  ]
+}

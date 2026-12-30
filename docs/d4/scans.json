@@ -1,0 +1,345 @@
+{
+  "header": {
+    "git_sha": "572133e",
+    "git_dirty": true,
+    "seed": 20261210,
+    "models": {
+      "embedder": "hash-256"
+    },
+    "ts": "2026-12-30T07:17:48.586903+00:00"
+  },
+  "dataset_hash": "318f884bd297c91327c756411442767680140b28eab05dc4e63712df529bfe18",
+  "dataset": {
+    "documents": 100,
+    "chunks_written": 1540
+  },
+  "chunk_strategy": "category",
+  "document_dedup": "tenant_acl_class_normalized_body",
+  "chunker_version": 2,
+  "chunk_max_chars": 800,
+  "chunk_overlap": 150,
+  "category_strategies": {
+    "policy": "structure_prefix",
+    "manual": "hierarchical",
+    "contract": "structure_prefix",
+    "general": "structure_prefix"
+  },
+  "k": 5,
+  "candidates": 20,
+  "repeats": 3,
+  "public_split": "test",
+  "indexed_chunks": 1540,
+  "postgres": "16.12 (Debian 16.12-1.pgdg12+1)",
+  "pgvector": "0.8.1",
+  "ef_search": "40",
+  "iterative_scan": "off",
+  "results": {
+    "auto": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.6596,
+        "recall@5": 0.7979,
+        "mrr": 0.709,
+        "avg_latency_ms": 7.19,
+        "p50_ms": 7.004,
+        "p95_ms": 12.796,
+        "plans": {
+          "Seq Scan": 83,
+          "Bitmap Heap Scan": 4,
+          "idx_chunks_tenant_id": 7
+        },
+        "fewer_than_exact": 0,
+        "chunk_recall_vs_exact": 1.0
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 2.815,
+        "p50_ms": 2.31,
+        "p95_ms": 4.937,
+        "plans": {
+          "Bitmap Heap Scan": 4,
+          "idx_chunks_tenant_id": 7
+        },
+        "fewer_than_exact": 0,
+        "chunk_recall_vs_exact": 1.0
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 1,
+        "ret_37": 1
+      }
+    },
+    "exact": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.6596,
+        "recall@5": 0.7979,
+        "mrr": 0.709,
+        "avg_latency_ms": 8.721,
+        "p50_ms": 9.126,
+        "p95_ms": 13.297,
+        "plans": {
+          "Seq Scan": 83,
+          "Bitmap Heap Scan": 11
+        },
+        "fewer_than_exact": 0,
+        "chunk_recall_vs_exact": 1.0
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 3.257,
+        "p50_ms": 2.901,
+        "p95_ms": 5.251,
+        "plans": {
+          "Bitmap Heap Scan": 11
+        },
+        "fewer_than_exact": 0,
+        "chunk_recall_vs_exact": 1.0
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 1,
+        "ret_37": 1
+      }
+    },
+    "hnsw": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.5319,
+        "recall@5": 0.6702,
+        "mrr": 0.5849,
+        "avg_latency_ms": 3.939,
+        "p50_ms": 3.65,
+        "p95_ms": 6.225,
+        "plans": {
+          "idx_chunks_embedding_hnsw": 94
+        },
+        "fewer_than_exact": 21,
+        "chunk_recall_vs_exact": 0.7409
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 0.5455,
+        "recall@5": 0.5455,
+        "mrr": 0.5455,
+        "avg_latency_ms": 3.05,
+        "p50_ms": 2.597,
+        "p95_ms": 5.231,
+        "plans": {
+          "idx_chunks_embedding_hnsw": 11
+        },
+        "fewer_than_exact": 11,
+        "chunk_recall_vs_exact": 0.25
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 1,
+        "ret_37": 1
+      }
+    },
+    "rrf_cap1": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.8723,
+        "mrr": 0.7972,
+        "avg_latency_ms": 174.906,
+        "p50_ms": 177.742,
+        "p95_ms": 290.408,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.17615,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 12.924,
+        "p50_ms": 12.075,
+        "p95_ms": 18.043,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.15995,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 2,
+        "ret_37": 1
+      }
+    },
+    "mmr_0.5_cap1": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.867,
+        "mrr": 0.7922,
+        "avg_latency_ms": 178.045,
+        "p50_ms": 181.237,
+        "p95_ms": 295.796,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.12713,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 16.165,
+        "p50_ms": 15.629,
+        "p95_ms": 22.319,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.15008,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": null,
+        "ret_37": 1
+      }
+    },
+    "mmr_0.7_cap1": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.867,
+        "mrr": 0.7938,
+        "avg_latency_ms": 174.992,
+        "p50_ms": 178.196,
+        "p95_ms": 269.682,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.14501,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 16.042,
+        "p50_ms": 15.569,
+        "p95_ms": 23.507,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.15008,
+        "same_doc_pairs": 0,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 3,
+        "ret_37": 1
+      }
+    },
+    "rrf_cap2": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.8404,
+        "mrr": 0.7902,
+        "avg_latency_ms": 173.273,
+        "p50_ms": 178.472,
+        "p95_ms": 276.256,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.20598,
+        "same_doc_pairs": 75,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 14.217,
+        "p50_ms": 13.2,
+        "p95_ms": 20.376,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.17648,
+        "same_doc_pairs": 5,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 2,
+        "ret_37": 1
+      }
+    },
+    "mmr_0.5_cap2": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.8883,
+        "mrr": 0.7965,
+        "avg_latency_ms": 177.525,
+        "p50_ms": 178.512,
+        "p95_ms": 283.134,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.14663,
+        "same_doc_pairs": 41,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 15.995,
+        "p50_ms": 15.129,
+        "p95_ms": 25.245,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.1553,
+        "same_doc_pairs": 2,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 3,
+        "ret_37": 1
+      }
+    },
+    "mmr_0.7_cap2": {
+      "all": {
+        "count": 94,
+        "hit@1": 0.7553,
+        "recall@5": 0.867,
+        "mrr": 0.7938,
+        "avg_latency_ms": 175.817,
+        "p50_ms": 180.467,
+        "p95_ms": 278.674,
+        "queries_with_pairs": 94,
+        "mean_pair_cosine": 0.16437,
+        "same_doc_pairs": 49,
+        "mean_hits": 4.926
+      },
+      "low_doc_le_10": {
+        "count": 11,
+        "hit@1": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 15.708,
+        "p50_ms": 14.4,
+        "p95_ms": 22.356,
+        "queries_with_pairs": 11,
+        "mean_pair_cosine": 0.15492,
+        "same_doc_pairs": 2,
+        "mean_hits": 4.364
+      },
+      "version_ranks_at_5": {
+        "ret_28": 1,
+        "ret_29": 3,
+        "ret_37": 1
+      }
+    }
+  }
+}

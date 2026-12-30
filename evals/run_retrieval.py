@@ -145,7 +145,7 @@ def run_retrieval(
     gold = read_jsonl(data_dir / "golden/retrieval.jsonl")
     selected = [q for q in gold if q.get("split", public_split) == public_split]
     has_public = any("split" in q for q in selected)
-    if not selected or (corpus == "synthetic+public" and not has_public):
+    if not selected or (corpus in {"synthetic+public", "synthetic+public-expanded"} and not has_public):
         raise ValueError("Missing questions for selected split")
     if len({q["id"] for q in selected}) != len(selected):
         raise ValueError("Duplicate retrieval question IDs")

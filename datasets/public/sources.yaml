@@ -54,6 +54,156 @@ sources:
     title: Kubernetes · 레이블과 셀렉터
     url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/overview/working-with-objects/labels.md
     sha256: cb8a30dadc7882f4c81218037547b46ad6cbc5bed87e79184cbac1607526bd4e
+  - id: k8s_nodes
+    title: Kubernetes · 노드
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/architecture/nodes.md
+    sha256: 8d9cf77de85bfcf36188cde896a78966144357f38cdc157d1dcf0addcf7264a4
+    expanded: true
+  - id: k8s_control_plane_node_communication
+    title: Kubernetes · 컨트롤 플레인과 노드 통신
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/architecture/control-plane-node-communication.md
+    sha256: 15b863124333098f8d8cc90453cce55d64a98d5ba19e36976118fd708579afa4
+    expanded: true
+  - id: k8s_components
+    title: Kubernetes · 컴포넌트
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/overview/components.md
+    sha256: a2e494a0853f102c99d1dde39227866e8560c1ccbff6f8f883b948cbb202a64d
+    expanded: true
+  - id: k8s_annotations
+    title: Kubernetes · 어노테이션
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/overview/working-with-objects/annotations.md
+    sha256: e9a6aa8012270213c195d3449bcc8bbebc896ac7c89aa2d61b7f38c65158a762
+    expanded: true
+  - id: k8s_pods
+    title: Kubernetes · 파드
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/pods/_index.md
+    sha256: 63cc1fd9c7cc2c354c23811c8615c3dca0cd156b6251689d8281738244226e6f
+    expanded: true
+  - id: k8s_pod_lifecycle
+    title: Kubernetes · 파드 라이프사이클
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/pods/pod-lifecycle.md
+    sha256: 86dc1d5c2ae1fd891789b7f36f4fb7420cc437d87aea3421ddf668ddfeaf016e
+    expanded: true
+  - id: k8s_init_containers
+    title: Kubernetes · 초기화 컨테이너
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/pods/init-containers.md
+    sha256: 490725f991f463ee3cc23bc13cfdfc00d117dea2a9c4c4d3992d515cada25fea
+    expanded: true
+  - id: k8s_disruptions
+    title: Kubernetes · 파드 중단
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/pods/disruptions.md
+    sha256: 9d1529ee2aab52556d96c73d7688b723f0ba50ff84f29919efbebb72a224d84a
+    expanded: true
+  - id: k8s_images
+    title: Kubernetes · 컨테이너 이미지
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/containers/images.md
+    sha256: ebb68dddc29b09f7cedffdb1fc420ce90f71215bb621665ced1c836a1bfd0f73
+    expanded: true
+  - id: k8s_container_environment
+    title: Kubernetes · 컨테이너 환경
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/containers/container-environment.md
+    sha256: 293fa02b6bd78c9735f31342fa1a83a2f83b6a07b3d00d5607ea247f7d0c8a73
+    expanded: true
+  - id: k8s_runtime_class
+    title: Kubernetes · 런타임 클래스
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/containers/runtime-class.md
+    sha256: becd6c56ba82b8f8b20b28dba8c7e6647e6b3507b19e6c3dfa743f1ce279e562
+    expanded: true
+  - id: k8s_secret
+    title: Kubernetes · 시크릿
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/configuration/secret.md
+    sha256: b75d4225f45c543690cb1ee59585f0f96e73c8abefb5b1b83359b5fdef1478b6
+    expanded: true
+  - id: k8s_manage_resources_containers
+    title: Kubernetes · 컨테이너 리소스 관리
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/configuration/manage-resources-containers.md
+    sha256: 13615d1bc7e65145699dff5a2a99400f7376ba2e2952b0562d459260c99e0c5f
+    expanded: true
+  - id: k8s_liveness_readiness_startup_probes
+    title: Kubernetes · 컨테이너 상태 프로브
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/configuration/liveness-readiness-startup-probes.md
+    sha256: 22ad909ca8b9f1d2d9ab3933276f592605d5df7897971968fa5cb045147ae96e
+    expanded: true
+  - id: k8s_persistent_volumes
+    title: Kubernetes · 퍼시스턴트 볼륨
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/storage/persistent-volumes.md
+    sha256: 909336be8f08f3599b53d82b270e2ab6f986fbaadcf635a35eb024d7444c4823
+    expanded: true
+  - id: k8s_storage_classes
+    title: Kubernetes · 스토리지 클래스
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/storage/storage-classes.md
+    sha256: 23523891ec1e8baf70372b1589038a8468a2e32f8806e35efa91d61d8e7460ef
+    expanded: true
+  - id: k8s_volume_snapshots
+    title: Kubernetes · 볼륨 스냅샷
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/storage/volume-snapshots.md
+    sha256: 3190e2c32456e451cdc79ca33a3b37705d2788ec1a451033c7cc5f68acd873f5
+    expanded: true
+  - id: k8s_assign_pod_node
+    title: Kubernetes · 노드에 파드 할당
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/scheduling-eviction/assign-pod-node.md
+    sha256: 1789add9d8370182ae766be66915641f80df1a61a35e75f9e6e44eb09223c630
+    expanded: true
+  - id: k8s_taint_and_toleration
+    title: Kubernetes · 테인트와 톨러레이션
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/scheduling-eviction/taint-and-toleration.md
+    sha256: 48a213f698b58d93dc9b02aaac929f45b6f6cc453bbc5023c268c4e2937881c8
+    expanded: true
+  - id: k8s_pod_priority_preemption
+    title: Kubernetes · 파드 우선순위와 선점
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/scheduling-eviction/pod-priority-preemption.md
+    sha256: 96cfe5ea6a991503abc9819ba7b1c6aec24ba0c1eea01cf76d98fc587009c701
+    expanded: true
+  - id: k8s_node_pressure_eviction
+    title: Kubernetes · 노드 압박 퇴거
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/scheduling-eviction/node-pressure-eviction.md
+    sha256: fd8e6acc841d1eb93e6c8b89d2f84b0d7f732dc314ecae032f257c3d9429698a
+    expanded: true
+  - id: k8s_resource_quotas
+    title: Kubernetes · 리소스 쿼터
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/policy/resource-quotas.md
+    sha256: 23230a30aefd7f9766d416773196ec3389b0383e0db9449385701a65cc2b51de
+    expanded: true
+  - id: k8s_limit_range
+    title: Kubernetes · 리밋 레인지
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/policy/limit-range.md
+    sha256: 14ba30ebf9d02198cd6701bbf2f8438f3410cdf72399a8bea07820d0ada5ffdf
+    expanded: true
+  - id: k8s_network_policies
+    title: Kubernetes · 네트워크 정책
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/services-networking/network-policies.md
+    sha256: 13a517642383c474f2105ba2d7ac737ecbcdd158e82202424d2e50ef4eef7ccd
+    expanded: true
+  - id: k8s_dns_pod_service
+    title: Kubernetes · 파드와 서비스의 DNS
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/services-networking/dns-pod-service.md
+    sha256: d60278a4dee3fc6cae3bbfe5425daa9671309a7d0bba482b1075d0d61ffdc8f9
+    expanded: true
+  - id: k8s_ingress_controllers
+    title: Kubernetes · 인그레스 컨트롤러
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/services-networking/ingress-controllers.md
+    sha256: 734589125e290946e7e55c198ed991b76396636a00cd738b38f733ebc8f82cf3
+    expanded: true
+  - id: k8s_configure_liveness_readiness_startup_probes
+    title: Kubernetes · 프로브 설정 방법
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md
+    sha256: 39594daacd6a05f3f333dc20ca8378a0ddda972cd467a787383f626f5a459cf7
+    expanded: true
+  - id: k8s_declarative_config
+    title: Kubernetes · 선언형 객체 관리
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/tasks/manage-kubernetes-objects/declarative-config.md
+    sha256: 8882e53107e379c9f9b1ef1340138feeaa43ac3fae769ee2bde730ad0a014518
+    expanded: true
+  - id: k8s_debug_running_pod
+    title: Kubernetes · 실행 중 파드 디버깅
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/tasks/debug/debug-application/debug-running-pod.md
+    sha256: 203a29bf0ce6efc599803e4e88eaad00acc80cd7238b3c3714b9ccb2423c5c1a
+    expanded: true
+  - id: k8s_replicaset
+    title: Kubernetes · 레플리카셋
+    url: https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/content/ko/docs/concepts/workloads/controllers/replicaset.md
+    sha256: d069dc6465470d505365dd6bb920c7faadf4ecc71d330e5b249d78edc09c1248
+    expanded: true
 - project: fastapi
   author: Sebastián Ramírez
   license: MIT

@@ -21,6 +21,18 @@ def test_catalog_covers_the_two_question_splits():
     assert development | test == expected
 
 
+def test_expansion_is_opt_in_and_has_new_held_out_questions():
+    baseline = {doc.id for project in load_sources(HERE / "sources.yaml").sources for doc in project.documents}
+    expanded = load_sources(HERE / "sources.yaml", expanded=True)
+    extra = {doc.id for project in expanded.sources for doc in project.documents if doc.expanded}
+    all_ids = {doc.id for project in expanded.sources for doc in project.documents}
+    questions = read_jsonl(HERE / "golden_expanded.jsonl")
+    assert baseline.isdisjoint(extra) and baseline | extra == all_ids
+    assert {item["relevant_doc_ids"][0] for item in questions} == extra
+    assert len(questions) == len({item["id"] for item in questions}) == len(extra)
+    assert {item["split"] for item in questions} == {"test"}
+
+
 def test_disallowed_license_is_rejected(tmp_path: Path):
     path = tmp_path / "sources.yaml"
     path.write_text((HERE / "sources.yaml").read_text().replace("CC-BY-4.0", "unknown"))

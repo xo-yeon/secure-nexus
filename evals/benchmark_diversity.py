@@ -106,15 +106,15 @@ def _summary(rows):
     return result
 
 
-def measure(session, data, embedder, repeats):
+def measure(session, data, embedder, repeats, *, public_split="dev"):
     principals = _build_principals(json.loads((data / "org.json").read_text()))
     docs = json.loads((data / "documents.json").read_text())
     copies = duplicate_map(session)
     allowed = readable_ids({d["id"]: d for d in docs if d["id"] not in copies}, principals)
     queries = canonical_gold([q for q in read_jsonl(data / "golden/retrieval.jsonl")
-                              if q.get("split", "dev") == "dev"], copies)
+                              if q.get("split", public_split) == public_split], copies)
     if not queries or repeats < 1:
-        raise ValueError("Require dev questions and positive repeats")
+        raise ValueError("Require questions for the selected split and positive repeats")
     return summarize_samples(collect_samples(session, embedder, repeats, queries, principals, allowed))
 
 
@@ -174,7 +174,7 @@ def summarize_samples(samples):
     }
 
 
-def benchmark(data: Path, model: str, repeats: int):
+def benchmark(data: Path, model: str, repeats: int, *, public_split="dev"):
     embedder = BgeM3Embedder() if model == "bge-m3" else HashEmbedder()
     cfg = Settings()
     name = f"nexus_diversity_{uuid4().hex}"
@@ -184,12 +184,13 @@ def benchmark(data: Path, model: str, repeats: int):
                                      "demo_mode": "live" if model == "bge-m3" else "fake"})
         with session_scope(engine) as session:
             counts = load_dataset(session, data, embedder, cfg)
-            results = measure(session, data, embedder, repeats)
+            results = measure(session, data, embedder, repeats, public_split=public_split)
             return {
                 "header": report_header(json.loads((data / "manifest.json").read_text())["seed"],
                                         {"embedder": embedder.name}),
                 "dataset_hash": dataset_hash(data), "dataset": counts, **chunk_config(None),
                 "k": K, "candidates": BUDGET, "repeats": repeats,
+                "public_split": public_split, "indexed_chunks": session.scalar(text("SELECT count(*) FROM chunks")),
                 "postgres": session.scalar(text("SHOW server_version")),
                 "pgvector": session.scalar(text("SELECT extversion FROM pg_extension WHERE extname='vector'")),
                 "ef_search": session.scalar(text("SHOW hnsw.ef_search")),
@@ -205,8 +206,9 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--embedder", choices=("hash", "bge-m3"), default="hash")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--public-split", choices=("dev", "test"), default="dev")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    report = benchmark(args.data, args.embedder, args.repeats)
+    report = benchmark(args.data, args.embedder, args.repeats, public_split=args.public_split)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n")

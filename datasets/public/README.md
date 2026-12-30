@@ -5,6 +5,8 @@
 각 원문과 라이선스는 SHA-256 확인 후 로컬에 저장한다. 검색용 사본은 사이트 설정, 주석, 외부 예제 삽입 지시문을 정리한다.
 합성 조직의 문서 버전 1과 수집일은 실험용 메타데이터다. 원본 링크에는 출처별 커밋이 고정되어 있다.
 
+2026-12-30에 기존 리비전의 Kubernetes 한국어 문서 30개를 [목록](sources.yaml)에 추가했다. `python -m datasets.public.fetch --expanded`로 기본 혼합 자료와 새 [검증 질문](golden_expanded.jsonl)을 `datasets/mixed-expanded`에 만든다. 기본 명령은 기존 혼합 자료 70개를 생성한다. 확장 자료의 출처·문서별 링크·라이선스 고지는 생성한 `SOURCES.md`에서 확인할 수 있다. 원문은 로컬에 보관한다. [측정 결과](../../docs/retrieval-experiments.md#d4-검색-자료-확장)
+
 ## The Kubernetes Authors
 
 [CC-BY-4.0](https://raw.githubusercontent.com/kubernetes/website/b490d4c5472f619a9913d2be9a72f619ab9facf7/LICENSE)

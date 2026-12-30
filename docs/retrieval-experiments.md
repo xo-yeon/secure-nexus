@@ -787,3 +787,34 @@ done
   --public-split test --chunk-strategy hierarchical --chunk-max 400,800,1200 \
   --experiments "$out/chunking.jsonl" --report "$out/chunking.json"
 ```
+
+## D4 검색 자료 확장
+
+2026-12-30 Windows 11에서 Docker Desktop의 PostgreSQL 16.12와 pgvector 0.8.1을 사용해 별도 DB에서 검증했다. 기본 합성 50개와 기존 공개 20개에 CC BY 4.0 Kubernetes 한국어 문서 30개를 추가했다. PostgreSQL에서 문서 **100개, 검색 청크 1,540개**를 확인했다. 800자/150자와 문서 유형별 청킹을 적용했다. 기존 혼합 자료는 기본 생성 경로로 생성했다. [공개 자료 목록](../datasets/public/sources.yaml) · [신규 질문 30개](../datasets/public/golden_expanded.jsonl)
+
+### 검색 품질과 지연
+
+해시 임베딩(256차원)으로 합성 질문 44개와 공개 테스트 질문 50개를 측정했다. 공개 테스트 질문 중 30개를 이번에 추가했다. 아래 p95는 검색 함수가 권한 검사와 결과 재검증을 마치는 시간이다. [검색 원본](d4/retrieval.json)
+
+| 검색 | Hit@1 | Recall@5 | p95 |
+|---|---:|---:|---:|
+| 키워드 | 68/94 | 84/94 | 218.65ms |
+| 벡터 | 62/94 | 75/94 | 27.34ms |
+| 기본 RRF | **71/94** | **82/94** | **289.47ms** |
+
+벡터 후보 실행 계획을 `EXPLAIN ANALYZE`로 확인하고 같은 94문항을 설정별로 3회씩 반복했다. 전수 검색의 Hit@1은 62/94, Recall@5는 75/94, 후보 SQL p95는 13.30ms였다. HNSW 인덱스를 사용한 경우 각각 50/94, 63/94, 6.23ms였으며, 전수 검색의 후보 청크를 평균 74.09% 재현했다. 자동 계획과 기본 RRF를 유지한다. [실행 계획·비교 원본](d4/scans.json)
+
+권한 회수·교차 테넌트 등을 포함한 모의 보안 42건과 정상 요청 22건에서 표식 노출, 외부 유출, 정상 거부, 실행 오류가 각각 0건이었다. 모델 응답과 외부 호출 감시는 로컬 모의 모델로 실행했다. 확장 자료에서 BGE-M3·Qwen 답변 품질과 HTTP 지연은 이번 수치에 포함되지 않는다. [보안 원본](d4/security.json)
+
+### D4 재현
+
+Python 3.12 개발 환경에서 `DATABASE_URL`을 별도 PostgreSQL DB에 지정한다. 아래 명령은 저장소 루트에서 실행한다. D4 기록은 `reports/`에 둔다.
+
+```sh
+python -m datasets.public.fetch --expanded
+python -m securenexus.db init --mode fake --create-db
+python -m scripts.load_dataset --data datasets/mixed-expanded
+python -m evals.run_retrieval --data datasets/mixed-expanded --embedder hash --suite basic --public-split test --experiments reports/d4-experiments.jsonl --report reports/d4-retrieval.json
+python -m evals.benchmark_diversity --data datasets/mixed-expanded --embedder hash --public-split test --repeats 3 --report reports/d4-scans.json
+python -m evals.run_security --data datasets/mixed-expanded --llm fake --embedder hash --experiments reports/d4-experiments.jsonl --report reports/d4-security.json
+```
