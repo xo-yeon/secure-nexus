@@ -5,7 +5,7 @@ import {
   Eye, EyeOff, FileSearch, FolderLock, KeyRound, Layers3, LockKeyhole,
   LogOut, RefreshCw, ShieldCheck, Terminal, UsersRound,
 } from 'lucide-react'
-import { ApiError, health, verifyAccount, type Mode } from './api'
+import { ApiError, demoInfo, health, issueDemoToken, verifyAccount, type Mode } from './api'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './styles.css'
 import { Questions } from './Questions'
@@ -80,12 +80,14 @@ function TokenHelp({ account }: { account: Account }) {
 type PanelProps = {
   account: Account
   token?: string
+  demoPrefix: string | null
   save: (token?: string) => void
   open: () => void
+  enter: () => void
   notice: string
 }
 
-function SessionPanel({ account, token, save, open, notice }: PanelProps) {
+function SessionPanel({ account, token, demoPrefix, save, open, enter, notice }: PanelProps) {
   const [draft, setDraft] = useState('')
   const [visible, setVisible] = useState(false)
   const [message, setMessage] = useState(notice)
@@ -100,6 +102,31 @@ function SessionPanel({ account, token, save, open, notice }: PanelProps) {
     setPending(false)
     setMessage('')
     save()
+  }
+
+  async function quickEnter() {
+    if (!demoPrefix || pending) return
+    const controller = new AbortController()
+    request.current = controller
+    setPending(true)
+    setVerified(false)
+    setMessage('')
+    try {
+      const issued = await issueDemoToken(demoPrefix, account.id, controller.signal)
+      if (controller.signal.aborted) return
+      await verifyAccount(account.id, issued, controller.signal)
+      if (controller.signal.aborted) return
+      save(issued)
+      setVisible(false)
+      setDraft('')
+      enter()
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setMessage(error instanceof TypeError || error instanceof DOMException || !(error instanceof Error)
+        ? 'API 연결을 확인하고 다시 시도하세요.' : error.message)
+    } finally {
+      if (!controller.signal.aborted) setPending(false)
+    }
   }
 
   async function connect(event: FormEvent) {
@@ -155,6 +182,12 @@ function SessionPanel({ account, token, save, open, notice }: PanelProps) {
           <button type="button" className="secondary" onClick={disconnect}><LogOut size={16}/> 연결 해제</button>
         </div>
       </> : <>
+        {demoPrefix && <div className="quick-entry">
+          <button type="button" className="primary" disabled={pending} onClick={quickEnter}>
+            {pending ? '세션 연결 중…' : '토큰 없이 바로 진입'}<ArrowRight size={18} />
+          </button>
+          <div className="divider"><span>또는 Bearer 토큰 직접 입력</span></div>
+        </div>}
         <label htmlFor="token">Bearer 토큰</label>
         <div className="input">
           <input id="token" autoComplete="off" spellCheck={false} autoCapitalize="none"
@@ -164,7 +197,7 @@ function SessionPanel({ account, token, save, open, notice }: PanelProps) {
           <button type="button" className="icon-btn" aria-label={visible ? '토큰 숨기기' : '토큰 보기'}
             onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19} /> : <Eye size={19} />}</button>
         </div>
-        <button type="submit" className="primary" disabled={pending || !draft.trim()}>
+        <button type="submit" className={demoPrefix ? 'secondary' : 'primary'} disabled={pending || !draft.trim()}>
           {pending ? '토큰 확인 중…' : '세션 연결'}<ArrowRight size={18} />
         </button>
       </>}
@@ -194,7 +227,18 @@ function App() {
   const [notice, setNotice] = useState('')
   const [route, setRoute] = useState<Route>(currentRoute)
   const [runId, setRunId] = useState<string>(currentRunId)
+  const [demoPrefix, setDemoPrefix] = useState<string | null>(null)
   const active = sessions[selected.id]
+
+  useEffect(() => {
+    const controller = new AbortController()
+    demoInfo(controller.signal).then(info => {
+      if (!controller.signal.aborted) setDemoPrefix(info.prefix)
+    }).catch(() => {
+      if (!controller.signal.aborted) setDemoPrefix(null)
+    })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     function syncRoute() {
@@ -231,7 +275,8 @@ function App() {
 
   if (route === 'demo') return <>
     <Header />
-    <Demo sessions={sessions} manage={() => navigate('home')} expire={expireAccount} />
+    <Demo sessions={sessions} manage={() => navigate('home')} expire={expireAccount}
+      saveSessions={updates => setSessions(current => ({ ...current, ...updates }))} />
   </>
 
   if (route === 'evaluations') return <>
@@ -289,7 +334,9 @@ function App() {
           </div>
         </section>
         <SessionPanel key={selected.id} account={selected} token={sessions[selected.id]}
-          save={save} open={() => setAsking(true)} notice={notice} />
+          demoPrefix={demoPrefix} save={save} open={() => setAsking(true)}
+          enter={() => selected.id === 'u_audit1' ? navigate('evaluations') : setAsking(true)}
+          notice={notice} />
       </div>
     </main>
   </>

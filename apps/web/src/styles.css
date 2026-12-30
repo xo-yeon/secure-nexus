@@ -125,6 +125,11 @@ input::placeholder { color: #8995aa }
 .secondary { border: 1px solid var(--line); color: #485972 }
 .secondary:hover { background: #f4f6fa }
 .note { color: var(--muted); gap: 7px; font-size: 13px; line-height: 1.5; margin: 18px 0 26px; word-break: keep-all }
+.quick-entry { margin-bottom: 18px }
+.divider { display: flex; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); font-size: 12px }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line) }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
+.demo-actions .primary, .demo-actions .secondary { width: fit-content; padding: 0 20px; margin-top: 0 }
 details { margin-top: auto; border-top: 1px solid var(--line); padding-top: 21px; color: #465878; font-size: 14px }
 summary { gap: 9px; font-weight: 580; cursor: pointer; list-style: none; min-height: 26px }
 summary::-webkit-details-marker { display: none }

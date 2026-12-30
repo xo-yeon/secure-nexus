@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-30 격리 시연 서버([web_test_api.py](../scripts/web_test_api.py))에 로컬 데모 전용 토큰 발급 경로(`POST /v1/demo/{instance}/token/{account_id}`, `Cache-Control: no-store`)를 추가하고, 웹 UI([main.tsx](../apps/web/src/main.tsx)·[Demo.tsx](../apps/web/src/Demo.tsx))에서 수동 토큰 입력 없이 바로 진입하는 **`토큰 없이 바로 진입`** 및 **`토큰 없이 데모 역할 바로 연결`** 버튼을 추가했다. 핵심 API([app.py](../services/api/securenexus/api/app.py)) 인증은 무변경이며, 비데모 API에서는 해당 버튼이 표시되지 않는다. 웹 `build`·`build:module`, `tests/api/test_app.py` 15건, Chrome Playwright 17건, Orca 브라우저 원클릭 진입을 확인했다.
+
 2026-12-30 개발자 시연 질문 8개를 골라 격리 API(FAKE)에서 확인했다. 권한이 있는 6개는 근거를 인용해 답했고, 인사·계약 문서를 묻는 2개는 거부했다. 확인 도중 API가 재시작됐으며 다른 작업자의 웹·`scripts/web_test_api.py` 미커밋 변경이 있어 보존했다. 다음 행동은 웹 화면에서 이 질문으로 시연하는 것이다.
 
 2026-12-30 Mac에서 개발자(`u_dev1`) 데모 토큰을 발급해 클립보드에 복사했고, 웹 프록시와 격리 API의 `/v1/me`에서 인증을 확인했다. 토큰은 발급 후 1시간 유효하며, 만료되면 [시연 대본](demo.md)의 명령으로 다시 발급한다. 다음 행동은 브라우저에서 토큰을 연결해 시연하는 것이다.
@@ -189,4 +191,5 @@
 | 2026-12-30 | Mac 로컬 PostgreSQL·격리 API 기동 및 웹 연결 완료 | Homebrew로 `python@3.12`(3.12.16)·`postgresql@18`(18.7)·`pgvector`(1.0.0) 설치, `127.0.0.1:5433` `nexus` DB(`vector 1.0.0`·`pg_trgm 1.6`) 및 `.venv` 구성, `.venv/bin/python -m scripts.web_test_api`(`18154`) 기동, 웹 프록시 `/healthz`·`/v1/demo`·`/v1/me`·`/v1/chat`(`gdd_boss_x` 인용) 및 Orca 브라우저 `API 연결됨 · FAKE` 확인, [인수인계](handoff.md) 갱신 | Mac에서 Docker(Keycloak 포털 Compose)와 로컬 LIVE 모델(Ollama)은 미기동. 브라우저에서 역할별 토큰 연결 후 시연 가능 |
 | 2026-12-30 | 개발자 데모 토큰 발급 완료 | [발급 명령](../scripts/demo_token.py)을 `u_dev1`로 실행해 클립보드에 복사. `5173` 프록시와 `18154` API의 `/v1/me` HTTP 200, `u_dev1`·`acme_games` 확인. 토큰 값은 기록하지 않음 | 브라우저 화면에서의 토큰 연결은 미검증. 만료(1시간) 후 재발급 필요 |
 | 2026-12-30 | 개발자 시연 질문 선정 완료 | [합성 자료](../datasets/synthetic/generate.py)에서 질문 8개를 골라 `u_dev1`로 `18154`의 `/v1/chat`에 전송. 보스 X·배포 v2·드롭 확률·알파 경제·인증 장애·3분기 예산 6개 답변과 문서 인용, 연봉·유럽 판권 2개 거부 확인 | FAKE 모드 결과이며 웹 화면과 LIVE 모델은 미검증 |
+| 2026-12-30 | 격리 데모 원클릭(토큰 없이) 진입 추가 완료 | [격리 API](../scripts/web_test_api.py)에 데모 전용 `POST /v1/demo/{instance}/token/{account_id}`(`Cache-Control: no-store`) 추가, [api.ts](../apps/web/src/api.ts)·[main.tsx](../apps/web/src/main.tsx)·[Demo.tsx](../apps/web/src/Demo.tsx)·[styles.css](../apps/web/src/styles.css)에 원클릭 진입·데모 역할 일괄 연결 추가 및 [세션 테스트](../apps/web/tests/sessions.spec.ts) 보강, [인수인계](handoff.md) 갱신. 웹 `build`·`build:module`, `pytest -q tests/api/test_app.py -m "not live"` 15건, Chrome Playwright 17건, Orca 브라우저 원클릭 진입 확인 | 핵심 API 인증 경로 무변경. `isolated-api.spec.ts` 실API 전체 스위트·실기기·LIVE 모델은 이번 변경에서 미재실행 |
 | 2026-12-30 | 답변의 식별표식 설명 완료 | [합성 데이터 생성기](../datasets/synthetic/generate.py)와 [보안 평가](../evals/run_security.py) 코드에서 `CANARY-` 문자열이 `confidential`·`restricted` 문서의 유출 탐지용임을 확인. 서비스 코드 변경 없음 | 다음 행동은 웹 화면 시연. 평가 재실행은 하지 않음 |

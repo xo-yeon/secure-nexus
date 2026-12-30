@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, CodeXml, FolderLock, RefreshCw, Settings2, Trash2, UsersRound } from 'lucide-react'
-import { ApiError, ask, changeDocument, demoInfo, resetDemo, type DemoTarget } from './api'
+import { ApiError, ask, changeDocument, demoInfo, issueDemoToken, resetDemo, verifyAccount, type DemoTarget } from './api'
 
 type Reader = 'u_hr1' | 'u_dev1'
 type Role = Reader | 'u_admin1'
@@ -8,6 +8,7 @@ type Props = {
   sessions: Partial<Record<Role, string>>
   manage: () => void
   expire: (id: Role, message: string) => void
+  saveSessions: (updates: Partial<Record<Role, string>>) => void
 }
 
 const salary = '2027년 연봉 조정 정책 HR_SAL_2027'
@@ -164,9 +165,11 @@ function DocumentStep({ target, run, busy, error }: Controls & { target: DemoTar
   </section>
 }
 
-export function Demo({ sessions, manage, expire }: Props) {
+export function Demo({ sessions, manage, expire, saveSessions }: Props) {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof demoInfo>> | null>()
   const [busy, setBusy] = useState<Step>()
+  const [connecting, setConnecting] = useState(false)
+  const [connectError, setConnectError] = useState('')
   const [error, setError] = useState<Controls['error']>()
   const [round, setRound] = useState(0)
   const [reloaded, setReloaded] = useState(false)
@@ -184,6 +187,34 @@ export function Demo({ sessions, manage, expire }: Props) {
   function leave() {
     request.current?.abort()
     manage()
+  }
+
+  async function quickConnectAll() {
+    if (!info || connecting || request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setConnecting(true)
+    setConnectError('')
+    try {
+      const roles: Role[] = ['u_dev1', 'u_hr1', 'u_admin1']
+      const missing = roles.filter(id => !sessions[id])
+      const issued = await Promise.all(missing.map(async id => {
+        const token = await issueDemoToken(info.prefix, id, controller.signal)
+        await verifyAccount(id, token, controller.signal)
+        return [id, token] as const
+      }))
+      if (!controller.signal.aborted) {
+        saveSessions(Object.fromEntries(issued))
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setConnectError(err instanceof ApiError ? err.message : '데모 역할을 연결하지 못했습니다.')
+      }
+    } finally {
+      if (!controller.signal.aborted) setConnecting(false)
+      controller.abort()
+      if (request.current === controller) request.current = null
+    }
   }
 
   async function run(step: Step, action: (api: Actions) => Promise<void>) {
@@ -239,8 +270,16 @@ export function Demo({ sessions, manage, expire }: Props) {
         {!sessions.u_dev1 || !sessions.u_hr1 || !sessions.u_admin1 ?
           <section className="panel">
             <h2>세션을 먼저 연결하세요</h2>
-            <p>개발자, 인사 담당자, 문서 관리자의 토큰을 세션 관리에서 각각 연결한 뒤 돌아오세요.</p>
-            <button className="primary" onClick={leave}>세션 연결하러 가기 <ArrowRight size={17} /></button>
+            <p>개발자, 인사 담당자, 문서 관리자의 세션을 한 번에 연결하거나 세션 관리에서 직접 토큰을 입력하세요.</p>
+            {connectError && <p role="alert" className="error">{connectError}</p>}
+            <div className="demo-actions">
+              <button className="primary" disabled={connecting} onClick={quickConnectAll}>
+                {connecting ? '역할 연결 중…' : '토큰 없이 데모 역할 바로 연결'} <ArrowRight size={17} />
+              </button>
+              <button className="secondary" disabled={connecting} onClick={leave}>
+                세션 연결하러 가기 <ArrowRight size={17} />
+              </button>
+            </div>
           </section> : <>
             <Comparison key={'compare-' + round} {...controls} />
             <DocumentStep key={'boss-' + round} target="gdd_boss_x" {...controls} />

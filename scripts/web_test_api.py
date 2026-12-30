@@ -5,10 +5,11 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
+from typing import Literal
 from uuid import uuid4
 
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from sqlalchemy.engine import make_url
 
 from datasets.synthetic.generate import DEFAULT_SEED, generate
@@ -17,7 +18,7 @@ from scripts.load_dataset import load_dataset
 from securenexus.api.app import _default_embedder, _extract_bearer_token, create_app
 from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import session_scope
-from securenexus.identity.auth import AuthError, resolve_principal
+from securenexus.identity.auth import AuthError, issue_dev_token, resolve_principal
 
 
 def demo_settings(*, live: bool) -> Settings:
@@ -60,6 +61,18 @@ def main() -> None:
             @server.get("/v1/demo")
             def demo_info() -> dict[str, int | str]:
                 return {"instance": instance, "seed": DEFAULT_SEED}
+
+            @server.post(f"/v1/demo/{instance}/token/{{account_id}}")
+            def demo_token(
+                account_id: Literal["u_dev1", "u_hr1", "u_admin1", "u_audit1"],
+                response: Response,
+            ) -> dict[str, str]:
+                response.headers["Cache-Control"] = "no-store"
+                return {
+                    "token": issue_dev_token(account_id, "acme_games", config.jwt_secret),
+                    "user_id": account_id,
+                    "tenant_id": "acme_games",
+                }
 
             @server.post(f"/v1/demo/{instance}/reset")
             def reset_demo(token: str = Depends(get_token)) -> dict[str, int | str]:

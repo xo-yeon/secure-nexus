@@ -77,6 +77,20 @@ export async function demoInfo(signal: AbortSignal) {
   return { prefix: '/v1/demo/' + info.instance, seed: Number(info.seed) }
 }
 
+export async function issueDemoToken(prefix: string, id: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(prefix + '/token/' + encodeURIComponent(id), {
+    method: 'POST', cache: 'no-store', redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  const data = await response.json()
+  if (typeof data?.token !== 'string' || !data.token.trim() ||
+      data.tenant_id !== 'acme_games' || data.user_id !== id) {
+    throw new ApiError(502)
+  }
+  return data.token.trim()
+}
+
 export type DemoTarget = 'gdd_boss_x' | 'manual_deploy_v2'
 
 export async function changeDocument(

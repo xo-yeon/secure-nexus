@@ -51,3 +51,19 @@ test('401 clears the expired session and prompts for a replacement', async ({ pa
   await expect(page.getByText(/새 토큰을 입력하세요/)).toBeVisible()
   await expect(page.getByLabel('Bearer 토큰')).toHaveValue('')
 })
+
+test('isolated demo allows one-click entry without manually pasting a token', async ({ page }) => {
+  const instance = '0123456789abcdef0123456789abcdef'
+  await page.route('**/v1/demo', route => route.fulfill({ json: { instance, seed: 20261210 } }))
+  await page.route(`**/v1/demo/${instance}/token/u_dev1`, route => {
+    expect(route.request().method()).toBe('POST')
+    return route.fulfill({ json: { token: 'demo-jwt', user_id: 'u_dev1', tenant_id: 'acme_games' } })
+  })
+  await page.route('**/v1/me', route => {
+    expect(route.request().headers().authorization).toBe('Bearer demo-jwt')
+    return route.fulfill({ json: developer })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '토큰 없이 바로 진입' }).click()
+  await expect(page.getByRole('heading', { name: '문서에 질문하기' })).toBeVisible()
+})
