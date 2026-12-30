@@ -116,11 +116,11 @@ flowchart TD
 ### 1. 회사 로그인과 사용자 연결
 - `config.py`: `AUTH_MODE=demo|oidc`, `OIDC_ISSUER`, `OIDC_DISCOVERY_URL`(내부망 주소가 다를 때만), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_TENANT_ID`, `PUBLIC_URL`, `EMBED_ALLOWED_ORIGINS`, `SESSION_TTL_S`를 추가한다. 기본값 `demo`로 기존 시연을 유지한다.
 - `oidc` 모드는 필수값 누락, 기본 또는 32바이트 미만 `JWT_SECRET`, 와일드카드 출처, localhost가 아닌 HTTP 주소가 있으면 **시작을 거부**한다.
-- `schema.sql`: `identities(issuer, subject, user_id)`를 추가한다. 기본키는 `(issuer, subject)`다.
+- `schema.sql`: `identities(issuer, subject, user_id, binding_id)`를 추가한다. 기본키는 `(issuer, subject)`다. 무작위 `binding_id`를 세션에 넣어 연결 해제 후 같은 계정을 다시 연결해도 이전 세션은 사용할 수 없다.
 - 새 `identity/oidc.py`: 디스커버리, 코드 교환, 서명키 검증을 맡는다. 기존 `httpx`와 PyJWT를 쓰고 의존성을 `pyjwt[crypto]`로 바꾼다. 비대칭 서명 알고리즘만 허용한다.
 - `identity/auth.py`: `issue_dev_token`의 토큰 생성부를 공용으로 쓴다. `oidc` 모드의 `resolve_principal`은 사용자 연결도 요청마다 확인해, 연결 해제가 다음 요청부터 적용되게 한다.
 - `api/app.py`: `GET /v1/auth/config`(공개 정보만)와 `POST /v1/auth/exchange`를 추가한다. 실패 응답은 원인과 무관하게 같은 401로 통일한다. 로그인 성공·거부는 `record_audit`로 남기되 토큰·이메일·미등록 subject는 기록하지 않는다.
-- 새 `identity/link.py`: 사용자 연결과 해제 명령을 제공한다.
+- `python -m securenexus.identity.link link --subject ID --user USER`로 현재 회사의 기존 사용자를 연결한다. `python -m securenexus.identity.link unlink --subject ID`로 연결을 해제한다. 이미 다른 사용자와 연결된 계정은 해제 후 다시 연결한다.
 
 ### 2. 끼워 넣는 화면
 - 새 `apps/web/public/embed.js`: 의존성 없는 로더. 버튼, iframe, 열기·닫기, Esc, 포커스 복귀를 처리하고 두 번 삽입해도 한 번만 실행한다.

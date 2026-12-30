@@ -8,13 +8,13 @@
 
 ## 현재 상태
 
-2026-12-30 Windows 11에서 Docker Desktop 4.103.0을 사용자 범위로 설치하고 WSL 2로 실행했다. 엔진 29.10.2와 Compose 5.8.1을 확인했다. 격리 검증 컨테이너의 PostgreSQL 16.12가 `127.0.0.1:15433`에서 연결을 받는다. 다음은 D1 인증 구현과 DB 검증이다.
+2026-12-30 Windows 11에서 Docker Desktop 4.103.0을 사용자 범위로 설치하고 WSL 2로 실행했다. 엔진 29.10.2와 Compose 5.8.1을 확인했다. 격리 검증 컨테이너의 PostgreSQL 16.12가 `127.0.0.1:15433`에서 연결을 받는다.
 
 2026-12-29 Mac에서는 웹 프론트엔드(`http://127.0.0.1:5173/`) 렌더링까지 확인했다. 당시 백엔드 런타임이 설치되지 않아 API는 실행하지 않았다.
 
 2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
-**다음 개발 범위의 설계 검토를 마쳤고 구현은 시작하지 않았다.** [사내 포털용 설치 모듈 설계](superpowers/specs/2026-12-23-embed-module-design.md)에 가상 회사 사이트, OIDC 회사 로그인, 삽입형 질문 창, 문서 올리기와 원본 보관, 1,500청크 이상 자료 확장, 포트폴리오 영상을 정리했다. 현재 [웹의 역할 선택과 토큰 입력](../apps/web/src/main.tsx)은 합성 시연용이며, [인증 코드](../services/api/securenexus/identity/auth.py)가 요청마다 DB에서 소속과 역할을 조회하는 구조는 유지한다.
+**D1 회사 로그인과 사용자 연결을 구현했다.** [OIDC 코드 교환](../services/api/securenexus/identity/oidc.py), 최대 30분 세션, [계정 연결과 해제](../services/api/securenexus/identity/link.py)를 추가했다. 계정 연결과 소속·역할은 [인증 코드](../services/api/securenexus/identity/auth.py)가 요청마다 확인한다. 다음은 D2 삽입형 질문 창이다. [설계](superpowers/specs/2026-12-23-embed-module-design.md) · [진행 상태](remaining-work.md#d-사내-포털용-설치-모듈)
 
 기록상 청크 수는 기본 합성 50문서 55개, 혼합 70문서 670개(800/150)다. 2026-12-26에는 Docker가 꺼져 있어 DB에서 다시 세지 못했다.
 
@@ -59,7 +59,7 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**사용자가 구현 시작을 요청하면 [D1 회사 로그인과 사용자 연결](remaining-work.md#d-사내-포털용-설치-모듈)부터 진행한다.** 이번 승인 범위는 문서 작성까지였다. 로컬 시연은 Keycloak을 쓰고, 역할 전환은 기존 격리 데모에만 둔다. 인사 이동과 퇴사에 따른 권한 동기화는 별도 설계가 필요하다.
+**다음은 [D2 삽입형 질문 창](remaining-work.md#d-사내-포털용-설치-모듈)이다.** Keycloak을 사용하는 실제 브라우저 흐름은 D6에서 확인한다. 직원과 부서 등록은 내부 DB에서 관리한다.
 
 **다음 시연은 웹에서 API 연결됨과 FAKE를 확인하고 [세 역할 연결](demo.md#accounts) 후 [5분 대본](demo.md#script)에 따라 진행한다.** 시연 후 초기 시드를 재적재한다. 기능 문제 제보나 변경이 있을 때 해당 경로만 확인한다. `i02` 색상 답변 점검은 보류했다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 추가 문항과 [기존 C1–C3 검증](remaining-work.md)은 별도 요청 시 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
@@ -170,3 +170,4 @@
 | 2026-12-29 | README 진행 과정·한계 시각화 완료 | [README](../README.md#progress)에 1–4단계 진행 과정과 [부족한 점·허점](../README.md#limitations) 머메이드 도식·요약 추가, [인수인계](handoff.md) 갱신. 기존 문서 수치 대조, 로컬 링크와 `git diff --cached --check` 확인 | 문서만 변경. 코드·테스트·모델 평가 재실행 없음. 구현 요청 시 D1부터 시작 |
 | 2026-12-29 | 로컬 웹 화면 기동 (프론트엔드 전용) | `npm --prefix apps/web ci` 및 Vite 개발 서버(`http://127.0.0.1:5173/`) 기동, Orca 브라우저 HTTP 200·스냅샷 확인 | 현재 Mac에 Docker·PostgreSQL·Python 3.12 미설치로 백엔드 API(`18154`) 미기동(`API 연결 실패`). 설치 후 DB·API 기동 필요 |
 | 2026-12-30 | Windows 환경 준비 완료 | [Docker 설치 절차](https://docs.docker.com/desktop/setup/install/windows-install/)에 따라 설치 파일의 SHA-256과 서명을 확인. 사용자 범위 Docker Desktop 4.103.0, WSL 2, 엔진 29.10.2, Compose 5.8.1, `pg_isready` 및 PostgreSQL 16.12 확인 | DB는 별도 검증 컨테이너. Keycloak 로그인과 포털은 D6에서 검증 |
+| 2026-12-30 | D1 완료 | [OIDC 검증](../tests/identity/test_oidc.py)·[HTTP/DB 테스트](../tests/api/test_embed.py) 및 기존 인증·API·스키마 회귀 62건 통과. 일반 세션 토큰 거부, 비공개 인증 값의 응답·감사 미포함, 연결 해제와 재연결 후 기존 세션 차단 확인 | 제공자 HTTP 응답은 테스트 가짜 응답 사용. 다음 D2 질문 창, Keycloak 검증은 D6 |

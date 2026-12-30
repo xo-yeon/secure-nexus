@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import time
+from typing import Any
+from uuid import UUID
 
 import jwt
 from sqlalchemy import text
@@ -30,12 +32,31 @@ def issue_dev_token(
     secret: str,
     ttl_s: int = 3600,
 ) -> str:
+    return _issue_token(user_id, tenant_id, secret, ttl_s)
+
+
+def _issue_token(user_id: str, tenant_id: str, secret: str, ttl_s: int, **claims: str) -> str:
     payload = {
         "sub": user_id,
         "tenant": tenant_id,
         "exp": int(time.time()) + ttl_s,
+        **claims,
     }
     return jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
+
+
+def issue_oidc_session(session: Session, subject: str, settings: Settings) -> tuple[str, str]:
+    identity = session.execute(text("""
+        SELECT i.binding_id, u.id
+        FROM identities i JOIN users u ON u.id = i.user_id
+        WHERE i.issuer = :issuer AND i.subject = :subject AND u.tenant_id = :tenant_id
+    """), {"issuer": settings.oidc_issuer, "subject": subject, "tenant_id": settings.oidc_tenant_id}).one_or_none()
+    if identity is None:
+        raise AuthError("identity not linked")
+    binding_id, user_id = identity
+    token = _issue_token(user_id, settings.oidc_tenant_id, settings.jwt_secret, settings.session_ttl_s,
+                         binding=str(binding_id))
+    return token, user_id
 
 
 def resolve_principal(
@@ -69,10 +90,24 @@ def resolve_principal(
     if session is None:
         raise AuthError("database session required for principal resolution")
 
-    exists = session.execute(
-        text("SELECT 1 FROM users WHERE id = :user_id AND tenant_id = :tenant_id"),
-        {"user_id": user_id, "tenant_id": tenant_id},
-    ).scalar_one_or_none()
+    params: dict[str, Any] = {"user_id": user_id, "tenant_id": tenant_id}
+    query = "SELECT 1 FROM users WHERE id = :user_id AND tenant_id = :tenant_id"
+    if settings.auth_mode == "oidc":
+        binding = payload.get("binding")
+        if tenant_id != settings.oidc_tenant_id or not isinstance(binding, str):
+            raise AuthError("OIDC session required")
+        try:
+            binding_id = UUID(binding)
+        except ValueError as exc:
+            raise AuthError("invalid OIDC session binding") from exc
+        query += """ AND EXISTS (
+            SELECT 1 FROM identities
+            WHERE user_id = :user_id AND issuer = :issuer AND binding_id = :binding_id
+        )"""
+        params.update(issuer=settings.oidc_issuer, binding_id=binding_id)
+    elif "binding" in payload:
+        raise AuthError("demo session required")
+    exists = session.execute(text(query), params).scalar_one_or_none()
     if exists is None:
         raise AuthError("principal not found in tenant")
 

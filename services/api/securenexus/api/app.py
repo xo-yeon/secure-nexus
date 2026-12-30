@@ -12,6 +12,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from securenexus.agent.graph import AgentDeps, build_graph
+from securenexus.api.oidc import auth_router
 from securenexus.audit.log import record_audit, record_usage
 from securenexus.config import Settings, get_settings
 from securenexus.db import get_engine, session_scope, validate_embed_dimensions
@@ -148,6 +149,7 @@ def create_app(
         )
 
     app = FastAPI(title="SecureNexus API", version="0.1.0")
+    app.include_router(auth_router(cfg, eng))
 
     if reranker is not None:
         @app.middleware("http")
