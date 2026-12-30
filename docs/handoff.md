@@ -14,7 +14,7 @@
 
 2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
-**D1–D6 포털 설치 모듈과 Acme Games 시연을 검증했다.** [운영용 Compose와 점검 명령](setup.md#포털-모듈-이미지), [Acme Games 시연 Compose](../deploy/module/compose.demo.yaml)를 사용할 수 있다. Keycloak 로그인과 문서 접근·권한 회수를 동일 세션에서 확인했다. 다음은 D7 설치·보안 문서로 새 복제본에서 재현하는 작업이다. [진행 상태](remaining-work.md#d-사내-포털용-설치-모듈)
+**D1–D7 포털 설치 모듈을 완료했다.** [설치 가이드](embed.md)의 명령으로 새 복제본에서 Acme Games와 Keycloak을 설치했다. `doctor` 6개 항목과 Chromium 4건 모두 통과했다. 같은 개발자 세션으로 권한 회수 직후 질문을 보내 해당 문서가 검색과 인용에서 빠지는 것을 확인했다. [진행 상태](remaining-work.md#d-사내-포털용-설치-모듈) · [GitHub Actions](https://github.com/xo-yeon/secure-nexus/actions/runs/52704289960)
 
 기본 합성 50문서 55개와 혼합 70문서 670개는 이전 기록이다. 이번에는 별도 `nexus_expanded` DB에서 100문서 1,540청크(800/150)를 확인했다. [D4 검색 지표와 원본](retrieval-experiments.md#d4-검색-자료-확장)
 
@@ -59,7 +59,7 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**다음은 [D7 설치·보안 문서](remaining-work.md#d-사내-포털용-설치-모듈)다.** 새 복제본에서 문서의 명령으로 설치하고 `doctor`와 브라우저 검증을 재실행한다.
+**로컬에서 다시 시연할 때는 [Acme Games 설치와 시연 순서](embed.md#acme-games-로컬-시연)를 따른다.** 실제 회사 제공자 연동은 로그인 담당자가 클라이언트를 등록하고 회사 계정을 연결한 뒤 [회사 설치 순서](embed.md#회사-포털-설치-순서)로 검증한다. D8은 별도 작업으로 남아 있다.
 
 **다음 시연은 웹에서 API 연결됨과 FAKE를 확인하고 [세 역할 연결](demo.md#accounts) 후 [5분 대본](demo.md#script)에 따라 진행한다.** 시연 후 초기 시드를 재적재한다. 기능 문제 제보나 변경이 있을 때 해당 경로만 확인한다. `i02` 색상 답변 점검은 보류했다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 추가 문항과 [기존 C1–C3 검증](remaining-work.md)은 별도 요청 시 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
@@ -176,3 +176,4 @@
 | 2026-12-30 | D4 완료 | [공개 자료 30개와 새 질문](../datasets/public/README.md), [D4 측정](retrieval-experiments.md#d4-검색-자료-확장). 실 DB 100문서 1,540청크, 해시 RRF 1위 71/94·5위 이내 82/94·p95 289.47ms. HNSW와 전수 계획 확인, 모의 보안 42+22건 유출·정상 거부·오류 0건, 자료 테스트 4건 통과 | 확장 자료의 BGE-M3·Qwen 및 HTTP 지연 미측정. 기본 자동 계획과 RRF 유지, 다음 D5 설치 묶음 |
 | 2026-12-30 | D5 완료 | [운영용 Compose](../deploy/module/compose.yaml)·[통합 이미지](../Dockerfile)·[doctor](../services/api/securenexus/doctor.py). Compose 설정·빌드·스키마 초기화 통과, DB·API healthy 및 로더·위젯·콜백·관리 HTTP 200. 미등록 사용자와 미연결 로그인 서버를 시험 설정으로 두고 doctor가 두 항목을 실패로 표시하는지 확인. 인증 및 관련 회귀 확인 | 실제 제공자 접속은 D6에서 확인. 운영 HTTPS와 live 이미지 프로필 미검증 |
 | 2026-12-30 | D6 완료 | [Acme Compose](../deploy/module/compose.demo.yaml)에서 Keycloak 26.8.4, 문서·원본 50개와 55청크, 계정 연결 3개 확인. 초기화 및 `doctor` 6항목 통과. [Chromium 4건](../apps/web/tests/embed.spec.ts)에서 업로드 → 개발·인사 비교 → 동일 세션 권한 회수와 재질문, 미연결 계정, 허용 밖 삽입 및 팝업 차단 확인. 기존 웹 20건과 OIDC·Windows 평가 자료 지문 회귀 26건 통과. [별도 CI 잡](../.github/workflows/ci.yml)에 연결 | 운영 제공자와 실기기 검증은 범위 밖. 다음 D7 새 복제본 설치 검증 |
+| 2026-12-30 | D7 완료 | [설치 가이드](embed.md)·[흐름](flow.md)·[아키텍처](architecture.md)·[위협 모델](threat-model.md)·[README](../README.md) 갱신. 원격 `e3029ab`의 새 복제본에서 Compose 설치, `doctor` 6항목, Chromium 4건 통과. Windows Python 비실측 442건·기존 웹 20건 통과, 생성 평가표와 JSON 재생성본 일치, 로컬 링크 및 스테이징 검사 통과. [GitHub Actions](https://github.com/xo-yeon/secure-nexus/actions/runs/52704289960)에서 `verify`와 `portal` 성공 | 시연은 Keycloak과 모의 AI, 확장 검색은 Hash-256으로 검증했다. 실제 회사 IdP·운영 TLS·live 모델 프로필·모바일 실기기는 미검증. 사용자 요청 범위는 D1–D7 |

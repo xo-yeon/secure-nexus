@@ -4,9 +4,19 @@
 
 SecureNexus는 사내 문서를 검색하고 출처를 제시하는 RAG 서비스입니다. 사용자가 읽을 수 있는 문서에서만 검색 후보를 고르고, 답변을 만들기 직전에 권한을 다시 확인합니다. 관리자가 변경을 저장한 뒤 시작한 요청부터 같은 로그인 세션에도 새 권한이 적용됩니다.
 
-[웹 데모 실행](#demo) · [지금까지의 진행 과정](#progress) · [현재 부족한 점과 한계](#limitations) · [5분 시연 대본](docs/demo.md) · [발표 슬라이드 다운로드](docs/demo/SecureNexus.pptx) · [실행과 실험 가이드](docs/setup.md)
+[포털 설치 안내](docs/embed.md) · [웹 데모 실행](#demo) · [진행 과정](#progress) · [운영 한계](#limitations) · [5분 시연 대본](docs/demo.md) · [발표 슬라이드](docs/demo/SecureNexus.pptx) · [실행과 실험](docs/setup.md)
 
 [![같은 개발자 세션에서 보스 기획서 권한을 회수하자 검색과 인용이 모두 포함에서 없음으로 바뀐 화면](docs/demo/revocation.png)](docs/demo/permissions.png)
+
+## Acme Games 포털 빠른 시작
+
+Docker Desktop을 실행하고 저장소 루트에서 포털을 시작합니다. 가상 직원이 Keycloak으로 로그인하고, 모의 AI가 읽기 권한이 있는 합성 문서에서 답합니다.
+
+```sh
+docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-timeout 180
+```
+
+[Acme Games 포털](http://localhost:8090/)에서 로그인합니다. 계정과 업로드·권한 회수 시연 순서는 설치 가이드에 있습니다. 검색 확장 검증에서는 공개 문서 30개를 추가해 100문서·1,540청크를 적재했습니다. [설치·시연 가이드](docs/embed.md#acme-games-로컬-시연) · [검색과 보안 측정](docs/retrieval-experiments.md#d4-검색-자료-확장)
 
 ## 시연에서 확인할 세 가지
 
@@ -84,7 +94,7 @@ flowchart LR
 
 ## 지금까지의 진행 과정
 
-SecureNexus는 **권한·보안 핵심 엔진 → 시연용 웹 → 검색·로컬 모델 검증**까지 완료했고, 현재 **사내 포털용 설치 모듈 설계를 마치고 구현 착수 전 단계**에 있습니다.
+SecureNexus는 권한 기반 RAG 엔진, 격리 웹 데모, 검색·로컬 모델 검증에 이어 **사내 포털 설치 모듈 D1–D7**을 완료했습니다.
 
 ```mermaid
 flowchart TD
@@ -93,23 +103,20 @@ flowchart TD
         P1["1단계 완료 · 핵심 보안 RAG 엔진 (Task 1-13)<br/>ACL 사전 필터 · 하이브리드 검색 · 등급 라우팅 · PII · 감사 · 유출 평가"]
         P2["2단계 완료 · 웹 데모와 대시보드 (Task 14-18)<br/>역할별 세션 · 질문과 인용 · 권한 회수 시연 · 평가 대시보드 · CI"]
         P3["3단계 완료 · 검색 고도화와 로컬 모델 검증 (A1-A4, B1-B9)<br/>청킹 4종 · 문맥 확장 · 중복 처리 · 버전 보정 · Qwen 14B 선정 및 회귀"]
-        P1 --> P2 --> P3
+        P4["4단계 완료 · 사내 포털 설치 모듈 (D1–D7)<br/>Keycloak · 질문 창 · 문서 관리 · 1,540청크 · Compose와 doctor"]
+        P1 --> P2 --> P3 --> P4
     end
 
-    subgraph NEXT["다음 구현 및 미완료 검증"]
+    subgraph NEXT["별도 검증"]
         direction TB
-        P4["4단계 설계 완료, 구현 전 · 사내 포털 설치 모듈 (D1-D8)<br/>OIDC 회사 로그인 · 포털 삽입 창 · 웹 문서 업로드 · 1,500청크 확장"]
         P5["미완료 검증 · 별도 준비 필요 (C1-C3)<br/>모바일 실기기 · 외부 Claude 실측 · 사람의 독립 근거 검토"]
     end
 
-    P3 --> P4
-    P3 --> P5
+    P4 --> P5
 
     classDef done fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
-    classDef planned fill:#fff8e1,stroke:#f57f17,color:#e65100
     classDef pending fill:#eceff1,stroke:#546e7a,color:#263238
-    class P1,P2,P3 done
-    class P4 planned
+    class P1,P2,P3,P4 done
     class P5 pending
 ```
 
@@ -118,7 +125,7 @@ flowchart TD
 | **1단계** | [핵심 보안 RAG (Task 1–13)](docs/superpowers/plans/2026-12-10-secure-nexus-core.md) | 완료 | 권한 사전 필터, 하이브리드 검색, 무폴백 LLM 게이트웨이, PII 상향, 감사·카나리 유출 평가 |
 | **2단계** | [웹 데모·대시보드 (Task 14–18)](docs/superpowers/plans/2026-12-12-secure-nexus-web.md) | 완료 | 역할별 세션, 실시간 권한 회수·삭제 비교 데모, `/evaluations` 대시보드, Playwright·CI 통합 |
 | **3단계** | [품질·검색·모델 검증 (A1–A4, B1–B9)](docs/remaining-work.md) | 완료 | 청킹 4종, 계층형 문맥 확장, 중복 대표 승격, 버전 보정, Qwen 2.5 14B 회귀(인용 32/32, 종합 31/32, 거부 10/10) |
-| **4단계** | [사내 포털 설치 모듈 (D1–D8)](docs/superpowers/specs/2026-12-23-embed-module-design.md) | 설계 완료 · 구현 전 | OIDC(Keycloak) 로그인, `embed.js` 삽입 질문 창, 관리자 웹 문서 업로드·원본 보관, 1,500청크 이상 확장 |
+| **4단계** | [사내 포털 설치 모듈 (D1–D7)](docs/embed.md) | 완료 | OIDC·권한 회수 브라우저 검증, 질문 창, 문서 관리, 1,540청크 검색·보안 측정, 운영용 Compose, `doctor` |
 | **별도 검증** | [추가 확인 (C1–C3)](docs/remaining-work.md#c-별도-준비가-필요한-검증) | 미실행 | 모바일 실기기 시연, API 키 기반 외부 Claude 경로 실측, 사람의 독립 근거 검토 |
 
 <a id="limitations"></a>
@@ -129,15 +136,15 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    CORE["현재 구현 완료<br/>권한 필터 · 하이브리드 검색<br/>인용 검증 · 유출 자동 평가"]
+    CORE["현재 구현<br/>권한 검색과 인용 · OIDC · 문서 관리<br/>Acme Games 브라우저 검증"]
 
     subgraph GAPS["현재 부족한 점과 허점"]
-        G1["제품·운영 공백<br/>수동 토큰과 CLI 적재<br/>사내 저장소·인사 연동 부재"]
+        G1["제품·운영 공백<br/>실제 회사 로그인 설정 검증<br/>사내 저장소·인사 연동"]
         G2["보안 잔여 위험<br/>PostgreSQL RLS 미적용<br/>생성 중 회수 미중단 · 정규식 PII 한계"]
-        G3["품질·검증 공백<br/>표·색상 1건 누락 · 모델 의존 거부<br/>소규모 합성 자료 · 외부 경로 미실측"]
+        G3["품질·검증 공백<br/>표·색상 1건 누락 · 모델 의존 거부<br/>실무 자료·외부 경로 검증"]
     end
 
-    GOAL["목표 · 실제 사내 플랫폼<br/>OIDC 로그인 · 웹 업로드 · 자동 동기화<br/>심층 방어 · 실무 문서 검증"]
+    GOAL["실제 운영<br/>회사 설정 검증 · 자동 동기화<br/>심층 방어 · 실무 문서 검증"]
 
     CORE --> G1 --> GOAL
     CORE --> G2 --> GOAL
@@ -152,7 +159,7 @@ flowchart LR
 ```
 
 ### 1. 실제 사내 사용을 막는 제품·운영 공백
-- **수동 토큰 입력과 CLI 적재 의존**: 현재 웹 데모는 터미널에서 개발용 토큰을 발급해 붙여 넣어야 하고, 문서 등록도 CLI로만 처리합니다. 회사 계정 로그인(OIDC/Keycloak), 포털 삽입 질문 창(`embed.js`), 관리자 웹 문서 업로드·원본 보관은 [설계만 마친 상태](docs/superpowers/specs/2026-12-23-embed-module-design.md)이며 아직 동작하지 않습니다.
+- **회사 로그인 서버별 검증**은 Acme의 Keycloak으로 수행했습니다. 실제 회사에서 도입하려면 해당 제공자의 앱 등록과 부서·직원 연결을 확인해야 합니다. [포털 설치 안내](docs/embed.md)
 - **사내 문서 저장소 및 인사 정보 자동 연동 부재**: Notion·Confluence·Google Drive·SharePoint 커넥터, 문서 새 버전 덮어쓰기 UX, 입·퇴사 및 부서 이동에 따른 권한 자동 동기화(SCIM/HR 연동)가 없어 수동 관리 부담이 큽니다.
 - **일상 업무 UX 한계**: 단발성 질문 중심이라 멀티턴 후속 대화가 없고, 인용 출처를 클릭해 원문이나 사내 링크를 바로 여는 기능·답변 피드백(좋아요/신고)·Excel/PPTX 및 스캔 PDF(OCR) 지원이 빠져 있습니다.
 
@@ -160,17 +167,18 @@ flowchart LR
 - **PostgreSQL RLS 미적용**: 현재 권한 격리는 애플리케이션 SQL 계층의 사전 필터(`allowed_docs`)와 재검증에 의존합니다. 쿼리 작성 실수가 생기면 DB 수준의 2차 방어선(RLS)이 없습니다([위협 모델](docs/threat-model.md#4-명시적-한계-residual-risks)).
 - **생성 도중 권한 회수(TOCTOU)와 기노출 정보**: 마지막 섹션 권한 조회가 끝난 뒤 LLM이 응답을 생성하는 중에 커밋된 권한 회수는 진행 중인 요청을 취소하지 못합니다. 권한 회수 전에 이미 사용자 화면에 노출된 정보도 되돌릴 수 없습니다.
 - **정규식 기반 PII 탐지의 한계**: 정규식과 Luhn 검사 기반 보조 수단이므로 문맥에 섞인 비정형 개인정보나 사내 특유 기밀 표현을 완전히 걸러내지 못합니다.
-- **OIDC 도입 시 세션 만료 지연(예정 한계)**: 설계된 OIDC 연동에서도 회사 로그인 서버에서만 계정을 비활성화하면 SecureNexus 측 사용자 연결을 함께 해제하기 전까지 기존 세션이 최대 30분 유지될 수 있습니다.
+- **회사 로그인 서버의 계정 비활성화** 후 기존 세션은 최대 30분 유지될 수 있습니다. 즉시 차단하려면 SecureNexus의 사용자 연결도 해제합니다. [연결 해제 명령](docs/embed.md#권한-회수와-문서-보관)
 
 ### 3. 답변 품질과 검증 범위의 한계
 - **일부 답변 누락과 모델 의존 거부**: B9 회귀에서 `i02` 문항은 정답 문서를 인용하고도 정답 색상을 누락했습니다([상세](docs/final-validation.md#표의-행-이름과-값-회귀)). 또한 문서 코드 없이 판(`v2`)만 지정하고 대상 계열 읽기 권한이 전혀 없는 경우(`n02`)는 코드 단계 차단이 아니라 모델 자체 거부에 의존합니다.
-- **소규모 합성 자료 중심 검증**: 기본 합성 50문서(55청크), 혼합 70문서(670청크) 규모에서 확인한 결과이며, 대규모 실제 사내 코퍼스의 검색 정확도·지연은 아직 측정 전입니다.
+- **검색 측정 범위**는 합성·공개 100문서와 1,540청크입니다. 실제 회사 문서의 품질과 운영 지연은 별도 확인이 필요합니다. [D4 측정](docs/retrieval-experiments.md#d4-검색-자료-확장)
 - **미실행 검증 ([C1–C3](docs/remaining-work.md#c-별도-준비가-필요한-검증))**: 실제 외부 Claude 경로(API 키 미확보로 기존 외부 경로 실험은 로컬 Ollama로 대체), 모바일 실기기 시연(390px 브라우저 폭으로만 확인), 사람의 독립적인 답변 근거 검토가 남아 있습니다.
 
 ## 문서 안내
 
 | 목적 | 바로가기 |
 |---|---|
+| 회사 포털 모듈 | [설치와 Keycloak 시연](docs/embed.md) |
 | 시연과 발표 | [진행 대본과 문제 해결](docs/demo.md) · [화면 전체](docs/demo/permissions.png) · [슬라이드](docs/demo/SecureNexus.pptx) |
 | 구성과 보안 | [동작 흐름](docs/flow.md) · [아키텍처](docs/architecture.md) · [위협 모델](docs/threat-model.md) |
 | 개발과 테스트 | [API와 웹 실행](docs/setup.md) · [웹 테스트](docs/setup.md#웹-테스트) · [로컬 모델 준비](docs/setup.md#실측-모드-준비) |
