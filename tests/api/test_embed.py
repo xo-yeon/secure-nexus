@@ -105,7 +105,7 @@ def test_exchange_errors_are_generic_and_audited_without_subject(company):
 @pytest.mark.db
 def test_module_pages_are_restricted(company, tmp_path):
     cfg, engine, _ = company
-    for name in ("embed.html", "callback.html", "embed.js"):
+    for name in ("embed.html", "callback.html", "admin.html", "embed.js"):
         (tmp_path / name).write_text("fixture", encoding="utf-8")
     with TestClient(create_app(cfg, engine=engine, module_dir=tmp_path)) as client:
         widget = client.get("/embed.html")
@@ -118,6 +118,9 @@ def test_module_pages_are_restricted(company, tmp_path):
         assert callback.headers["x-frame-options"] == "DENY"
         assert callback.headers["cache-control"] == "no-store"
         assert callback.headers["referrer-policy"] == "no-referrer"
+        admin = client.get("/admin.html")
+        assert admin.status_code == 200
+        assert "frame-ancestors 'none'" in admin.headers["content-security-policy"]
         loader = client.get("/embed.js")
         assert loader.status_code == 200
         assert loader.headers["content-type"].startswith("application/javascript")

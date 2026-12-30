@@ -14,7 +14,7 @@
 
 2026-12-29 [README](../README.md#progress)에 1–4단계 진행 과정과 [현재 부족한 점·보안·운영상 한계](../README.md#limitations) 머메이드 도식 및 요약을 추가했다. 문서만 변경했고 코드·테스트·모델 평가는 재실행하지 않았다.
 
-**D1 회사 로그인과 D2 삽입형 질문 창을 구현했다.** [OIDC 코드 교환](../services/api/securenexus/identity/oidc.py), 최대 30분 세션, [계정 연결과 해제](../services/api/securenexus/identity/link.py), [위젯 로더](../apps/web/public/embed.js)를 추가했다. 다음은 D3 문서 올리기와 관리다. [설계](superpowers/specs/2026-12-23-embed-module-design.md) · [진행 상태](remaining-work.md#d-사내-포털용-설치-모듈)
+**D1–D3 회사 로그인, 질문 창, 문서 관리를 구현했다.** [OIDC 코드 교환](../services/api/securenexus/identity/oidc.py)과 [연결 관리](../services/api/securenexus/identity/link.py), [위젯 로더](../apps/web/public/embed.js), [문서 관리 화면](../apps/web/src/Admin.tsx)을 추가했다. 다음은 D4 확장 자료를 적재하고 검색을 측정하는 작업이다. [설계](superpowers/specs/2026-12-23-embed-module-design.md) · [진행 상태](remaining-work.md#d-사내-포털용-설치-모듈)
 
 기록상 청크 수는 기본 합성 50문서 55개, 혼합 70문서 670개(800/150)다. 2026-12-26에는 Docker가 꺼져 있어 DB에서 다시 세지 못했다.
 
@@ -59,7 +59,7 @@
 
 **답변 품질**은 [A2](live-evaluation.md#a2-답변-완전성-검증)에서 생성 단계의 `ans_09` 누락을 재현했다. 문장 발췌와 표 항목별 응답을 지시하고 인용 문서의 입력 위치를 함께 표시한다. 수정 후 기존 합성 20문항에서 필수 내용과 근거를 확인했다. 같은 질문으로 조정한 결과다. [B9 새 문항](final-validation.md)에서 인용만으로 판별할 수 없는 오류가 확인됐고 C3 사람 검토가 남아 있다.
 
-**다음은 [D3 문서 올리기와 관리](remaining-work.md#d-사내-포털용-설치-모듈)다.** Keycloak을 사용하는 실제 브라우저 흐름은 D6에서 확인한다. 직원과 부서 등록은 내부 DB에서 관리한다.
+**다음은 [D4 검색 자료 확장](remaining-work.md#d-사내-포털용-설치-모듈)이다.** Keycloak을 사용하는 브라우저 흐름은 D6에서 확인한다. 직원과 부서 등록은 내부 DB에서 관리한다.
 
 **다음 시연은 웹에서 API 연결됨과 FAKE를 확인하고 [세 역할 연결](demo.md#accounts) 후 [5분 대본](demo.md#script)에 따라 진행한다.** 시연 후 초기 시드를 재적재한다. 기능 문제 제보나 변경이 있을 때 해당 경로만 확인한다. `i02` 색상 답변 점검은 보류했다. [회귀 결과](final-validation.md#표의-행-이름과-값-회귀)의 유일한 종합 실패다. 정확한 코드의 문서만 전달해도 정답 색상이 검출되지 않는다. 추가 표 질문에서는 색상이 맞아도 원문 구절 검사를 통과하지 못한 사례가 있어 두 오류를 구분한다. 코드 없이 판만 지정하고 대상 계열을 전혀 읽을 수 없을 때는 다른 계열이 1위일 수 있다. `n02`에서는 다른 문서의 v2가 입력되어 모델이 직접 거부했다. 추가 문항과 [기존 C1–C3 검증](remaining-work.md)은 별도 요청 시 진행한다. [B1 두 문서](../datasets/business/README.md)는 정책으로 분류한다. 별도 섹션인 교육비 심사표는 B3 강제 확장에서도 누락됐다.
 
@@ -172,3 +172,4 @@
 | 2026-12-30 | Windows 환경 준비 완료 | [Docker 설치 절차](https://docs.docker.com/desktop/setup/install/windows-install/)에 따라 설치 파일의 SHA-256과 서명을 확인. 사용자 범위 Docker Desktop 4.103.0, WSL 2, 엔진 29.10.2, Compose 5.8.1, `pg_isready` 및 PostgreSQL 16.12 확인 | DB는 별도 검증 컨테이너. Keycloak 로그인과 포털은 D6에서 검증 |
 | 2026-12-30 | D1 완료 | [OIDC 검증](../tests/identity/test_oidc.py)·[HTTP/DB 테스트](../tests/api/test_embed.py) 및 기존 인증·API·스키마 회귀 62건 통과. 일반 세션 토큰 거부, 비공개 인증 값의 응답·감사 미포함, 연결 해제와 재연결 후 기존 세션 차단 확인 | 제공자 HTTP 응답은 테스트 가짜 응답 사용. 다음 D2 질문 창, Keycloak 검증은 D6 |
 | 2026-12-30 | D2 완료 | [로더](../apps/web/public/embed.js)·[질문 창](../apps/web/src/embed.tsx)·[모듈 서버](../services/api/securenexus/api/module_web.py). 인증·CSP·DB 테스트 41건 및 `npm --prefix apps/web run build:module` 통과. 390px Chromium에서 중복 삽입 방지, iframe 분리, 로그인 버튼 표시, Esc 후 포커스 복귀 확인 | 로그인 설정 API는 브라우저 점검에서 모의 응답 사용. 다음 D3 관리, 질문·인용·실제 SSO는 D6 브라우저에서 검증 |
+| 2026-12-30 | D3 완료 | [문서 API](../services/api/securenexus/api/documents.py)·[원본 보관과 재색인](../services/api/securenexus/ingestion/archive.py)·[관리 화면](../apps/web/src/Admin.tsx). 문서·기존 API·수집·스키마 검사 97건, 최종 문서·모듈 API 19건과 모듈 빌드 통과. 세 포맷, 업로드 제한, 개인정보 등급, 권한 보존, 원본 제거, 자동 재색인과 트랜잭션 취소 확인 | Keycloak에서 접속한 관리 화면 실사용은 D6에서 확인. 다음 D4 확장 자료 |

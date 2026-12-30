@@ -27,3 +27,20 @@
 .module-shell .question-title h1 { font-size: clamp(1.4rem, 4vw, 1.8rem); }
 .module-shell .panels { grid-template-columns: minmax(0, 1fr); }
 .module-shell .panel { overflow-wrap: anywhere; }
+.document-admin { width: min(1050px, 100%); margin: auto; padding: 0 clamp(14px, 4vw, 30px) 36px; }
+.document-admin h1 { font-size: 1.65rem; margin: 12px 0 18px; }
+.document-admin .panel { padding: 18px; margin-bottom: 16px; }
+.document-form { display: grid; gap: 10px; }
+.document-form p, .document-form h2 { margin: 0; }
+.document-form > label { display: grid; gap: 5px; max-width: 32rem; font-weight: 600; }
+.document-form input:not([type='checkbox']), .document-form select {
+  width: 100%; border: 1px solid #bccdc8; border-radius: 7px; padding: 8px; font: inherit; background: #fff;
+}
+.document-form > button { justify-self: start; }
+.document-groups { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 1px solid #d6e3df; border-radius: 7px; }
+.document-groups label { display: inline-flex; align-items: center; gap: 4px; }
+.document-table { overflow-x: auto; }
+.document-table table { border-collapse: collapse; width: 100%; text-align: left; }
+.document-table :is(th, td) { padding: 10px 8px; border-bottom: 1px solid #e3ebe8; }
+.document-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.document-list nav { margin-top: 12px; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadOidcConfig, signIn, type OidcConfig } from './oidc'
 import type { Mode } from './api'
 
@@ -32,16 +32,16 @@ export function LoginGate({ title, children }: Props) {
 
   useEffect(() => () => login.current?.abort(), [])
 
-  function expire() {
+  const expire = useCallback(() => {
     setSession(undefined)
     setMessage('세션이 끝났습니다. 회사 계정으로 다시 연결하세요.')
-  }
+  }, [])
 
   useEffect(() => {
     if (!session) return
     const timer = window.setTimeout(expire, session.expiresIn * 1000)
     return () => window.clearTimeout(timer)
-  }, [session])
+  }, [session, expire])
 
   async function connect() {
     if (!config || login.current) return

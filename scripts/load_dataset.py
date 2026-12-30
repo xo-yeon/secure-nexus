@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -14,8 +13,9 @@ from securenexus.audit.log import record_audit
 from securenexus.config import Settings, expected_embed_dim
 from securenexus.db import create_db_engine, session_scope, validate_embed_dimensions
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
+from securenexus.ingestion.archive import pending_document, restore_original, store_original
 from securenexus.ingestion.chunker import STRATEGIES, ChunkStrategy
-from securenexus.ingestion.pipeline import DocMeta, current_acl, ingest_document
+from securenexus.ingestion.pipeline import DocMeta, ingest_document
 from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification
 
@@ -79,6 +79,7 @@ def load_dataset(
     strategy: ChunkStrategy | None = None,
     max_chars: int = 800,
     overlap: int = 150,
+    archive_originals: bool = False,
 ) -> dict[str, int]:
     out_dir = Path(out_dir)
     validate_embed_dimensions(
@@ -134,6 +135,8 @@ def load_dataset(
                 meta=kw["meta"],
             ),
         )
+        if archive_originals:
+            store_original(session, d["id"], Path(d["file"]).name, raw)
         total_chunks += res.chunks
         promoted.update(res.reindex_ids)
 
@@ -168,22 +171,12 @@ def _restore_sources(
     for source in sources:
         tenant = source["tenant_id"]
         doc_id = source["id"]
-        row = session.execute(text("""
-            SELECT * FROM documents WHERE id=:id AND tenant_id=:tenant
-              AND deleted_at IS NULL AND duplicate_of IS NULL
-              AND classification <> 'restricted' AND embedding_fingerprint IS NULL
-        """), {"id": doc_id, "tenant": tenant}).mappings().one_or_none()
+        row = pending_document(session, doc_id, tenant)
         if row is None:
             continue
         data = (out_dir / source["file"]).read_bytes()
-        if hashlib.sha256(data).hexdigest() != row["content_hash"]:
-            raise ValueError(f"Original content hash mismatch for {doc_id}")
-        result = ingest_document(
-            session, doc_id=doc_id, tenant_id=tenant, title=row["title"],
-            classification=Classification(row["classification"]), acl=current_acl(session, doc_id),
-            source_type=row["source_type"], data=data, embedder=embedder, settings=settings,
-            meta=DocMeta(row["author"], row["updated_at"], row["family_id"], row["version"],
-                         row["category"], row["source_ref"]),
+        result = restore_original(
+            session, row, data, embedder, settings,
             strategy=strategy, max_chars=max_chars, overlap=overlap,
         )
         restored += 1

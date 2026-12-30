@@ -419,7 +419,7 @@ def test_session_identity_comes_from_authenticated_user(api_env):
     assert client.get("/v1/me").status_code == 401
     response = client.get("/v1/me", headers=api_env["dev1_headers"])
     assert response.status_code == 200
-    assert response.json() == {"user_id": "u_dev1", "tenant_id": "acme_games"}
+    assert response.json() == {"user_id": "u_dev1", "tenant_id": "acme_games", "roles": []}
     assert response.headers["cache-control"] == "no-store"
 
 

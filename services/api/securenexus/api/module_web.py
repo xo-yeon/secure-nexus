@@ -36,6 +36,10 @@ def serve_module(settings: Settings, directory: Path) -> APIRouter:
     def callback() -> FileResponse:
         return page("callback.html")
 
+    @router.get("/admin.html")
+    def admin() -> FileResponse:
+        return page("admin.html")
+
     @router.get("/embed.js")
     def loader() -> FileResponse:
         path = directory / "embed.js"

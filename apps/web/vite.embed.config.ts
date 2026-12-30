@@ -13,6 +13,8 @@ export default defineConfig({
   }],
   build: {
     outDir,
-    rolldownOptions: { input: { embed: resolve('embed.html'), callback: resolve('callback.html') } },
+    rolldownOptions: { input: {
+      embed: resolve('embed.html'), callback: resolve('callback.html'), admin: resolve('admin.html'),
+    } },
   },
 })

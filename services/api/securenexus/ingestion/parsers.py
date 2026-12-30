@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import io
 import re
+from typing import Literal
+from zipfile import BadZipFile, ZipFile
 
 import docx
 from docx.oxml.table import CT_Tbl
@@ -14,10 +16,17 @@ import pdfplumber
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*$")
 _MD_TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
 _DOCX_HEADING_RE = re.compile(r"^Heading\s+(\d+)$", re.IGNORECASE)
+DOCX_UNCOMPRESSED_LIMIT = 50 * 1024 * 1024
+PDF_PAGE_LIMIT = 200
+SourceType = Literal["md", "pdf", "docx"]
 
 
 class ParseError(Exception):
     """Raised when a source document cannot be parsed."""
+
+
+class UploadParseError(ParseError):
+    """A safe, user-facing reason code for a rejected upload."""
 
 
 @dataclass(frozen=True)
@@ -137,13 +146,18 @@ def parse_markdown(md: str) -> list[Section]:
     return sections
 
 
-def parse_pdf(data: bytes) -> list[Section]:
+def parse_pdf(data: bytes, *, upload: bool = False) -> list[Section]:
     if not data:
         raise ParseError("Empty PDF data")
 
     sections: list[Section] = []
     try:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
+            if upload:
+                if pdf.doc.encryption is not None:
+                    raise UploadParseError("invalid_file")
+                if len(pdf.pages) > PDF_PAGE_LIMIT:
+                    raise UploadParseError("pdf_too_many_pages")
             for page_num, page in enumerate(pdf.pages, start=1):
                 page_loc = f"p.{page_num}"
                 raw_tables = page.extract_tables() or []
@@ -242,4 +256,51 @@ def parse_docx(data: bytes) -> list[Section]:
             sections.extend(_format_table_rows(raw_rows, current_path(), table_idx))
 
     flush()
+    return sections
+
+
+def _check_word_package(data: bytes) -> None:
+    if not data.startswith(b"PK\x03\x04"):
+        raise UploadParseError("invalid_file")
+    with ZipFile(io.BytesIO(data)) as archive:
+        entries = archive.infolist()
+        if len(entries) > 2048 or sum(part.file_size for part in entries) > DOCX_UNCOMPRESSED_LIMIT:
+            raise UploadParseError("docx_too_large")
+        names = {part.filename for part in entries}
+        if (len(names) != len(entries) or not {"[Content_Types].xml", "word/document.xml"} <= names
+                or any(part.flag_bits & 1 or part.filename.lower().endswith("vbaproject.bin") for part in entries)):
+            raise UploadParseError("invalid_file")
+
+
+def _parse_document(source_type: SourceType, data: bytes, upload: bool) -> list[Section]:
+    if source_type == "pdf":
+        if upload and not data.startswith(b"%PDF-"):
+            raise UploadParseError("invalid_file")
+        return parse_pdf(data, upload=upload)
+    if source_type == "docx":
+        if upload:
+            _check_word_package(data)
+        return parse_docx(data)
+    if source_type == "md":
+        body = data.decode("utf-8-sig")
+        if upload and (re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", body) or body.startswith("%PDF-")):
+            raise UploadParseError("invalid_file")
+        return parse_markdown(body)
+    raise ValueError(f"Unsupported source_type: {source_type!r}")
+
+
+def parse_document(source_type: SourceType, data: bytes, *, upload: bool = False) -> list[Section]:
+    if not upload:
+        return _parse_document(source_type, data, upload)
+    try:
+        sections = _parse_document(source_type, data, upload)
+    except UploadParseError:
+        raise
+    except (ParseError, BadZipFile, ValueError, OSError, KeyError, RuntimeError) as exc:
+        raise UploadParseError("invalid_file") from exc
+
+    if not any(char.isalnum() for section in sections for char in section.text):
+        raise UploadParseError("no_text")
+    if any("\x00" in section.text or "\x00" in section.location for section in sections):
+        raise UploadParseError("invalid_file")
     return sections

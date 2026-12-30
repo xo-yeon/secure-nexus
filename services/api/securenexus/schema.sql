@@ -71,6 +71,13 @@ CREATE INDEX IF NOT EXISTS idx_documents_dedup
 CREATE INDEX IF NOT EXISTS idx_documents_duplicate_of
     ON documents (duplicate_of) WHERE duplicate_of IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS document_files (
+    document_id TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+    filename TEXT NOT NULL,
+    content BYTEA NOT NULL,
+    size_bytes INTEGER NOT NULL CHECK (size_bytes = octet_length(content))
+);
+
 CREATE TABLE IF NOT EXISTS document_acl (
     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
     principal_type TEXT NOT NULL CHECK (principal_type IN ('user', 'group')),

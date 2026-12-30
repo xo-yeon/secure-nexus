@@ -14,6 +14,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from securenexus.agent.graph import AgentDeps, build_graph
+from securenexus.api.documents import documents_router, group_allow_rules, require_doc_admin
 from securenexus.api.module_web import serve_module
 from securenexus.api.oidc import auth_router
 from securenexus.audit.log import record_audit, record_usage
@@ -21,7 +22,8 @@ from securenexus.config import Settings, get_settings
 from securenexus.db import get_engine, session_scope, validate_embed_dimensions
 from securenexus.embeddings.base import BgeM3Embedder, Embedder, HashEmbedder
 from securenexus.identity.auth import AuthError, Principal, resolve_principal
-from securenexus.ingestion.pipeline import delete_document, lock_tenant, update_document_acl
+from securenexus.ingestion.archive import reindex_archived_documents
+from securenexus.ingestion.pipeline import current_acl, delete_document, lock_tenant, update_document_acl
 from securenexus.policy.access import AclEntry
 from securenexus.llm.gateway import (
     Gateway,
@@ -91,6 +93,11 @@ class AclPatchRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     acl: list[AclEntryPayload]
+
+
+class GroupAclPatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    groups: list[str] = Field(max_length=128)
 
 
 def _extract_bearer_token(authorization: str | None) -> str:
@@ -170,16 +177,18 @@ def create_app(
         except AuthError as exc:
             raise HTTPException(status_code=401, detail="unauthorized") from exc
 
+    app.include_router(documents_router(cfg, eng, resolved_embedder, get_token, _authenticate))
+
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok", "demo_mode": cfg.demo_mode}
 
     @app.get("/v1/me")
-    def current_user(response: Response, token: str = Depends(get_token)) -> dict[str, str]:
+    def current_user(response: Response, token: str = Depends(get_token)) -> dict[str, Any]:
         with session_scope(eng) as session:
             principal = _authenticate(session, token)
             response.headers["Cache-Control"] = "no-store"
-            return {"user_id": principal.user_id, "tenant_id": principal.tenant_id}
+            return {"user_id": principal.user_id, "tenant_id": principal.tenant_id, "roles": sorted(principal.roles)}
 
     @app.post("/v1/search")
     def search_endpoint(
@@ -278,19 +287,28 @@ def create_app(
     @app.patch("/v1/documents/{doc_id}/acl")
     def patch_acl_endpoint(
         doc_id: str,
-        body: AclPatchRequest,
+        body: AclPatchRequest | GroupAclPatchRequest,
         token: str = Depends(get_token),
     ) -> dict[str, Any]:
         with session_scope(eng) as session:
-            principal = _authenticate(session, token)
-            if "doc_admin" not in principal.roles:
-                raise HTTPException(status_code=403, detail="forbidden")
+            principal = require_doc_admin(_authenticate(session, token))
 
-            acl = [AclEntry(e.principal_type, e.principal_id, e.effect) for e in body.acl]
+            if isinstance(body, GroupAclPatchRequest):
+                lock_tenant(session, principal.tenant_id)
+                if not session.scalar(text("""
+                    SELECT 1 FROM documents WHERE id=:id AND tenant_id=:tenant AND deleted_at IS NULL
+                """), {"id": doc_id, "tenant": principal.tenant_id}):
+                    raise HTTPException(404, "not found")
+                acl = group_allow_rules(session, principal.tenant_id, body.groups)
+                acl.extend(entry for entry in current_acl(session, doc_id)
+                           if entry.principal_type != "group" or entry.effect != "allow")
+            else:
+                acl = [AclEntry(e.principal_type, e.principal_id, e.effect) for e in body.acl]
             try:
                 pending = update_document_acl(session, doc_id, principal.tenant_id, acl)
             except LookupError:
                 raise HTTPException(status_code=404, detail="not found") from None
+            pending = reindex_archived_documents(session, principal.tenant_id, pending, resolved_embedder, cfg)
             record_audit(
                 session,
                 tenant_id=principal.tenant_id,
@@ -309,9 +327,7 @@ def create_app(
         token: str = Depends(get_token),
     ) -> dict[str, Any]:
         with session_scope(eng) as session:
-            principal = _authenticate(session, token)
-            if "doc_admin" not in principal.roles:
-                raise HTTPException(status_code=403, detail="forbidden")
+            principal = require_doc_admin(_authenticate(session, token))
 
             lock_tenant(session, principal.tenant_id)
             found = session.execute(
@@ -331,6 +347,7 @@ def create_app(
                 ).scalar_one()
             )
             pending = delete_document(session, doc_id)
+            pending = reindex_archived_documents(session, principal.tenant_id, pending, resolved_embedder, cfg)
             record_audit(
                 session,
                 tenant_id=principal.tenant_id,

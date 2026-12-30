@@ -35,7 +35,7 @@ def _validate_positive_dim(name: str, value: Any) -> int:
 
 def create_db_engine(database_url: str | None = None) -> Engine:
     url = database_url or get_settings().database_url
-    return create_engine(url, pool_pre_ping=True, future=True)
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True, future=True)
 
 
 @lru_cache(maxsize=4)

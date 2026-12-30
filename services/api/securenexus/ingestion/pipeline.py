@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 import hashlib
 import json
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -20,12 +20,7 @@ from securenexus.ingestion.chunker import (
     DocCategory,
     chunk_document,
 )
-from securenexus.ingestion.parsers import (
-    Section,
-    parse_docx,
-    parse_markdown,
-    parse_pdf,
-)
+from securenexus.ingestion.parsers import SourceType, parse_document
 from securenexus.ingestion.pii import scan_pii
 from securenexus.policy.access import AclEntry
 from securenexus.policy.classification import Classification, max_classification
@@ -54,16 +49,6 @@ class IngestResult:
     pii_counts: dict[str, int]
     needs_reindex: bool = False
     reindex_ids: tuple[str, ...] = ()
-
-
-def _parse_source(source_type: Literal["md", "pdf", "docx"], data: bytes) -> list[Section]:
-    if source_type == "md":
-        return parse_markdown(data.decode("utf-8"))
-    if source_type == "pdf":
-        return parse_pdf(data)
-    if source_type == "docx":
-        return parse_docx(data)
-    raise ValueError(f"Unsupported source_type: {source_type!r}")
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -350,7 +335,7 @@ def ingest_document(
     title: str,
     classification: Classification,
     acl: list[AclEntry],
-    source_type: Literal["md", "pdf", "docx"],
+    source_type: SourceType,
     data: bytes,
     meta: DocMeta,
     embedder: Embedder,
@@ -359,9 +344,10 @@ def ingest_document(
     strategy: ChunkStrategy | None = None,
     max_chars: int = 800,
     overlap: int = 150,
+    validate_upload: bool = False,
 ) -> IngestResult:
     # 1. Parse source into location-preserving sections.
-    sections = _parse_source(source_type, data)
+    sections = parse_document(source_type, data, upload=validate_upload)
     full_text = "\n".join(s.text for s in sections)
 
     # 2. Scan for PII patterns and upgrade classification if any detected.
@@ -566,4 +552,5 @@ def delete_document(session: Session, doc_id: str) -> list[str]:
         WHERE id=:id AND deleted_at IS NULL
     """), {"id": doc_id})
     _clear_search_data(session, doc_id)
+    session.execute(text("DELETE FROM document_files WHERE document_id=:id"), {"id": doc_id})
     return _promote(session, doc_id, tenant)
