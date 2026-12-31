@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime
 from math import isfinite
 from time import perf_counter
 from typing import Literal
@@ -22,9 +22,14 @@ from securenexus.policy.access import AclEntry, can_read
 from securenexus.policy.classification import Classification
 from securenexus.retrieval.rerank import Reranker
 from securenexus.retrieval.selective import SelectiveReranker
+from securenexus.retrieval.temporal import asked_day, fits, transition
 
 RRF_K = 60
 SUPERSEDED_PENALTY = 0.5
+# Evidence that says it was in effect at the asked time, or that it was not.
+# A quarter keeps even a two-leg match below any single-leg candidate that is not ruled out.
+IN_TIME_BOOST = 2.0
+OFF_TIME_PENALTY = 0.25
 SearchObserver = Callable[[Literal["search_start", "reauth_start", "reauth_done"]], None]
 
 
@@ -53,6 +58,8 @@ class SearchOptions:
     mmr_lambda: float | None = None
     exact: bool = False
     candidates: int = 20
+    # Opt out to compare against ranking that ignores when a value was in effect.
+    time_aware: bool = True
 
 
 def _allowed_docs_cte(*, for_context: bool = False, refresh_groups: bool = False) -> str:
@@ -539,9 +546,22 @@ def hybrid_search(
             rows_by_chunk[cid] = row
             scores.setdefault(cid, 0.0)
 
+    aware = hybrid and options.time_aware
+    day = asked_day(query, date.today()) if aware else None
+    states_both = transition(query) if aware else None
+
     def adjusted_score(cid: str, latest: bool) -> float:
         # Preserve unmodified single-leg baselines and retain raw scores for rechecks.
-        return scores[cid] * SUPERSEDED_PENALTY if hybrid and not latest else scores[cid]
+        score = scores[cid]
+        if hybrid and not latest:
+            score *= SUPERSEDED_PENALTY
+        body = rows_by_chunk[cid]["text"]
+        covered = fits(body, day) if day is not None else None
+        if covered is not None:
+            score *= IN_TIME_BOOST if covered else OFF_TIME_PENALTY
+        if states_both and not states_both(body):
+            score *= SUPERSEDED_PENALTY
+        return score
 
     fused = [
         _row_to_hit(row, adjusted_score(cid, row["is_latest"]))

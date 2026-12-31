@@ -1,0 +1,190 @@
+# 시점 질문. accept의 한 항목 [문서 ID, 필수 구절...]이 한 조각에 모두 있으면 맞다.
+# 홀수 번호는 개선에 쓰고 짝수 번호는 확인용이다.
+- id: T01
+  kind: 현재
+  user: u_dev1
+  query: 지금 선실 보관함 기본 칸은 몇 칸인가요?
+  accept:
+    - [ledger_current, "선실 보관함 기본 칸", "현재 라이브 값: 60칸"]
+- id: T02
+  kind: 현재
+  user: u_dev1
+  query: 현재 심해 주간 인장 상한은 몇 개인가요?
+  accept:
+    - [ledger_current, "심해 주간 인장 상한", "현재 라이브 값: 15개"]
+    - [ledger_values, "심해 주간 인장 상한 · ", "이후: 15개", "상태: 현재 적용 중"]
+    - [rewards, "난이도: 심해", "주간 상한: 15개"]
+- id: T03
+  kind: 현재
+  user: u_dev1
+  query: 지금 채팅은 최대 몇 글자까지 보낼 수 있나요?
+  accept:
+    - [ledger_current, "채팅 최대 글자 수", "현재 라이브 값: 60자"]
+    - [ledger_values, "채팅 최대 글자 수 · ", "이후: 60자", "상태: 현재 적용 중"]
+- id: T04
+  kind: 현재
+  user: u_dev1
+  query: 현재 심해 종지기의 최대 체력은 얼마인가요?
+  accept:
+    - [ledger_current, "심해 종지기 최대 체력", "현재 라이브 값: 71,280"]
+    - [ledger_values, "심해 종지기 최대 체력 · ", "이후: 71,280", "상태: 현재 적용 중"]
+- id: T05
+  kind: 현재
+  user: u_dev1
+  query: 지금 흰고래 선미기에 보장이 적용되나요?
+  accept:
+    - [ledger_current, "흰고래 선미기 보장", "현재 라이브 값: 보장 없음"]
+- id: T06
+  kind: 현재
+  user: u_dev1
+  query: 현재 운영 우편은 며칠 동안 보관되나요?
+  accept:
+    - [ledger_current, "운영 우편 보관 기간", "현재 라이브 값: 30일"]
+    - [ledger_values, "운영 우편 보관 기간 · ", "이후: 30일", "상태: 현재 적용 중"]
+- id: T07
+  kind: 현재
+  user: u_dev1
+  query: 지금 차단 목록에는 몇 명까지 넣을 수 있나요?
+  accept:
+    - [ledger_current, "차단 목록 최대", "현재 라이브 값: 50명"]
+    - [ledger_values, "차단 목록 최대 · ", "이후: 50명", "상태: 현재 적용 중"]
+- id: T08
+  kind: 현재
+  user: u_dev1
+  query: 현재 황동 갈매기 가격은 인장 몇 개인가요?
+  accept:
+    - [ledger_current, "황동 갈매기 가격", "현재 라이브 값: 15개"]
+    - [ledger_values, "황동 갈매기 가격 · ", "이후: 15개", "상태: 현재 적용 중"]
+- id: T09
+  kind: 현재
+  user: u_dev1
+  query: 현행 심해 수문 마감은 몇 틱인가요?
+  accept:
+    - [ledger_current, "심해 수문 마감", "현재 라이브 값: 420틱"]
+    - [ledger_values, "심해 수문 마감 · ", "이후: 420틱", "상태: 현재 적용 중"]
+- id: T10
+  kind: 현재
+  user: u_dev1
+  query: 지금 젖은 바닥의 고리 외곽선 두께는 얼마인가요?
+  accept:
+    - [ledger_current, "젖은 바닥 고리 외곽선", "현재 라이브 값: 1px"]
+- id: T11
+  kind: 현재
+  user: u_dev1
+  query: 현재 구조 후 면역 시간은 몇 초인가요?
+  accept:
+    - [ledger_current, "구조 후 면역 시간", "현재 라이브 값: 2초"]
+    - [ledger_values, "구조 후 면역 시간 · ", "이후: 2초", "상태: 현재 적용 중"]
+- id: T12
+  kind: 현재
+  user: u_dev1
+  query: 지금 일반 주간 인장 상한은 몇 개인가요?
+  accept:
+    - [ledger_current, "일반 주간 인장 상한", "현재 라이브 값: 12개"]
+    - [ledger_values, "일반 주간 인장 상한 · ", "이후: 12개", "상태: 현재 적용 중"]
+    - [rewards, "난이도: 일반", "주간 상한: 12개"]
+- id: T13
+  kind: 과거 시점
+  user: u_dev1
+  query: 2026년 11월 1일 당시 일반 주간 인장 상한은 몇 개였나요?
+  accept:
+    - [ledger_values, "일반 주간 인장 상한 · 2026-10-14"]
+- id: T14
+  kind: 과거 시점
+  user: u_dev1
+  query: 2026년 12월 1일 당시 심해 주간 인장 상한은 몇 개였나요?
+  accept:
+    - [ledger_values, "심해 주간 인장 상한 · 2026-11-30"]
+- id: T15
+  kind: 과거 시점
+  user: u_dev1
+  query: 9월 20일 당시 큰 물결 회피 판정 폭은 몇 틱이었나요?
+  accept:
+    - [ledger_values, "큰 물결 회피 판정 폭 · 2026-09-08"]
+- id: T16
+  kind: 과거 시점
+  user: u_dev1
+  query: 10월 20일 기준 일반 처치당 등유 인장은 몇 개였나요?
+  accept:
+    - [ledger_values, "일반 처치당 등유 인장 · 2026-10-14"]
+- id: T17
+  kind: 과거 시점
+  user: u_dev1
+  query: 11월 1일 당시 선단 최대 인원은 몇 명이었나요?
+  accept:
+    - [ledger_values, "선단 최대 인원 · 2026-09-08"]
+- id: T18
+  kind: 과거 시점
+  user: u_dev1
+  query: 12월 1일 당시 심해 구조 횟수는 몇 회였나요?
+  accept:
+    - [ledger_values, "심해 구조 횟수 · 2026-11-30"]
+- id: T19
+  kind: 과거 시점
+  user: u_dev1
+  query: 12월 20일 당시 채팅 최대 글자 수는 몇 자였나요?
+  accept:
+    - [ledger_values, "채팅 최대 글자 수 · 2026-09-08"]
+- id: T20
+  kind: 과거 시점
+  user: u_dev1
+  query: 10월 1일 시점의 귀항 연등 보유 상한은 몇 개였나요?
+  accept:
+    - [ledger_values, "귀항 연등 보유 상한 · 2026-09-08"]
+- id: T21
+  kind: 변경 시점
+  user: u_dev1
+  query: 심해 주간 인장 상한은 언제 20개에서 15개로 바뀌었나요?
+  accept:
+    - [chg_083a, "20개 → 15개"]
+    - [ledger_values, "이전: 20개", "이후: 15개"]
+- id: T22
+  kind: 변경 시점
+  user: u_dev1
+  query: 큰 물결 회피 판정을 12틱에서 18틱으로 바꾼 이유는 무엇인가요?
+  accept:
+    - [chg_081, "12틱 → 18틱"]
+- id: T23
+  kind: 변경 시점
+  user: u_dev1
+  query: 일반 주간 인장 상한이 9개에서 12개로 늘어난 것은 어느 버전인가요?
+  accept:
+    - [chg_082, "9개 → 12개"]
+    - [ledger_values, "이전: 9개", "이후: 12개"]
+    - [patch_082, "9개에서 12개"]
+- id: T24
+  kind: 변경 시점
+  user: u_dev1
+  query: 심해 수문 마감을 480틱에서 420틱으로 줄인 날짜는 언제인가요?
+  accept:
+    - [chg_083b, "480틱 → 420틱"]
+    - [ledger_values, "이전: 480틱", "이후: 420틱"]
+- id: T25
+  kind: 변경 시점
+  user: u_dev1
+  query: 구조 후 면역을 1초에서 2초로 늘린 근거는 무엇인가요?
+  accept:
+    - [chg_083, "1초 → 2초"]
+- id: T26
+  kind: 변경 시점
+  user: u_dev1
+  query: 일반 종지기 체력이 54,000에서 48,600으로 바뀐 것은 언제인가요?
+  accept:
+    - [chg_081, "54,000 → 48,600"]
+    - [ledger_values, "이전: 54,000", "이후: 48,600"]
+- id: T27
+  kind: 예정
+  user: u_dev1
+  query: 다음 패치에서 예정된 고리 외곽선 두께는 얼마인가요?
+  accept:
+    - [ledger_current, "젖은 바닥 고리 외곽선", "2px"]
+    - [ledger_values, "젖은 바닥 고리 외곽선", "이후: 2px"]
+- id: T28
+  kind: 예정
+  user: u_dev1
+  query: 0.9.0에서 예정된 선실 보관함 기본 칸은 몇 칸인가요?
+  accept:
+    - [ledger_current, "선실 보관함 기본 칸", "80칸"]
+    - [ledger_values, "선실 보관함 기본 칸", "이후: 80칸"]
+    - [chg_090dev, "60칸 → 80칸"]
+    - [min_ui_1222, "60칸에서 80칸"]

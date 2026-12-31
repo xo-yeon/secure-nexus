@@ -42,7 +42,7 @@ PARAMS = {
     "leash": ("녹슨 잠수부 귀환 반경", "30m"),
     "rivet_cap": ("녹슨 리벳 일일 상한", "500개"),
 }
-DEV_ONLY = {"guard", "perfect", "summon", "leash", "rivet_cap", "storage"}
+DEV_ONLY = {"guard", "perfect", "summon", "leash", "rivet_cap"}
 
 # version: (file id, title, applied date, state, author, approver, summary)
 RELEASES = {
@@ -326,25 +326,36 @@ def change_documents(table, doc):
 
 def ledger_documents(table, doc):
     lines = timelines()
-    blocks = ["## 읽는 법\n항목별로 값이 바뀐 순서를 적는다. 어느 날짜의 값은 그 날짜 이전의 마지막 '라이브' 행을 읽는다. '예정'과 '개발' 행은 이용자에게 적용되지 않은 값이다."]
+    blocks = ["## 읽는 법\n항목별로 값이 바뀐 순서를 적는다. 어느 날짜의 값은 적용 기간이 그 날짜를 포함하는 행을 읽는다. 상태가 '예정' 또는 '개발 중'인 행은 이용자에게 적용되지 않은 값이다."]
     current_rows = []
     for key, (label, initial) in PARAMS.items():
-        rows = [["2026-09-08" if key not in DEV_ONLY else "초안", "0.8.0" if key not in DEV_ONLY else "0.9.0 초안", "-", initial, "출시값" if key not in DEV_ONLY else "초안값", "-", "라이브" if key not in DEV_ONLY else "개발"]]
+        dev = key in DEV_ONLY
+        rows = [["초안" if dev else "2026-09-08", "0.9.0 초안" if dev else "0.8.0", "-", initial, "초안값" if dev else "출시값", "-", "개발" if dev else "라이브"]]
         rows += [[day, version, before, after, cid, owner, state] for day, version, before, after, cid, owner, state in lines[key]]
-        blocks.append(f"## {label}\n\n" + table(["날짜", "버전", "이전", "이후", "변경 번호", "담당", "구분"], [[label + " · " + str(r[0]), *r[1:]] for r in rows]))
+        live_days = [r[0] for r in rows if r[6] == "라이브"]
+        cells = []
+        for row in rows:
+            if row[6] == "라이브":
+                later = [d for d in live_days if d > row[0]]
+                end = (date.fromisoformat(later[0]) - timedelta(days=1)).isoformat() if later else "현재"
+                period, status = f"{row[0]} ~ {end}", "지난 값" if later else "현재 적용 중"
+            else:
+                period, status = "라이브 미적용", "예정" if row[6] == "예정" else "개발 중"
+            cells.append([f"{label} · {row[0]}", row[1], row[2], row[3], period, status, row[4], row[5]])
+        blocks.append(f"## {label}\n\n" + table(["날짜", "버전", "이전", "이후", "적용 기간", "상태", "변경 번호", "담당"], cells))
         live = [r for r in lines[key] if r[6] == "라이브"]
         planned = [r for r in lines[key] if r[6] != "라이브"]
         if key in DEV_ONLY:
-            now = "60칸" if key == "storage" else "라이브에 없음"
+            now = "라이브에 없음"
         else:
             now = live[-1][3] if live else initial
-        current_rows.append([label, now, live[-1][0] if live else "-", live[-1][4] if live else "-",
+        current_rows.append([label, now, f"{live[-1][0] if live else '2026-09-08'} ~ 현재" if key not in DEV_ONLY else "-", live[-1][4] if live else "-",
                              f"{planned[-1][3]} ({planned[-1][1]}, {planned[-1][4]})" if planned else "-"])
     return {
         "ledger_values.md": doc("수치 변경 원장", "Acme Games 원정개발실 · 2026.12.31 갱신 · 2026년 9월 8일 출시부터", *blocks),
         "ledger_current.md": doc("현재 라이브 적용값 대장", "Acme Games 원정개발실 · 2026.12.31 18:00 기준 · 라이브 버전 0.8.3b + 서버 설정",
                                  "## 기준\n이 대장의 '현재 라이브 값'은 2026년 12월 31일에 이용자에게 적용 중인 값이다. 기획서에 적힌 값이 다르면 '예정 또는 개발 중 값' 칸을 확인한다. 0.8.4는 2027년 1월 7일 배포 예정이다.",
-                                 "## 대장\n\n" + table(["항목", "현재 라이브 값", "마지막 라이브 변경일", "변경 번호", "예정 또는 개발 중 값"], current_rows)),
+                                 "## 대장\n\n" + table(["항목", "현재 라이브 값", "적용 기간", "변경 번호", "예정 또는 개발 중 값"], current_rows)),
     }
 
 

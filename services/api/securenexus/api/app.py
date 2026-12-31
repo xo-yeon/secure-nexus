@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 import re
 from time import perf_counter
@@ -34,6 +34,7 @@ from securenexus.llm.gateway import (
 )
 from securenexus.retrieval.selective import SelectiveReranker
 from securenexus.retrieval.search import SearchObserver, SearchOptions, hybrid_search
+from securenexus.retrieval.temporal import asked_day, transition
 
 _DOC_BLOCK_RE = re.compile(r'<doc id="([^"]+)" location="([^"]*)">\n(.*?)\n</doc>', re.DOTALL)
 
@@ -50,16 +51,21 @@ class _DemoFakeLLM:
         codes = {word for word in terms if "_" in word}
         answer = "INSUFFICIENT"
         best_overlap = 0
+        # Search already ordered evidence by when it applied; word counts must not undo that.
+        timed = asked_day(question, date.today()) is not None or transition(question) is not None
         for doc_id, location, snippet in _DOC_BLOCK_RE.findall(context):
             words = set(re.findall(r"[a-z0-9_가-힣]{2,}", f"{location} {snippet}".lower()))
             # Explicit reference codes must be present, even when generic keywords match.
-            overlap = len(terms & words)
+            # Korean particles stay attached to question words, so match those by prefix.
+            overlap = sum(any(term.startswith(word) for word in words) for term in terms) if timed else len(terms & words)
             if not codes.issubset(words) or (not codes and overlap < 2):
                 continue
             if overlap > best_overlap:
                 excerpt = snippet.strip()[:180].replace("\n", " ")
                 answer = f"{excerpt} [doc:{doc_id}]"
                 best_overlap = overlap
+                if timed:
+                    break
         return LLMResult(
             text=answer,
             input_tokens=max(1, len(system.split()) + len(user.split())),
