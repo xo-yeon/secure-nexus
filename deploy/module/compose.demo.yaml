@@ -66,7 +66,7 @@ services:
     command: [python, -m, scripts.embed_demo]
     volumes:
       - ../../scripts:/app/scripts:ro
-      - ../../datasets/synthetic:/app/datasets/synthetic:ro
+      - ../../datasets/game:/app/datasets/game:ro
       - ../../datasets/__init__.py:/app/datasets/__init__.py:ro
     depends_on:
       db:

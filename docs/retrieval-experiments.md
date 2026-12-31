@@ -818,3 +818,7 @@ python -m evals.run_retrieval --data datasets/mixed-expanded --embedder hash --s
 python -m evals.benchmark_diversity --data datasets/mixed-expanded --embedder hash --public-split test --repeats 3 --report reports/d4-scans.json
 python -m evals.run_security --data datasets/mixed-expanded --llm fake --embedder hash --experiments reports/d4-experiments.jsonl --report reports/d4-security.json
 ```
+
+## 게임사 사내 문서 청크 비교
+
+[자료·구분선 예시·12문항 실측](../datasets/game/README.md)에서 게임사 단일 테넌트의 7개 분할 설정과 문항별 근거 충족 여부를 확인할 수 있다.

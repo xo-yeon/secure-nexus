@@ -1,0 +1,160 @@
+{
+  "tenants": [
+    "acme_games"
+  ],
+  "users": [
+    {
+      "id": "u_dev1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_dev2",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_dev3",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_dev4",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_dev5",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_des1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_des2",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_des3",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_hr1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_hr2",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_exec1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_audit1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_admin1",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "u_qa1",
+      "tenant_id": "acme_games"
+    }
+  ],
+  "groups": [
+    {
+      "id": "dev",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "design",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "hr",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "qa",
+      "tenant_id": "acme_games"
+    },
+    {
+      "id": "proj_alpha",
+      "tenant_id": "acme_games"
+    }
+  ],
+  "memberships": [
+    {
+      "user_id": "u_dev1",
+      "group_id": "dev"
+    },
+    {
+      "user_id": "u_dev2",
+      "group_id": "dev"
+    },
+    {
+      "user_id": "u_dev3",
+      "group_id": "dev"
+    },
+    {
+      "user_id": "u_dev4",
+      "group_id": "dev"
+    },
+    {
+      "user_id": "u_dev5",
+      "group_id": "dev"
+    },
+    {
+      "user_id": "u_des1",
+      "group_id": "design"
+    },
+    {
+      "user_id": "u_des2",
+      "group_id": "design"
+    },
+    {
+      "user_id": "u_des3",
+      "group_id": "design"
+    },
+    {
+      "user_id": "u_hr1",
+      "group_id": "hr"
+    },
+    {
+      "user_id": "u_hr2",
+      "group_id": "hr"
+    },
+    {
+      "user_id": "u_qa1",
+      "group_id": "qa"
+    },
+    {
+      "user_id": "u_dev1",
+      "group_id": "proj_alpha"
+    },
+    {
+      "user_id": "u_dev2",
+      "group_id": "proj_alpha"
+    },
+    {
+      "user_id": "u_des1",
+      "group_id": "proj_alpha"
+    }
+  ],
+  "roles": [
+    {
+      "user_id": "u_exec1",
+      "tenant_id": "acme_games",
+      "role": "exec"
+    },
+    {
+      "user_id": "u_audit1",
+      "tenant_id": "acme_games",
+      "role": "auditor"
+    },
+    {
+      "user_id": "u_admin1",
+      "tenant_id": "acme_games",
+      "role": "doc_admin"
+    }
+  ]
+}

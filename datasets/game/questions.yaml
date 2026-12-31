@@ -1,0 +1,77 @@
+# 근거 한 줄은 [문서 ID, 원문 위치의 끝 경로, 같은 청크 안에 필요한 구절...] 순서다.
+- id: G01
+  kind: 핸드북
+  user: u_dev1
+  query: 첫 원정을 끝내면 관찰 메모를 어디에 남기나요?
+  evidence:
+    - [handbook, "첫날에는 누구와 플레이하나요?", 관찰 메모 한 장을 항구 게시판에]
+- id: G02
+  kind: 기획
+  user: u_dev1
+  query: 종지기의 체력이 얼마 남으면 흰 고리 패턴이 시작되고 언제 피해야 하나요?
+  evidence:
+    - [gdd_boss_x, 페이즈 전환, 체력 30% 이하, 두 번째 고리가 사라지는 순간]
+- id: G03
+  kind: 표
+  user: u_dev1
+  query: 심해 난이도를 깨면 인장을 몇 개 받고 상자는 어디에서 찾나요?
+  evidence:
+    - [rewards, 처치 정산 > 표1, "난이도: 심해", "처치당 등유 인장: 5개", 선장 우편함]
+- id: G04
+  kind: 표
+  user: u_dev1
+  query: 일반 조수탑을 반복해서 돌면 한 주에 인장을 얼마나 쌓을 수 있나요?
+  evidence:
+    - [rewards, 처치 정산 > 표1, "난이도: 일반", "주간 상한: 12개"]
+- id: G05
+  kind: 관찰 기록
+  user: u_dev1
+  query: 무음 플레이에서 너무 일찍 회피한 조는 몇 조였고 바닥은 어땠나요?
+  evidence:
+    - [playtest, 관찰 결과, 네 조가 첫 번째 고리에서 굴렀다, 바닥이 젖은 구간]
+- id: G06
+  kind: 버전
+  user: u_dev1
+  query: 운영 서버 배포 매뉴얼 v1에서 전체 채널 전환 뒤 관찰 시간은 얼마였나요?
+  evidence:
+    - [manual_deploy_v1, 수동 전환, 20분 동안]
+- id: G07
+  kind: 절차
+  user: u_dev1
+  query: 운영 서버 배포 매뉴얼 v2에서 카나리를 얼마나 열고 어떤 실패율이면 되돌리나요?
+  evidence:
+    - [manual_deploy_v2, 자동 배포 승인 절차, 카나리 채널 10%, 15분간 관찰]
+    - [manual_deploy_v2, 중단 기준, 2분 연속 1.5%를 넘으면 자동 롤백]
+- id: G08
+  kind: 회고
+  user: u_dev1
+  query: 빈자리 표시를 보고도 입장하지 못한 원인은 뭐였나요?
+  evidence:
+    - [incident, 원인, 폐쇄된 이전 채널의 좌석까지 합산]
+- id: G09
+  kind: 문서 연결
+  user: u_dev1
+  query: 조수탑 심해 상자가 안 보이면 어디부터 확인하고 상담원이 직접 인장을 주려면 누가 확인해야 하나요?
+  evidence:
+    - [rewards, 처치 정산 > 표1, "난이도: 심해", 선장 우편함]
+    - [support, 상담 답변 승인본, 경제팀의 중복 수령 확인]
+- id: G10
+  kind: 문서 연결
+  user: u_dev1
+  query: 종지기 기획상 회피 타이밍은 언제이고 무음 테스트 뒤 무엇을 바꾸기로 했나요?
+  evidence:
+    - [gdd_boss_x, 페이즈 전환, 두 번째 고리가 사라지는 순간]
+    - [playtest, 결정과 재검 조건, 고리의 외곽선을 짙게]
+- id: G11
+  kind: 정책
+  user: u_hr1
+  query: HR_SAL_2027의 기본급 인상 목표와 확정 전에 합의하는 주체를 알려주세요.
+  evidence:
+    - [hr_salary_2027, p.1, 평균 5.5%]
+    - [hr_salary_2027, p.2, 인사팀장과 경영진]
+- id: G12
+  kind: 장문 교대 기록
+  user: u_dev1
+  query: 야간에 보상 수령을 확인하지 못하고 넘긴 문의에는 어떤 표식을 붙이고 아침 몇 시까지 확인하나요?
+  evidence:
+    - [support, 야간 교대 사례 기록, 청색 부표, 오전 10시]

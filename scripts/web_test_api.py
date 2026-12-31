@@ -2,8 +2,6 @@
 
 import argparse
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from threading import Lock
 from typing import Literal
 from uuid import uuid4
@@ -12,7 +10,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from sqlalchemy.engine import make_url
 
-from datasets.synthetic.generate import DEFAULT_SEED, generate
+from datasets.game import CORPUS_DIR, CORPUS_REVISION
 from evals.run_security import _create_isolated_db, _drop_isolated_db
 from scripts.load_dataset import load_dataset
 from securenexus.api.app import _default_embedder, _extract_bearer_token, create_app
@@ -47,49 +45,46 @@ def main() -> None:
     reset_lock = Lock()
     try:
         config = settings.model_copy(update={"database_url": url})
-        with TemporaryDirectory() as directory:
-            data = Path(directory) / "synthetic"
-            generate(data, seed=DEFAULT_SEED)
-            with session_scope(engine) as session:
-                load_dataset(session, data, embedder, config)
-            api = create_app(settings=config, engine=engine, embedder=embedder)
-            server = FastAPI(openapi_url=None)
+        with session_scope(engine) as session:
+            load_dataset(session, CORPUS_DIR, embedder, config)
+        api = create_app(settings=config, engine=engine, embedder=embedder)
+        server = FastAPI(openapi_url=None)
 
-            def get_token(authorization: str | None = Header(default=None)) -> str:
-                return _extract_bearer_token(authorization)
+        def get_token(authorization: str | None = Header(default=None)) -> str:
+            return _extract_bearer_token(authorization)
 
-            @server.get("/v1/demo")
-            def demo_info() -> dict[str, int | str]:
-                return {"instance": instance, "seed": DEFAULT_SEED}
+        @server.get("/v1/demo")
+        def demo_info() -> dict[str, int | str]:
+            return {"instance": instance, "seed": CORPUS_REVISION}
 
-            @server.post(f"/v1/demo/{instance}/token/{{account_id}}")
-            def demo_token(
-                account_id: Literal["u_dev1", "u_hr1", "u_admin1", "u_audit1"],
-                response: Response,
-            ) -> dict[str, str]:
-                response.headers["Cache-Control"] = "no-store"
-                return {
-                    "token": issue_dev_token(account_id, "acme_games", config.jwt_secret),
-                    "user_id": account_id,
-                    "tenant_id": "acme_games",
-                }
+        @server.post(f"/v1/demo/{instance}/token/{{account_id}}")
+        def demo_token(
+            account_id: Literal["u_dev1", "u_hr1", "u_admin1", "u_audit1"],
+            response: Response,
+        ) -> dict[str, str]:
+            response.headers["Cache-Control"] = "no-store"
+            return {
+                "token": issue_dev_token(account_id, "acme_games", config.jwt_secret),
+                "user_id": account_id,
+                "tenant_id": "acme_games",
+            }
 
-            @server.post(f"/v1/demo/{instance}/reset")
-            def reset_demo(token: str = Depends(get_token)) -> dict[str, int | str]:
-                with reset_lock, session_scope(engine) as session:
-                    try:
-                        principal = resolve_principal(session, token, config)
-                    except AuthError as exc:
-                        raise HTTPException(status_code=401, detail="unauthorized") from exc
-                    if "doc_admin" not in principal.roles:
-                        raise HTTPException(status_code=403, detail="forbidden")
-                    stats = load_dataset(session, data, embedder, config)
-                    return {"status": "reset", "seed": DEFAULT_SEED, "documents": stats["documents"]}
+        @server.post(f"/v1/demo/{instance}/reset")
+        def reset_demo(token: str = Depends(get_token)) -> dict[str, int | str]:
+            with reset_lock, session_scope(engine) as session:
+                try:
+                    principal = resolve_principal(session, token, config)
+                except AuthError as exc:
+                    raise HTTPException(status_code=401, detail="unauthorized") from exc
+                if "doc_admin" not in principal.roles:
+                    raise HTTPException(status_code=403, detail="forbidden")
+                stats = load_dataset(session, CORPUS_DIR, embedder, config)
+                return {"status": "reset", "seed": CORPUS_REVISION, "documents": stats["documents"]}
 
-            # A stale tab cannot apply its changes to a restarted or ordinary API.
-            server.mount(f"/v1/demo/{instance}", api)
-            server.mount("/", api)
-            uvicorn.run(server, host="127.0.0.1", port=18154, access_log=False)
+        # A stale tab cannot apply its changes to a restarted or ordinary API.
+        server.mount(f"/v1/demo/{instance}", api)
+        server.mount("/", api)
+        uvicorn.run(server, host="127.0.0.1", port=18154, access_log=False)
     finally:
         _drop_isolated_db(admin, engine, name)
 

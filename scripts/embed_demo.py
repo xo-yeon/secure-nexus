@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from sqlalchemy import make_url, text
 
-from datasets.synthetic.generate import generate
+from datasets.game import CORPUS_DIR
 from scripts.load_dataset import load_dataset
 from securenexus.config import Settings
 from securenexus.db import create_db_engine, init_schema, session_scope
@@ -52,10 +50,7 @@ def seed_demo(settings: Settings, *, reset: bool = False) -> None:
                 session.execute(text("DELETE FROM audit_events WHERE tenant_id=ANY(:ids)"), params)
                 session.execute(text("DELETE FROM usage_events WHERE tenant_id=ANY(:ids)"), params)
                 session.execute(text("DELETE FROM tenants WHERE id=ANY(:ids)"), params)
-            with TemporaryDirectory() as temp:
-                directory = Path(temp)
-                generate(directory)
-                result = load_dataset(session, directory, embedder, settings, archive_originals=True)
+            result = load_dataset(session, CORPUS_DIR, embedder, settings, archive_originals=True)
             for subject, user in DEMO_LINKS.items():
                 link_identity(session, settings, subject, user)
         print(f"Loaded {result['documents']} synthetic documents, {result['chunks_written']} chunks and {len(DEMO_LINKS)} identity links.")

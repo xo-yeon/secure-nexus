@@ -30,7 +30,7 @@ docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-ti
 
 ## 웹 데모 빠른 시작
 
-Docker Compose, Python 3.12, Node.js 24와 npm을 준비합니다. 저장소 루트에서 실행하세요. 기본 **FAKE** 모드는 실제 FastAPI와 PostgreSQL에 합성 문서 50개를 적재하고 임베딩과 답변 생성을 모의 처리합니다. GPU와 외부 API 키가 필요 없습니다.
+Docker Compose, Python 3.12, Node.js 24와 npm을 준비합니다. 저장소 루트에서 실행하세요. 기본 **FAKE** 모드는 실제 FastAPI와 PostgreSQL에 [Acme Games 사내 문서 9개](datasets/game/README.md)를 적재하고 임베딩과 답변 생성을 모의 처리합니다. GPU와 외부 API 키가 필요 없습니다.
 
 **터미널 1**에서 처음 한 번 의존성을 설치합니다.
 

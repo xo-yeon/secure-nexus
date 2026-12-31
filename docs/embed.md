@@ -4,7 +4,7 @@
 
 ## Acme Games 로컬 시연
 
-Docker Desktop을 설치하고 실행하세요. Windows에서는 WSL 2를 사용합니다. 저장소 루트에서 다음 명령을 실행한 뒤 `doctor`의 모든 항목이 `OK`인지 확인합니다. 시연은 합성 문서 50개와 모의 AI를 사용합니다. [Docker Desktop 설치](https://docs.docker.com/desktop/setup/install/windows-install/)
+Docker Desktop을 설치하고 실행하세요. Windows에서는 WSL 2를 사용합니다. 저장소 루트에서 다음 명령을 실행한 뒤 `doctor`의 모든 항목이 `OK`인지 확인합니다. 시연은 [Acme Games 사내 문서 9개](../datasets/game/README.md)와 모의 AI를 사용합니다. [Docker Desktop 설치](https://docs.docker.com/desktop/setup/install/windows-install/)
 
 ```sh
 docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-timeout 180
