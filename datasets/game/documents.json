@@ -38,7 +38,7 @@
   },
   {
     "id": "gdd_boss_x",
-    "title": "보스 X 전투 기획서",
+    "title": "조수탑 원정 · 보스 X 전투 기획서",
     "tenant_id": "acme_games",
     "classification": "confidential",
     "file": "files/gdd_boss_x.md",
@@ -62,9 +62,9 @@
     ],
     "meta": {
       "author": "u_des1",
-      "updated_at": "2026-12-15T09:00:00+09:00",
+      "updated_at": "2026-12-21T16:00:00+09:00",
       "family_id": "fam_gdd_boss_x",
-      "version": 1,
+      "version": 2,
       "category": "general"
     }
   },

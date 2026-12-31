@@ -32,6 +32,8 @@ docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-ti
 
 Docker Compose, Python 3.12, Node.js 24와 npm을 준비합니다. 저장소 루트에서 실행하세요. 기본 **FAKE** 모드는 실제 FastAPI와 PostgreSQL에 [Acme Games 사내 문서 9개](datasets/game/README.md)를 적재하고 임베딩과 답변 생성을 모의 처리합니다. GPU와 외부 API 키가 필요 없습니다.
 
+[조수탑 원정 기획서 PDF 24쪽](output/pdf/tide-tower-gdd.pdf)에서 두 대원의 수문 동선과 보스 전투, 귀항 보상을 볼 수 있습니다. 개발자로 `보스 X 전투 기획서 QUEST_BOSS_7701`을 검색해 PDF 10쪽의 회피 판정과 [색인한 원문](datasets/game/files/gdd_boss_x.md)을 대조해 보세요.
+
 **터미널 1**에서 처음 한 번 의존성을 설치합니다.
 
 ```bash
