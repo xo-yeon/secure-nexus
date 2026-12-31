@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-31 제출 양식을 작성하고 점검했다. 공개 저장소의 README에 소개와 실행 방법이 있고, 이력에서 `.env`·키 파일과 알려진 형식의 API 키는 발견되지 않았다. 외부에서 열 수 있는 배포 링크는 아직 없다. 다음 행동은 2027-01-02(토)까지의 목표를 사용자가 확정하는 것이며, 제안은 FAKE 데모 배포다.
+
 2026-12-31 [게임사 문서 및 검색 실험](../datasets/game/README.md) 완료. 웹과 신규 포털 시드에 Acme Games 1개사 9문서를 연결했고, Mac의 웹(5173)에서 FAKE API·자료 버전 20261231을 확인했다. 아래 과거 실측은 당시 자료 기준이다. 다음 행동은 G10의 기획·QA 연결 검색과 G12의 교대 시각별 분할을 비교한 뒤 별도 문항으로 실제 모델의 답변·인용을 채점하는 것이다.
 
 2026-12-30 격리 시연 서버([web_test_api.py](../scripts/web_test_api.py))에 로컬 데모 전용 토큰 발급 경로(`POST /v1/demo/{instance}/token/{account_id}`, `Cache-Control: no-store`)를 추가하고, 웹 UI([main.tsx](../apps/web/src/main.tsx)·[Demo.tsx](../apps/web/src/Demo.tsx))에서 수동 토큰 입력 없이 바로 진입하는 **`토큰 없이 바로 진입`** 및 **`토큰 없이 데모 역할 바로 연결`** 버튼을 추가했다. 핵심 API([app.py](../services/api/securenexus/api/app.py)) 인증은 무변경이며, 비데모 API에서는 해당 버튼이 표시되지 않는다. 웹 `build`·`build:module`, `tests/api/test_app.py` 15건, Chrome Playwright 17건, Orca 브라우저 원클릭 진입을 확인했다.
@@ -203,3 +205,4 @@
 | 2026-12-31 | 공공기관 게임 문서 자료 재구성 — 진행 중(방향 선택 대기) | 현재 자료와 문서 ID 의존 코드(웹 시연·테스트) 확인. [KOCCA 내부규정 목록](https://www.kocca.kr/kocca/subPage.do?menuNo=204790)에 PDF 약 85건 공개 확인, 내규의 공공누리 유형은 미확인. 게임물관리위원회 누리집은 방화벽 차단으로 미확인 | 자료·코드 변경 없음. 사용자의 방향 선택 후 설계서 작성 |
 
 | 2026-12-31 | 게임사 단일 자료와 청크 평가 기준선 완료 | [원본·출처·근거 레이블](../datasets/game/README.md), [평가기](../evals/benchmark_game.py). 격리 PostgreSQL hash 7설정 × 12문항, 기본 29청크·근거 충족 10/12. Chrome FAKE 21/21 통과. 데이터·데모 설정 pytest 23통과·2실패, 변경 전 HEAD의 기존 business 테스트에서도 같은 두 실패(근거 예상 19, 실제 18) 재현. 문서 링크·웹 프록시 확인 | BGE-M3·생성 모델 품질 및 포털 Compose 재기동 미검증. 다음 비교는 G10·G12 |
+| 2026-12-31 | 제출 양식 작성과 점검 완료 | 전체 Git 이력의 파일명(`.env`·`.pem`·`.key`)과 대표 API 키 형식을 검색해 `.env.example` 2개 외 발견 없음. 비인증 GitHub API HTTP 200으로 공개 저장소 확인. [README](../README.md)의 소개·실행 방법 확인 | 형식 검색이라 모든 비밀값을 보장하지 않음. 배포 링크 없음. README 실행 명령은 이번에 재실행하지 않음 |
