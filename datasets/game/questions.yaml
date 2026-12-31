@@ -149,3 +149,203 @@
   evidence:
     - [rewards, 처치 정산 > 표1, "난이도: 심해", 선장 우편함]
     - [gdd_boss_x, 상자가 늦게 도착할 때, 5초, 30초, 120초, 같은 상자 번호]
+- id: G25
+  kind: 회의 번복
+  user: u_dev1
+  query: 선실 보관함 기본 칸 수는 몇 칸으로 확정됐고 왜 늘렸나요?
+  evidence:
+    - [min_ui_1222, "", "60칸에서 80칸"]
+    - [min_ui_1222, "", "31%"]
+- id: G26
+  kind: 구판 지정
+  user: u_dev1
+  query: 인벤토리 UI 기획서 v1에서 창고 기본 칸 수와 최대 칸 수는 얼마였나요?
+  evidence:
+    - [sys_inventory_v1, "", "60칸", "100칸"]
+- id: G27
+  kind: 회의와 기획 연결
+  user: u_dev1
+  query: 랜턴 가드의 현재 피해 경감률과 초안에서 바꾼 결정을 알려주세요.
+  evidence:
+    - [sys_combat, "", "정면 140도", "60%"]
+    - [min_cbt_1223, "", "70%에서 60%"]
+- id: G28
+  kind: 조건 표
+  user: u_dev1
+  query: 채팅을 몇 초 안에 몇 개 넘게 보내면 얼마나 제한되나요?
+  evidence:
+    - [sys_chat, "", "10초 안에 5개", "30초"]
+- id: G29
+  kind: 변경 이유
+  user: u_dev1
+  query: 채팅 최대 글자 수가 100자에서 몇 자로 바뀌었고 어떤 신고가 늘었나요?
+  evidence:
+    - [min_soc_1227, "", "100자", "60자"]
+    - [min_soc_1227, "", "광고 도배 신고"]
+- id: G30
+  kind: 회의 결정
+  user: u_dev1
+  query: 0.8.4 배포일은 언제로 바뀌었고 우편함 관련 사유 버그는 무엇인가요?
+  evidence:
+    - [min_release_1229, "", "2027년 1월 7일"]
+    - [min_release_1229, "", "LH-1107", "같은 상자 번호"]
+- id: G31
+  kind: 버그 번호 조회
+  user: u_dev1
+  query: LH-1102 버그의 증상과 현재 상태를 알려주세요.
+  evidence:
+    - [qa_bug_export, "", "LH-1102", "큰 물결 고리가 두 번 재생", "진행 중"]
+- id: G32
+  kind: 상담 기록 조회
+  user: u_dev1
+  query: 원정 번호 EXP-20261223-S04-000812 상담은 어떤 버그와 연결됐나요?
+  evidence:
+    - [cs_tickets_12, "", "EXP-20261223-S04-000812", "LH-1107"]
+- id: G33
+  kind: 넓은 표
+  user: u_dev1
+  query: 녹슨 잠수부의 귀환 반경과 추적 속도는 얼마인가요?
+  evidence:
+    - [sys_monster_ai, "", "녹슨 잠수부", "24m", "3.4m/s"]
+- id: G34
+  kind: 변경 이력
+  user: u_dev1
+  query: 몬스터 귀환 반경을 30m에서 줄인 이유가 된 버그는 무엇인가요?
+  evidence:
+    - [sys_monster_ai, "", "30m를 24m", "LH-1088"]
+- id: G35
+  kind: 규칙과 데이터 연결
+  user: u_dev1
+  query: 따개비 게를 정면에서 때릴 때 더하는 방어 값은 얼마이고 어디에 더하나요?
+  evidence:
+    - [sys_combat, "", "front_armor", "정면 타격"]
+    - [data_monster_table, "", "MOB_CRAB_01", "front_armor: 60"]
+- id: G36
+  kind: 확률 표
+  user: u_dev1
+  query: DG_FOREMAN에서 ITM_DEC_105의 가중치는 얼마인가요?
+  evidence:
+    - [data_drop_table, "", "DG_FOREMAN", "ITM_DEC_105", "가중치: 8"]
+- id: G37
+  kind: 문자열 ID
+  user: u_dev1
+  query: CHT_4302 문자열은 어떤 문구인가요?
+  evidence:
+    - [data_string_table, "", "CHT_4302", "상대가 접속 중이 아닙니다"]
+- id: G38
+  kind: 회의 결정
+  user: u_dev1
+  query: 녹슨 리벳의 하루 획득 상한은 얼마로 확정됐나요?
+  evidence:
+    - [min_eco_1228, "", "500에서 300"]
+- id: G39
+  kind: 결정 근거
+  user: u_dev1
+  query: 리벳 상한 300에서는 보관함 확장권 두 장을 사는 데 며칠 걸리나요?
+  evidence:
+    - [min_eco_1228, "", "19일"]
+- id: G40
+  kind: 등급 표
+  user: u_dev1
+  query: S1 장애는 몇 분 안에 응답하고 상황을 얼마나 자주 공유하나요?
+  evidence:
+    - [oncall_runbook, "", "S1", "15분", "30분"]
+- id: G41
+  kind: 장애 회고
+  user: u_dev1
+  query: OPS-29 보상 우편 지연의 원인은 무엇이었나요?
+  evidence:
+    - [incident_ops29, "", "box_id 색인"]
+- id: G42
+  kind: API 코드
+  user: u_dev1
+  query: PRICE_CHANGED 오류의 HTTP 상태와 클라이언트 처리를 알려주세요.
+  evidence:
+    - [api_expedition, "", "PRICE_CHANGED", "409", "새 미리보기"]
+- id: G43
+  kind: 권한 표
+  user: u_dev1
+  query: 상담원이 등유 인장을 직접 지급할 수 있나요?
+  evidence:
+    - [cs_guide, "", "등유 인장", "상담원: 불가", "중복 수령 확인 필수"]
+- id: G44
+  kind: 시험 케이스
+  user: u_dev1
+  query: 일반에서 이번 주 10개를 획득한 상태로 처치하면 인장은 몇 개 지급되나요?
+  evidence:
+    - [qa_testcases_084, "", "일반, 이번 주 10개 획득", "인장 2개 지급"]
+- id: G45
+  kind: 일자별 지표
+  user: u_dev1
+  query: 2026년 12월 23일의 우편 지연 p95는 몇 초였나요?
+  evidence:
+    - [ops_daily_12, "", "2026-12-23", "41초"]
+- id: G46
+  kind: 사내 규정
+  user: u_dev1
+  query: 대형 업데이트 뒤 원정 휴가는 며칠인가요?
+  evidence:
+    - [hr_leave, "", "원정 휴가", "3일"]
+- id: G47
+  kind: 신판 규정
+  user: u_dev1
+  query: 2027년 출장비 규정의 국내 일비와 숙박 상한은 얼마인가요?
+  evidence:
+    - [hr_travel_v2, "", "50,000원", "150,000원"]
+- id: G48
+  kind: 구판 지정
+  user: u_dev1
+  query: 출장비 정산 규정 v1의 국내 숙박 상한은 얼마였나요?
+  evidence:
+    - [hr_travel_v1, "", "120,000원"]
+- id: G49
+  kind: 보안 지침
+  user: u_dev1
+  query: 기획서를 외부 AI 서비스에 입력해도 되나요?
+  evidence:
+    - [hr_security, "", "confidential", "승인되지 않은"]
+- id: G50
+  kind: 그룹 전용 문서
+  user: u_hr1
+  query: 채용 과제를 낸 지원자에게 과제비는 얼마를 지급하나요?
+  evidence:
+    - [hr_recruit, "", "과제비 100,000원"]
+- id: G51
+  kind: 경영 문서 연결
+  user: u_exec1
+  query: 12월 D30 잔존율은 얼마이고 로드맵의 중단 기준에 걸리나요?
+  evidence:
+    - [biz_kpi_q4, "", "D30 잔존율", "8.8%"]
+    - [biz_roadmap, "", "9% 미만"]
+- id: G52
+  kind: 계약 조항
+  user: u_exec1
+  query: 사운드 외주 납품이 늦으면 지체상금은 어떻게 계산하나요?
+  evidence:
+    - [contract_sound, "", "0.1%", "10%"]
+- id: G53
+  kind: 프로젝트 권한
+  user: u_dev1
+  query: 북쪽 항로 프로토타입의 예산 상한은 얼마인가요?
+  evidence:
+    - [proj_north, "", "2억 2천만원"]
+- id: G54
+  kind: 일정 연결
+  user: u_dev1
+  query: 귀항 연등 축제는 언제 시작하고 왜 일주일 미뤘나요?
+  evidence:
+    - [event_lantern, "", "01.14"]
+    - [event_lantern, "", "0.8.4 배포와 겹쳐"]
+- id: G55
+  kind: 두 문서 절차
+  user: u_dev1
+  query: DRAINING 채널은 좌석 계산에서 어떻게 다루고 매칭 실패가 늘면 예비 좌석을 얼마로 올리나요?
+  evidence:
+    - [sys_matchmaking, "", "DRAINING", "좌석 합산 제외"]
+    - [oncall_runbook, "", "DRAINING", "15%"]
+- id: G56
+  kind: 경영 계획
+  user: u_exec1
+  query: 2027년 총 개발·운영 예산과 그중 인건비는 얼마인가요?
+  evidence:
+    - [biz_roadmap, "", "74억원", "52억원"]
