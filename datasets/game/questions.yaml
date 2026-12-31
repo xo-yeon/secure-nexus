@@ -349,3 +349,115 @@
   query: 2027년 총 개발·운영 예산과 그중 인건비는 얼마인가요?
   evidence:
     - [biz_roadmap, "", "74억원", "52억원"]
+- id: G57
+  kind: 과거 시점 값
+  user: u_dev1
+  query: 2026년 11월 1일 당시 일반 주간 인장 상한은 몇 개였나요?
+  evidence:
+    - [ledger_values, "", "일반 주간 인장 상한 · 2026-10-14", "이후: 9개"]
+    - [ledger_values, "", "일반 주간 인장 상한 · 2026-11-12", "이전: 9개"]
+- id: G58
+  kind: 변경 이유
+  user: u_dev1
+  query: 심해 주간 인장 상한은 언제 20개에서 15개로 바뀌었고 이유는 무엇인가요?
+  evidence:
+    - [chg_083a, "", "20개 → 15개", "2026-12-02"]
+    - [chg_083a, "", "설계의 1.4배"]
+- id: G59
+  kind: 소급 여부
+  user: u_dev1
+  query: 심해 상한을 낮출 때 이미 20개를 받은 계정의 인장은 회수했나요?
+  evidence:
+    - [chg_083a, "", "1,214개", "회수하지 않았다"]
+- id: G60
+  kind: 과거 값
+  user: u_dev1
+  query: 큰 물결 회피 판정 폭은 출시 때 몇 틱이었고 왜 18틱으로 늘렸나요?
+  evidence:
+    - [chg_081, "", "12틱 → 18틱"]
+    - [chg_081, "", "34%"]
+- id: G61
+  kind: 미공지 변경
+  user: u_dev1
+  query: 0.8.2에서 패치 노트에 빠진 채 바뀐 값은 무엇인가요?
+  evidence:
+    - [chg_082, "", "18개 → 15개", "패치 노트 미공지"]
+- id: G62
+  kind: 현재 값
+  user: u_dev1
+  query: 지금 라이브의 선실 보관함 기본 칸 수는 몇 칸인가요?
+  evidence:
+    - [ledger_current, "", "선실 보관함 기본 칸", "현재 라이브 값: 60칸", "80칸"]
+- id: G63
+  kind: 현재 값
+  user: u_dev1
+  query: 현재 심해 구조 횟수는 몇 회이고 언제 바뀌었나요?
+  evidence:
+    - [ledger_current, "", "심해 구조 횟수", "현재 라이브 값: 1회", "2026-12-09"]
+- id: G64
+  kind: 서버 설정 적용
+  user: u_dev1
+  query: 채팅 60자 제한은 언제 어떤 방식으로 라이브에 적용됐나요?
+  evidence:
+    - [ops_action_log, "", "2026-12-28 04:00", "서버 설정", "100자→60자"]
+- id: G65
+  kind: 보상 이력
+  user: u_dev1
+  query: OPS-32 입장 실패 보상은 누구에게 무엇을 지급했나요?
+  evidence:
+    - [ops_compensation, "", "CMP-1220", "1,106계정", "귀항 연등 2개"]
+- id: G66
+  kind: 보관 기간
+  user: u_dev1
+  query: 10월 29일에 보낸 수문 정지 보상 우편의 보관 기간은 며칠이었나요?
+  evidence:
+    - [ops_compensation, "", "CMP-1029", "14일"]
+- id: G67
+  kind: 임시 설정
+  user: u_dev1
+  query: 지금 켜져 있는 BOX_DUP_HOLD는 언제 끌 수 있나요?
+  evidence:
+    - [note_operator, "", "BOX_DUP_HOLD", "LH-1107 원인 확인과 수정 배포"]
+- id: G68
+  kind: 지표 전후
+  user: u_dev1
+  query: 0.8.1 패치 뒤 첫 큰 물결 적시 회피율은 어떻게 변했나요?
+  evidence:
+    - [report_081_082, "", "첫 큰 물결 적시 회피율", "34%", "61%"]
+- id: G69
+  kind: 회고
+  user: u_dev1
+  query: 심해 상한과 체력을 잘못 잡은 원인은 무엇이었나요?
+  evidence:
+    - [report_083, "", "사전 시험 참가자가 숙련 집단"]
+- id: G70
+  kind: 기획자 판단
+  user: u_dev1
+  query: 수문 마감 시간을 패치 노트에서 뺀 결정을 기획자는 어떻게 돌아봤나요?
+  evidence:
+    - [note_planner, "", "잘못한 판단"]
+- id: G71
+  kind: 후보 빌드
+  user: u_dev1
+  query: 0.8.4 RC3에서 좌석 합산 수정 후 새로 발견된 버그 번호는 무엇인가요?
+  evidence:
+    - [rc_log_084, "", "RC3-03", "LH-1110"]
+- id: G72
+  kind: 문서 최신성
+  user: u_dev1
+  query: 인벤토리 v2의 80칸은 라이브에 적용된 값인가요?
+  evidence:
+    - [doc_sync, "", "인벤토리 UI 기획서 v2", "라이브는 60칸"]
+- id: G73
+  kind: 담당자 조회
+  user: u_dev1
+  query: 심해 종지기 체력을 낮춘 담당자와 낮춘 값은 무엇인가요?
+  evidence:
+    - [chg_083a, "", "전투 한결", "79,200 → 71,280"]
+- id: G74
+  kind: 긴급 수정
+  user: u_dev1
+  query: 0.8.3b에서 심해 수문 마감과 물보라 지속 시간은 어떻게 바뀌었나요?
+  evidence:
+    - [chg_083b, "", "480틱 → 420틱"]
+    - [chg_083b, "", "3초 → 2초"]

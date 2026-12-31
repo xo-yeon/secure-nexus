@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-31 [패치·운영 이력 문서](../datasets/game/README.md#패치운영-이력) 18건을 추가해 게임사 자료가 74건, 2,182청크가 됐다(자료 버전 `2026123104`). [74문항 실험](../datasets/game/README.md#74문서-검색-실험)에서 기본 49건, 계층형 400자 50건이다. FAKE 답변은 현재값·변경 시점 질문 일부에서 옛 행이나 예정 값을 인용한다. 작업 중 Mac의 PostgreSQL(5433)과 웹 서버(5173)가 원인 미상으로 내려가 다시 띄웠다. 다음 행동은 시점 질문에서 현재값 대장·원장을 우선하는 검색 방식을 비교하는 것이다.
+
 2026-12-31 [게임사 자료를 9건에서 56건으로 확장](../datasets/game/README.md#문서-구성)했다. Codex 작업이 참고 PDF를 읽던 중 사용량 한도로 멈춘 지점에서 이어받았다. 전투·몬스터 AI·인벤토리·채팅 기획서, 데이터 테이블, 회의록, QA·CS·운영, 인사, 경영·계약 문서를 추가했고 약 14만 6천 자, 기본 설정 1,592청크다(자료 버전 `2026123103`). [56문항 실험](../datasets/game/README.md#56문서-검색-실험)에서 근거를 모두 찾은 것은 기본 37건, 계층형 400자 38건이다. 웹(5173)의 시연 API는 새 자료로 다시 띄웠다. 다음 행동은 놓친 표 문항(G25·G26·G28 등)의 원인 분석과 BGE-M3 재측정이다.
 
 2026-12-31 [README](../README.md)를 현재 상태에 맞췄다. 플랫폼 목표, 토큰 없는 데모 진입, 게임사 9문서와 검색 실험, 플랫폼화 제안(E)을 반영했다. 다음 행동은 2027-01-02(토) 목표와 첫 대상 회사 환경을 정하는 것이다.
@@ -220,3 +222,4 @@
 | 2026-12-31 | README 갱신 완료 | [README](../README.md) 로컬 링크 56개 확인(깨짐 0). 실행 중인 `18154` FAKE API에서 연봉 정책은 `u_hr1`만, 보스 기획서는 `u_dev1`만 인용하는 것을 읽기 요청으로 확인. 검색 실험 수치는 [기존 기록](../datasets/game/README.md) 인용 | 설치 명령·브라우저 버튼·Mermaid 렌더링·9문서 포털 Compose는 이번에 실행하지 않음 |
 | 2026-12-31 | 게임사 자료 56건 확장 완료 | [생성·빌드](../datasets/game/build.py), [원문](../datasets/game/sources), [문항 G25–G56](../datasets/game/questions.yaml), [자료 테스트](../tests/datasets/test_game.py), [392건 측정](../datasets/game/scores-corpus-v3.tsv), [묶음 PDF 22쪽](../output/pdf/lighthouse-system-specs.pdf). Python 비실측 442건 통과, `test_business.py` 2건 실패는 변경 전 기록과 같음. Chrome FAKE 21건 통과, 개발·인사 계정의 급여 거부 확인. 묶음 PDF 앞 12쪽 렌더링 확인 | BGE-M3·생성 모델 품질, 묶음 PDF 13–22쪽 육안 확인 미실행. `restricted` 문서는 검색에서 제외되어 정답 문항에 쓰지 않음 |
 | 2026-12-31 | 확장 자료 원격 CI 확인 완료 | `3e8c5bb` [CI 성공](https://github.com/xo-yeon/secure-nexus/actions/runs/52960495935). 작업별 결과는 `verify`·`portal` 확인 | Mac 로컬 포털 Compose는 실행하지 않음 |
+| 2026-12-31 | 패치·운영 이력 문서 18건 완료 | [변경 정의·생성](../datasets/game/history.py), [후보 빌드 등 원문](../datasets/game/sources), [문항 G57–G74](../datasets/game/questions.yaml), [원장 검사](../tests/datasets/test_game.py), [518건 측정](../datasets/game/scores-history-v4.tsv). Python 비실측 443건 통과·기존 `test_business.py` 2건 실패, Chrome FAKE 21건 통과, 웹에서 이력 질문 5개 중 2개 오답 확인. DB는 `pg_ctl -D /opt/homebrew/var/postgresql@18 -o '-h 127.0.0.1 -p 5433' -l /tmp/secure-nexus-pg-demo.log start`로 재기동 | BGE-M3·생성 모델 품질 미측정. 다음은 현재값·과거 시점 질문의 검색 개선 |

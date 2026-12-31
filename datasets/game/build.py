@@ -11,6 +11,8 @@ from pathlib import Path
 import random
 import re
 
+from datasets.game import history
+
 HERE = Path(__file__).resolve().parent
 FILES = HERE / "files"
 SOURCES = HERE / "sources"
@@ -292,6 +294,7 @@ def generate() -> None:
         "qa_bug_export.md": bug_export(rng),
         "cs_tickets_12.md": cs_tickets(rng),
         "ops_daily_12.md": ops_daily(rng),
+        **history.documents(table, doc),
     }
     for name, body in outputs.items():
         (FILES / name).write_text(body, encoding="utf-8")
@@ -456,6 +459,7 @@ DOCUMENTS = [
     ("contract_publish", "일본 퍼블리싱 계약 조건 요약", "docx", "restricted", "exec", "contract", "u_exec1", "12-12", "contract_publish", 1),
     ("proj_north", "차기작 콘셉트 북쪽 항로", "docx", "confidential", "alpha", "general", "u_des1", "12-16", "proj_north", 1),
 ]
+DOCUMENTS += history.MANIFEST
 
 
 def entry(doc_id, title, ext, classification, acl, category, author, day, family, version) -> dict:

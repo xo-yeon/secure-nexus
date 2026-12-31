@@ -1790,5 +1790,581 @@
       "version": 1,
       "category": "general"
     }
+  },
+  {
+    "id": "chg_080",
+    "title": "0.8.0 출시 기준값과 변경 내역",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_080.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-09-08T09:00:00+09:00",
+      "family_id": "fam_chg_080",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_081",
+    "title": "0.8.1 패치 변경 내역서",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_081.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-10-14T09:00:00+09:00",
+      "family_id": "fam_chg_081",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_082",
+    "title": "0.8.2 패치 변경 내역서",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_082.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-11-12T09:00:00+09:00",
+      "family_id": "fam_chg_082",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_083",
+    "title": "0.8.3 패치 변경 내역서",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_083.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-11-30T09:00:00+09:00",
+      "family_id": "fam_chg_083",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_083a",
+    "title": "0.8.3a 긴급 수정 내역",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_083a.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-02T09:00:00+09:00",
+      "family_id": "fam_chg_083a",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_083b",
+    "title": "0.8.3b 긴급 수정 내역",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_083b.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-09T09:00:00+09:00",
+      "family_id": "fam_chg_083b",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_084",
+    "title": "0.8.4 패치 변경 내역서(배포 전)",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_084.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-29T09:00:00+09:00",
+      "family_id": "fam_chg_084",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "chg_090dev",
+    "title": "0.9.0 개발 중 수치 변경 기록",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/chg_090dev.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-28T09:00:00+09:00",
+      "family_id": "fam_chg_090dev",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "ledger_values",
+    "title": "수치 변경 원장",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/ledger_values.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des2",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_ledger_values",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "ledger_current",
+    "title": "현재 라이브 적용값 대장",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/ledger_current.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des2",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_ledger_current",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "ops_action_log",
+    "title": "라이브 운영 조치 기록",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/ops_action_log.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_dev4",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_ops_action",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "ops_compensation",
+    "title": "보상 지급 이력",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/ops_compensation.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_dev4",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_ops_comp",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "doc_sync",
+    "title": "기획서 반영 현황",
+    "tenant_id": "acme_games",
+    "classification": "internal",
+    "file": "files/doc_sync.md",
+    "source_type": "md",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_doc_sync",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "report_081_082",
+    "title": "0.8.1·0.8.2 패치 후 관찰 보고",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/report_081_082.docx",
+    "source_type": "docx",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-11-26T09:00:00+09:00",
+      "family_id": "fam_report_081_082",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "report_083",
+    "title": "0.8.3 심해 공개 후 관찰 보고",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/report_083.docx",
+    "source_type": "docx",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des2",
+      "updated_at": "2026-12-16T09:00:00+09:00",
+      "family_id": "fam_report_083",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "note_planner",
+    "title": "콘텐츠 기획자 작업 메모 2026년 4분기",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/note_planner.docx",
+    "source_type": "docx",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_des1",
+      "updated_at": "2026-12-30T09:00:00+09:00",
+      "family_id": "fam_note_planner",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "rc_log_084",
+    "title": "0.8.4 후보 빌드 수정 이력",
+    "tenant_id": "acme_games",
+    "classification": "confidential",
+    "file": "files/rc_log_084.docx",
+    "source_type": "docx",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_qa1",
+      "updated_at": "2026-12-29T09:00:00+09:00",
+      "family_id": "fam_rc_log_084",
+      "version": 1,
+      "category": "general"
+    }
+  },
+  {
+    "id": "note_operator",
+    "title": "운영자 인수인계 메모 2026년 12월",
+    "tenant_id": "acme_games",
+    "classification": "internal",
+    "file": "files/note_operator.docx",
+    "source_type": "docx",
+    "acl": [
+      {
+        "principal_type": "group",
+        "principal_id": "dev",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "design",
+        "effect": "allow"
+      },
+      {
+        "principal_type": "group",
+        "principal_id": "qa",
+        "effect": "allow"
+      }
+    ],
+    "meta": {
+      "author": "u_dev4",
+      "updated_at": "2026-12-31T09:00:00+09:00",
+      "family_id": "fam_note_operator",
+      "version": 1,
+      "category": "general"
+    }
   }
 ]

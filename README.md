@@ -18,7 +18,7 @@ Docker Desktop을 실행하고 저장소 루트에서 포털을 시작합니다.
 docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-timeout 180
 ```
 
-[Acme Games 포털](http://localhost:8090/)에서 로그인합니다. 계정과 업로드·권한 회수 시연 순서는 설치 가이드에 있습니다. 현재 포털 시드는 [Acme Games 문서 56개](datasets/game/README.md)입니다. 이와 별도로 이전 자료의 검색 확장 검증에서는 100문서·1,540청크를 적재했습니다. [설치·시연 가이드](docs/embed.md#acme-games-로컬-시연) · [검색과 보안 측정](docs/retrieval-experiments.md#d4-검색-자료-확장)
+[Acme Games 포털](http://localhost:8090/)에서 로그인합니다. 계정과 업로드·권한 회수 시연 순서는 설치 가이드에 있습니다. 현재 포털 시드는 [Acme Games 문서 74개](datasets/game/README.md)입니다. 이와 별도로 이전 자료의 검색 확장 검증에서는 100문서·1,540청크를 적재했습니다. [설치·시연 가이드](docs/embed.md#acme-games-로컬-시연) · [검색과 보안 측정](docs/retrieval-experiments.md#d4-검색-자료-확장)
 
 ## 시연에서 확인할 세 가지
 
@@ -32,7 +32,7 @@ docker compose -f deploy/module/compose.demo.yaml up -d --build --wait --wait-ti
 
 ## 웹 데모 빠른 시작
 
-Docker Compose, Python 3.12, Node.js 24와 npm을 준비합니다. 저장소 루트에서 실행하세요. 기본 **FAKE** 모드는 실제 FastAPI와 PostgreSQL에 [Acme Games 사내 문서 56개](datasets/game/README.md)를 적재하고 임베딩과 답변 생성을 모의 처리합니다. GPU와 외부 API 키가 필요 없습니다.
+Docker Compose, Python 3.12, Node.js 24와 npm을 준비합니다. 저장소 루트에서 실행하세요. 기본 **FAKE** 모드는 실제 FastAPI와 PostgreSQL에 [Acme Games 사내 문서 74개](datasets/game/README.md)를 적재하고 임베딩과 답변 생성을 모의 처리합니다. GPU와 외부 API 키가 필요 없습니다.
 
 [조수탑 원정 기획서 PDF 24쪽](output/pdf/tide-tower-gdd.pdf)에서 두 대원의 수문 동선과 보스 전투, 귀항 보상을 볼 수 있습니다. 개발자로 `보스 X 전투 기획서 QUEST_BOSS_7701`을 검색해 PDF 10쪽의 회피 판정과 [색인한 원문](datasets/game/files/gdd_boss_x.md)을 대조해 보세요.
 
@@ -94,7 +94,7 @@ flowchart LR
 
 색상을 묻는 한 문항에서 올바른 문서를 인용했지만 정답 색상이 빠졌습니다. [문항별 결과와 한계](docs/final-validation.md#표의-행-이름과-값-회귀)에서 확인할 수 있습니다. 합성 자료로 확인한 결과이며 실제 사내 문서의 정확도나 운영 보안을 보증하지 않습니다.
 
-현재 데모의 게임사 문서는 별도로 검색 실험을 했습니다. 모의(hash) 임베딩으로 56문항을 검색했을 때 필요한 근거를 모두 찾은 것은 기본 설정 37건, 계층형 400자·겹침 80자 38건입니다. 실제 모델의 답변 품질은 측정하지 않았습니다. [실험 조건과 결과](datasets/game/README.md#56문서-검색-실험)
+현재 데모의 게임사 문서는 별도로 검색 실험을 했습니다. 모의(hash) 임베딩으로 74문항을 검색했을 때 필요한 근거를 모두 찾은 것은 기본 설정 49건, 계층형 400자·겹침 80자 50건입니다. 실제 모델의 답변 품질은 측정하지 않았습니다. [실험 조건과 결과](datasets/game/README.md#74문서-검색-실험)
 
 <a id="progress"></a>
 
@@ -188,7 +188,7 @@ flowchart LR
 | 목적 | 바로가기 |
 |---|---|
 | 회사 포털 모듈 | [설치와 Keycloak 시연](docs/embed.md) |
-| 데모 자료 | [Acme Games 문서 56개와 검색 실험](datasets/game/README.md) · [조수탑 원정 기획서 PDF](output/pdf/tide-tower-gdd.pdf) |
+| 데모 자료 | [Acme Games 문서 74개와 검색 실험](datasets/game/README.md) · [조수탑 원정 기획서 PDF](output/pdf/tide-tower-gdd.pdf) |
 | 시연과 발표 | [진행 대본과 문제 해결](docs/demo.md) · [화면 전체](docs/demo/permissions.png) · [슬라이드](docs/demo/SecureNexus.pptx) |
 | 구성과 보안 | [동작 흐름](docs/flow.md) · [아키텍처](docs/architecture.md) · [위협 모델](docs/threat-model.md) |
 | 개발과 테스트 | [API와 웹 실행](docs/setup.md) · [웹 테스트](docs/setup.md#웹-테스트) · [로컬 모델 준비](docs/setup.md#실측-모드-준비) |
