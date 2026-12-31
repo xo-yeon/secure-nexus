@@ -8,6 +8,8 @@
 
 ## 현재 상태
 
+2026-12-31 시연 자료를 게임 분야 공공기관의 사내 문서 형태로 다시 구성하는 요청을 받아 **설계 방향 확인 중**이다. 자료와 코드는 아직 바꾸지 않았다. 다음 행동은 사용자가 ① 가상 기관·실제 문서 형식(제안) ② 실제 기관 공개 원문 ③ 혼합 중 하나를 정하면 설계서를 작성하는 것이다.
+
 2026-12-30 격리 시연 서버([web_test_api.py](../scripts/web_test_api.py))에 로컬 데모 전용 토큰 발급 경로(`POST /v1/demo/{instance}/token/{account_id}`, `Cache-Control: no-store`)를 추가하고, 웹 UI([main.tsx](../apps/web/src/main.tsx)·[Demo.tsx](../apps/web/src/Demo.tsx))에서 수동 토큰 입력 없이 바로 진입하는 **`토큰 없이 바로 진입`** 및 **`토큰 없이 데모 역할 바로 연결`** 버튼을 추가했다. 핵심 API([app.py](../services/api/securenexus/api/app.py)) 인증은 무변경이며, 비데모 API에서는 해당 버튼이 표시되지 않는다. 웹 `build`·`build:module`, `tests/api/test_app.py` 15건, Chrome Playwright 17건, Orca 브라우저 원클릭 진입을 확인했다.
 
 2026-12-30 개발자 시연 질문 8개를 골라 격리 API(FAKE)에서 확인했다. 권한이 있는 6개는 근거를 인용해 답했고, 인사·계약 문서를 묻는 2개는 거부했다. 확인 도중 API가 재시작됐으며 다른 작업자의 웹·`scripts/web_test_api.py` 미커밋 변경이 있어 보존했다. 다음 행동은 웹 화면에서 이 질문으로 시연하는 것이다.
@@ -198,3 +200,4 @@
 | 2026-12-30 | 출장비 정산 규정 v1·v2 파일 열기 완료 | [합성 생성기](../datasets/synthetic/generate.py)로 저장소 밖 임시 폴더에 `policy_travel_v1.md`·`policy_travel_v2.pdf`를 만들어 `open` 실행. macOS `sips` 렌더링에서 v2 PDF 한글 표시 확인 | 앱 창은 직접 확인하지 않음. PDF는 `HYGothic-Medium` 글꼴을 내장하지 않아 다른 뷰어에서는 한글이 빠질 수 있음 |
 | 2026-12-30 | 시연 임베딩 모드 확인 완료 | `18154`의 `/healthz`가 `fake`임을 확인하고 [임베더](../services/api/securenexus/embeddings/base.py)·[선택 코드](../services/api/securenexus/api/app.py) 대조. FAKE는 `HashEmbedder`(문자 3-gram, 256차원), LIVE는 `BAAI/bge-m3`(1024차원) | LIVE 모드는 실행하지 않음 |
 | 2026-12-30 | 사용 DB 확인 완료 | Mac `127.0.0.1:5433`의 PostgreSQL 버전과 `nexus*` DB 목록을 조회하고 Compose 이미지 설정 확인. 격리 시연 API는 [`web_test_api`](../scripts/web_test_api.py)에서 임시 DB `nexus_web_<id>`를 생성 | 조회만 수행 |
+| 2026-12-31 | 공공기관 게임 문서 자료 재구성 — 진행 중(방향 선택 대기) | 현재 자료와 문서 ID 의존 코드(웹 시연·테스트) 확인. [KOCCA 내부규정 목록](https://www.kocca.kr/kocca/subPage.do?menuNo=204790)에 PDF 약 85건 공개 확인, 내규의 공공누리 유형은 미확인. 게임물관리위원회 누리집은 방화벽 차단으로 미확인 | 자료·코드 변경 없음. 사용자의 방향 선택 후 설계서 작성 |
